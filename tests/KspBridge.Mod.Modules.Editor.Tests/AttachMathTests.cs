@@ -145,6 +145,48 @@ namespace KspBridge.Mod.Modules.Editor.Tests
         }
 
         [TestMethod]
+        public void ProbeReach_FarSphereOnRayLine_StartsOutsideEverySphere()
+        {
+            Vec3 axisPoint = new Vec3(0, 15, 0);
+            // A small sphere near the target and a 3 m sphere 1000 m out on the same ray line (angle 0 = +Z).
+            List<(Vec3 center, double radius)> spheres = new List<(Vec3 center, double radius)>
+            {
+                (new Vec3(0, 15, 0.7), 0.1),
+                (new Vec3(0, 15, 1000), 3),
+            };
+            double reach = AttachMath.ProbeReach(axisPoint, spheres);
+            foreach ((Vec3 center, double radius) in spheres)
+            {
+                double outer = (center - axisPoint).Length + radius;
+                Assert.IsTrue(reach > outer, "reach " + reach + " is beyond " + outer);
+            }
+        }
+
+        [TestMethod]
+        public void Occluded_Issue55Angle90_TankBeforeDecoupler()
+            => Assert.IsTrue(AttachMath.Occluded(6.5170, new[] { 5.2349 }));
+
+        [TestMethod]
+        public void Occluded_ScienceJr_OppositePartsBeforeTarget()
+            => Assert.IsTrue(AttachMath.Occluded(6.5170, new[] { 3.7866, 5.0290, 5.2176 }));
+
+        [TestMethod]
+        public void Occluded_FarPart_CountsRegardlessOfDistance()
+            => Assert.IsTrue(AttachMath.Occluded(1000, new[] { 0.001 }));
+
+        [TestMethod]
+        public void Occluded_Issue55Angle270_TankBehindDecoupler()
+            => Assert.IsFalse(AttachMath.Occluded(6.2910, new[] { 6.4623 }));
+
+        [TestMethod]
+        public void Occluded_NoOtherParts_IsFalse()
+            => Assert.IsFalse(AttachMath.Occluded(6.5170, new double[0]));
+
+        [TestMethod]
+        public void Occluded_SameDistance_IsFalse()
+            => Assert.IsFalse(AttachMath.Occluded(6.5170, new[] { 6.5170 }));
+
+        [TestMethod]
         public void RadialMap_TurnsAboutAxis()
         {
             Pose a = new Pose(new Vec3(1, 0, 0), Quat.Identity);

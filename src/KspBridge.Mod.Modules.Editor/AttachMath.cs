@@ -166,6 +166,26 @@ namespace KspBridge.Mod.Modules.Editor
             return (axisPoint + worldOut * reach, -worldOut);
         }
 
+        /// <summary>
+        /// Distance from <paramref name="axisPoint"/> at which a surface probe starts: 5 + 2 × the largest
+        /// |center − axisPoint| + radius over <paramref name="spheres"/> (5 when there are none). By the triangle inequality
+        /// a point that far from the axis point lies outside every sphere, however far a sphere is from the target.
+        /// </summary>
+        public static double ProbeReach(Vec3 axisPoint, IEnumerable<(Vec3 center, double radius)> spheres)
+        {
+            double farthest = 0;
+            foreach ((Vec3 center, double radius) in spheres)
+                farthest = Math.Max(farthest, (center - axisPoint).Length + radius);
+            return 5 + 2 * farthest;
+        }
+
+        /// <summary>
+        /// Whether the target surface hit at <paramref name="targetDistance"/> along a probe is covered: another part was hit
+        /// strictly before it. How far those parts are from the target does not matter.
+        /// </summary>
+        public static bool Occluded(double targetDistance, IEnumerable<double> otherDistances)
+            => otherDistances.Any(d => d < targetDistance);
+
         /// <summary>Reflection of a vector across the plane through the origin with unit <paramref name="normal"/>.</summary>
         public static Vec3 Reflect(Vec3 v, Vec3 normal) => v - 2 * Vec3.Dot(v, normal) * normal;
 

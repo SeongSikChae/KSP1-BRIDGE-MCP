@@ -406,7 +406,7 @@ namespace KspBridge.Mod.Modules.Editor
             Part live = RequirePart(ship, target);
             bool grouped = live.symmetryCounterparts.Count > 0;
             List<double> angles = grouped || symmetry < 1 ? new List<double> { angle } : AttachMath.RadialAngles(angle, Math.Min(symmetry, 8));
-            List<SurfaceHit> hits = angles.Select(a => Probe(live, height, a)).ToList();
+            List<SurfaceHit> hits = angles.Select(a => Probe(ship, live, height, a)).ToList();
             return Apply(ship, "attach_surface " + part, doc => doc.AttachSurface(target, template, hits, symmetry, stage));
         }
 
@@ -530,26 +530,33 @@ namespace KspBridge.Mod.Modules.Editor
             => ship.parts.FirstOrDefault(p => p.craftID == id)
                ?? throw BridgeException.BadRequest("no part with id " + id + " in the ship; see editor_get_ship");
 
-        /// <summary>Hit of the target's colliders by a ray toward its axis at height/angle; bad_request when it misses.</summary>
-        private static SurfaceHit Probe(Part target, double height, double angle)
+        /// <summary>
+        /// Hit of the target's colliders by a ray toward its axis at height/angle, started outside every collider of the
+        /// ship; bad_request when it misses the target or hits another part of the ship before the target's surface.
+        /// </summary>
+        private static SurfaceHit Probe(ShipConstruct ship, Part target, double height, double angle)
         {
-            // The editor turns part colliders into triggers; Collider.Raycast still hits them. Child parts sit under the
-            // target in the hierarchy, so only colliders owned by the target itself count.
-            List<Collider> colliders = target.GetComponentsInChildren<Collider>(false)
-                .Where(c => c != null && c.enabled && c.gameObject.activeInHierarchy && c.GetComponentInParent<Part>() == target)
-                .ToList();
+            // Only a part's main collider is a trigger in the editor and Collider.Raycast hits triggers too, so every
+            // enabled, active collider counts. Child parts sit under their parent in the hierarchy, so a collider counts
+            // for the part that owns it.
+            List<Collider> colliders = OwnColliders(target);
             if (colliders.Count == 0)
                 throw BridgeException.BadRequest("part " + target.craftID + " has no surface to attach to");
-            Vector3 center = target.transform.position;
-            float reach = 5f + 2f * colliders.Max(c => (c.bounds.center - center).magnitude + c.bounds.extents.magnitude);
+            // Other parts of the ship, including the target's children and symmetry partners. A part held by the mouse,
+            // buildings and the ground are not in ship.parts.
+            List<Collider> others = ship.parts.Where(p => p != null && p != target).SelectMany(p => OwnColliders(p)).ToList();
             Pose pose = new Pose(V(target.transform.position), Q(target.transform.rotation));
+            Vec3 axisPoint = AttachMath.SurfaceProbe(pose, height, angle, 0).origin;
+            // Start outside every collider of the ship, so a part anywhere on the ray line ahead of the target is hit.
+            double reach = AttachMath.ProbeReach(axisPoint,
+                colliders.Concat(others).Select(c => (V(c.bounds.center), (double)c.bounds.extents.magnitude)));
             (Vec3 origin, Vec3 direction) = AttachMath.SurfaceProbe(pose, height, angle, reach);
             Ray ray = new Ray(U(origin), U(direction));
             RaycastHit best = default;
             bool found = false;
             foreach (Collider collider in colliders)
             {
-                if (collider.Raycast(ray, out RaycastHit hit, reach * 2f) && (!found || hit.distance < best.distance))
+                if (collider.Raycast(ray, out RaycastHit hit, (float)(reach * 2)) && (!found || hit.distance < best.distance))
                 {
                     best = hit;
                     found = true;
@@ -557,8 +564,23 @@ namespace KspBridge.Mod.Modules.Editor
             }
             if (!found)
                 throw BridgeException.BadRequest("no surface of part " + target.craftID + " at height " + height + " m, angle " + angle + "°");
+            List<double> before = new List<double>();
+            foreach (Collider other in others)
+            {
+                if (other.Raycast(ray, out RaycastHit hit, best.distance))
+                    before.Add(hit.distance);
+            }
+            if (AttachMath.Occluded(best.distance, before))
+                throw BridgeException.BadRequest("the surface of part " + target.craftID + " at height " + height + " m, angle " + angle +
+                                                 "° is covered by another part of the ship (the ray hits it first)");
             return new SurfaceHit(V(best.point), V(best.normal));
         }
+
+        /// <summary>Enabled, active colliders (triggers included) owned by <paramref name="part"/> itself, not by its children.</summary>
+        private static List<Collider> OwnColliders(Part part)
+            => part.GetComponentsInChildren<Collider>(false)
+                .Where(c => c != null && c.enabled && c.gameObject.activeInHierarchy && c.GetComponentInParent<Part>() == part)
+                .ToList();
 
         // ---- Unity ↔ pure types ----
 

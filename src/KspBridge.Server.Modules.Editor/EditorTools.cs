@@ -62,7 +62,9 @@ namespace KspBridge.Server.Modules.Editor
 
         [McpServerTool(Name = "editor_get_ship", ReadOnly = true, Idempotent = true)]
         [Description("Describe the ship being built in the editor: name, facility, part count, mass, and per part its id (craftID), " +
-                     "parent id, attach (stack/surface) and node ids, stage and symmetry partners. An empty editor gives part_count 0.")]
+                     "parent id, attach (stack/surface) and node ids, stage, symmetry partners and pos: the part origin [x, y, z] in " +
+                     "editor scene coordinates, m (the same value as the part's pos in the saved craft file). An empty editor gives " +
+                     "part_count 0.")]
         public Task<string> EditorGetShip(CancellationToken cancellationToken = default)
             => Call("ship", null, cancellationToken);
 
@@ -182,10 +184,14 @@ namespace KspBridge.Server.Modules.Editor
 
         [McpServerTool(Name = "editor_attach_surface", Destructive = false)]
         [Description("Attach a new part to the surface of a part, at a height along the target's axis and an angle around it (0° = the " +
-                     "target's local +Z, clockwise seen from above). symmetry 2-8 places that many copies evenly around the axis as one " +
+                     "target's local +Z, clockwise seen from above). When the target is itself attached to the side of another part " +
+                     "(e.g. a radial decoupler), height and angle are measured along and around that part's own axis, which differs " +
+                     "from the ship's axis. symmetry 2-8 places that many copies evenly around the axis as one " +
                      "symmetry group. On a target that is itself in a symmetry group the part is copied to every member (symmetry must " +
-                     "then be 1). Refused when the target does not accept surface parts, the part cannot be surface-attached, or no " +
-                     "surface is found there. " + EditAnswer)]
+                     "then be 1). Refused when the target does not accept surface parts, the part cannot be surface-attached, no " +
+                     "surface is found there, or that surface of the target is covered by another part of the ship. The ray comes from outside the ship along the angle direction and cannot " +
+                     "come from elsewhere, so it is also refused when the ray first hits a part farther out that does not touch the " +
+                     "target's surface. " + EditAnswer)]
         public Task<string> EditorAttachSurface(
             [Description("Id of the part to attach to")] long target,
             [Description("Part name to add")] string part,

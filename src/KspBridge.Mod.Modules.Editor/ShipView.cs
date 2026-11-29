@@ -38,7 +38,15 @@ namespace KspBridge.Mod.Modules.Editor
                 ["node"] = r.Node,
                 ["stage"] = part.inverseStage,
                 ["symmetry"] = r.Symmetry.Select(id => (object)id).ToList(),
+                ["pos"] = Position(part),
             };
+        }
+
+        /// <summary>The part origin in editor scene coordinates (m), as ShipConstruct.SaveShip writes it to the craft "pos".</summary>
+        private static List<object> Position(Part part)
+        {
+            UnityEngine.Vector3 p = part.transform.position;
+            return new List<object> { (double)p.x, (double)p.y, (double)p.z };
         }
 
         /// <summary>Attach relations of a live part, in the same terms as CraftDoc.Relations.</summary>

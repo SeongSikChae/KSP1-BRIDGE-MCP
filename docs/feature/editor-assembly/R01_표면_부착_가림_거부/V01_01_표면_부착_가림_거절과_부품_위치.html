@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_01 표면 부착 가림 거절과 부품 위치</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  pre { white-space: pre-wrap; font-size: 13px; background: #f3f5f7; padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<h1>V01_01 표면 부착 가림 거절과 부품 위치</h1>
+
+<div class="summary">
+  <p><strong>가려진 면에 붙이는 요청은 <code>bad_request</code>로 거절되고 기체가 그대로이며, 가려지지 않은 면에는 붙고, <code>editor_get_ship</code>의 <code>pos</code>가 저장한 craft의 <code>pos</code>와 맞고, 두 도구 설명에 요구한 문장이 있어 수용 기준 10개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 10</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-11-29</td></tr>
+  <tr><th>확인한 커밋</th><td>2eb5bb0 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>검증 경로</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>대상 면이 가려진 표면 부착 요청은 <code>bad_request</code>로 거절되고, 거절 뒤 부품 목록(id, 부모, 부착)이 요청 전과 같다.</td><td class="pass">통과</td><td>실제 MCP 호출</td><td>#55 재현 기체의 분리기 angle 90(대칭 1)과 순정 <code>Science Jr</code>의 대칭 분리기 angle 90 모두 <code>bad_request</code>. 뒤의 <code>editor_get_ship</code>은 각각 부품 2개·33개로 id·parent·attach가 요청 전과 같다.</td></tr>
+  <tr><td>R01-A2</td><td>대칭 개수 2 이상인 요청에서 각도 하나만 가려져도 거절되고 부품이 하나도 더해지지 않는다.</td><td class="pass">통과</td><td>실제 MCP 호출</td><td>분리기에 angle 270, 대칭 2(각도 270°·90°)로 붙이면 <code>bad_request</code>(메시지는 가려진 90°를 적음). 뒤의 <code>part_count</code> 2, id·parent·attach가 요청 전과 같다.</td></tr>
+  <tr><td>R01-A3</td><td>대상 면이 가려지지 않은 요청은 가림으로 거절되지 않고 부품이 붙는다.</td><td class="pass">통과</td><td>실제 MCP 호출</td><td>탱크에 분리기(angle 0)가 붙었고(parent 탱크, attach surface), 뒤에 탱크가 있는 분리기 바깥 면(angle 270, 대칭 1)에 부스터가 붙었다(parent 분리기, attach surface, <code>pos</code> z 1.410).</td></tr>
+  <tr><td>R01-A5</td><td><code>editor_get_ship</code>의 부품마다 <code>pos</code>가 수 셋으로 된 배열이다.</td><td class="pass">통과</td><td>실제 MCP 호출</td><td>부품 2개 기체와 3개 기체의 응답에서 모든 부품에 수 셋 배열 <code>pos</code>가 있다.</td></tr>
+  <tr><td>R01-A6</td><td><code>pos</code>가 같은 상태에서 저장한 craft의 <code>pos</code>와 성분마다 0.0005 m 안에서 같다.</td><td class="pass">통과</td><td>실제 MCP 호출 + 저장 파일 읽기</td><td>부품 셋을 <code>editor_save</code>로 저장한 craft의 <code>pos</code> 줄과 비교해 성분 차이가 가장 커도 약 4.6e-8 m다.</td></tr>
+  <tr><td>R01-A7</td><td><code>editor_attach_surface</code> 설명에 옆면에 붙은 부품이 대상이면 높이·각도가 그 부품 축 기준이라 기체 축과 다르다는 것이 있다.</td><td class="pass">통과</td><td>실제 MCP 호출(MCP를 다시 연결한 뒤 새 서브에이전트가 ToolSearch로 읽은 클라이언트 도구 목록)</td><td>설명에 해당 문장이 있다(원문은 자세히).</td></tr>
+  <tr><td>R01-A8</td><td><code>editor_attach_surface</code> 설명에 대상 면이 다른 부품에 가려져 있으면 거절된다는 것이 있다.</td><td class="pass">통과</td><td>실제 MCP 호출(위와 같음)</td><td>거절 조건 목록에 가려진 면이 있다.</td></tr>
+  <tr><td>R01-A9</td><td><code>editor_get_ship</code> 설명에 부품마다 <code>pos</code>를 주고 그 값이 에디터 장면 좌표(craft의 <code>pos</code>와 같은 값, m)라는 것이 있다.</td><td class="pass">통과</td><td>실제 MCP 호출(위와 같음)</td><td>설명에 해당 문장이 있다.</td></tr>
+  <tr><td>R01-A10</td><td><code>editor_attach_surface</code> 설명에 레이가 기체 바깥에서 오므로 맞닿지 않은 더 먼 부품에 먼저 맞아도 거절된다는 것이 있다.</td><td class="pass">통과</td><td>실제 MCP 호출(위와 같음)</td><td>설명에 해당 문장이 있다.</td></tr>
+  <tr><td>R01-A11</td><td>대상 면 앞의 레이 경로에 있는 다른 부품은 대상에서 떨어진 거리와 상관없이 가림으로 친다.</td><td class="pass">통과</td><td>단위 시험</td><td><code>dotnet test KspBridge.slnx</code> 816개 실패 0, 새 시험 7개(<code>ProbeReach_</code> 1, <code>Occluded_</code> 6) 통과. 시작 거리를 기체 전체 충돌체로 정하는지의 코드 읽기는 <code>D01_07</code>대로 구현 후 검토가 맡는다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>빌드·게시</b> 단계 5의 1·2번</summary>
+  <p><code>dotnet build KspBridge.slnx</code>: 경고 0, 오류 0. 첫 실행은 MSBuild 자식 노드가 끝나며 MSB4166으로 실패했고, 다시 실행해 통과했다(코드와 관계없는 빌드 도구 실패로 보았다).</p>
+  <p><code>dotnet publish src/KspBridge.Mod.Core</code>, <code>dotnet publish src/KspBridge.Server.Modules.Editor</code>. 게시 뒤 <code>get_status</code>로 서버 세대 1 → 2, Mod 세대 13 → 14(<code>g332_26604</code>)를 확인했다.</p>
+</details>
+<details>
+  <summary><b>R01-A1</b> 가려진 면 거절과 기체 유지</summary>
+  <p>모두 실제 <code>mcp__kspbridge__*</code> 호출. 게임 확인 순서 6단계와 10~12단계.</p>
+  <ul>
+    <li>6단계: <code>editor_attach_surface</code> target 100002(분리기), part <code>solidBooster1-1</code>, height 0, angle 90, symmetry 1 → <code>ok</code> false, <code>code</code> <code>bad_request</code>. 뒤의 <code>editor_get_ship</code>: 부품 100001(탱크)·100002(분리기)의 id·parent·attach가 S1과 같다.</li>
+    <li>10단계: <code>get_status</code> → <code>editor_load</code> <code>Science Jr</code>(순정, 33부품) → <code>get_status</code> <code>ready</code> true.</li>
+    <li>11단계: S3에서 <code>radialDecoupler</code> 둘(4294417500, <code>pos</code> y 6.899·z −0.626, 그 대칭 짝 4293589086)을 읽었다.</li>
+    <li>12단계: target 4294417500, part <code>solidBooster1-1</code>, height 0, angle 90, symmetry 1 → <code>bad_request</code>. 뒤의 <code>editor_get_ship</code>: 33부품, id·parent·attach와 순서가 S3과 같다.</li>
+  </ul>
+  <p>본 거절 메시지(문구는 판정하지 않음, <code>D01_06</code>):</p>
+<pre>the surface of part 100002 at height 0 m, angle 90° is covered by another part of the ship (the ray hits it first)
+the surface of part 4294417500 at height 0 m, angle 90° is covered by another part of the ship (the ray hits it first)</pre>
+</details>
+<details>
+  <summary><b>R01-A2</b> 대칭 각도 가운데 하나만 가려진 요청</summary>
+  <p>실제 MCP 호출. 4·5단계: target 100002, part <code>solidBooster1-1</code>, height 0, angle 270, symmetry 2 → <code>ok</code> false, <code>code</code> <code>bad_request</code>. 본 메시지는 6단계 첫 줄과 같은 문구다(가려진 각도 90°를 적음). 뒤의 <code>editor_get_ship</code>: <code>part_count</code> 2, id·parent·attach가 S1과 같다. 7단계에서 같은 분리기의 270°에는 부스터가 붙었으므로, 대칭 둘 가운데 90°만 가려져 요청 전체가 거절된 것이다.</p>
+</details>
+<details>
+  <summary><b>R01-A3</b> 가려지지 않은 면에 붙음</summary>
+  <p>실제 MCP 호출.</p>
+  <ul>
+    <li>1단계: <code>editor_new</code> → <code>get_status</code> <code>ready</code> true.</li>
+    <li>2단계: <code>editor_place_root</code> <code>fuelTank.long</code> → id 100001. <code>editor_attach_surface</code> target 100001, part <code>radialDecoupler</code>, height 0, angle 0, symmetry 1 → 성공, id 100002, parent 100001, attach surface.</li>
+    <li>7단계: target 100002, part <code>solidBooster1-1</code>, height 0, angle 270, symmetry 1 → 성공, id 100003.</li>
+    <li>8단계: <code>editor_get_ship</code>에서 100003의 parent 100002, attach surface, <code>pos</code> [−4.7683721504654386E-07, 14.999999046325684, 1.4100133180618286]. 기대 (0, 15, 1.410)에서 성분마다 0.01 m 안이다.</li>
+  </ul>
+  <p>3단계 배치 확인: 분리기 100002의 <code>pos</code> [0, 14.999999046325684, 0.61370360851287842]가 진단 시험 기체의 분리기 <code>pos</code>(0, 14.999999, 0.613703609)와 같아, 4~7단계의 기대 결과가 진단 시험에 기댈 수 있었다.</p>
+</details>
+<details>
+  <summary><b>R01-A5</b> 부품마다의 <code>pos</code></summary>
+  <p>실제 MCP 호출. 3단계 응답(부품 둘): 100001 [0, 15, 0], 100002 [0, 14.999999046325684, 0.61370360851287842]. 8단계 응답(부품 셋): 위 둘과 100003 [−4.7683721504654386E-07, 14.999999046325684, 1.4100133180618286]. 모든 줄에 <code>pos</code>가 있고 수 셋 배열이다.</p>
+</details>
+<details>
+  <summary><b>R01-A6</b> craft 파일의 <code>pos</code>와 비교</summary>
+  <p>실제 MCP 호출과 저장 파일 읽기. 9단계: <code>editor_save</code> name <code>q55-pos-check</code>, overwrite true → 저장. 8단계 뒤 기체를 바꾸지 않았다. 저장한 craft에서 <code>part = &lt;이름&gt;_&lt;id&gt;</code> 줄과 그 PART의 <code>pos =</code> 줄을 읽었다.</p>
+  <table>
+    <tr><th>부품</th><th><code>editor_get_ship</code> <code>pos</code></th><th>craft <code>pos</code></th><th>가장 큰 성분 차이</th></tr>
+    <tr><td><code>fuelTank.long_100001</code></td><td>[0, 15, 0]</td><td>0,15,0</td><td>0</td></tr>
+    <tr><td><code>radialDecoupler_100002</code></td><td>[0, 14.999999046325684, 0.61370360851287842]</td><td>0,14.999999,0.613703609</td><td>약 4.6e-8 m(y)</td></tr>
+    <tr><td><code>solidBooster1-1_100003</code></td><td>[−4.7683721504654386E-07, 14.999999046325684, 1.4100133180618286]</td><td>-4.76837215E-07,14.999999,1.41001332</td><td>약 4.6e-8 m(y)</td></tr>
+  </table>
+  <p>나머지 성분 차이는 1e-9 m 이하다. 가장 큰 차이 약 4.6e-8 m가 기준 0.0005 m 안이다. 차이는 craft가 <code>float</code>를 9자리로 쓰기 때문이다.</p>
+</details>
+<details>
+  <summary><b>R01-A7</b>, <b>R01-A8</b>, <b>R01-A10</b> <code>editor_attach_surface</code> 설명</summary>
+  <p>판정 근거(실제 MCP 호출): 사용자가 <code>kspbridge</code> MCP를 다시 연결한 뒤, 새로 시작한 서브에이전트가 ToolSearch로 불러온 클라이언트 도구 목록의 설명 원문에 다음 문장이 있다.</p>
+<pre>R01-A7: When the target is itself attached to the side of another part (e.g. a radial decoupler), height and angle are measured along and around that part's own axis, which differs from the ship's axis.
+R01-A8: Refused when ..., no surface is found there, or that surface of the target is covered by another part of the ship.
+R01-A10: The ray comes from outside the ship along the angle direction and cannot come from elsewhere, so it is also refused when the ray first hits a part farther out that does not touch the target's surface.</pre>
+  <p>다시 연결하기 전 메인 대화의 ToolSearch는 대화 안에 남은 옛 설명을 보였다(판정에 쓰지 않음). 진단용 직접 HTTP <code>tools/list</code>에서도 새 문장을 보았으나 진단용 직접 호출이며 MCP 검증이 아니다.</p>
+</details>
+<details>
+  <summary><b>R01-A9</b> <code>editor_get_ship</code> 설명</summary>
+  <p>판정 근거(실제 MCP 호출): 위와 같은 클라이언트 도구 목록의 <code>editor_get_ship</code> 설명 원문.</p>
+<pre>... symmetry partners and pos: the part origin [x, y, z] in editor scene coordinates, m (the same value as the part's pos in the saved craft file).</pre>
+  <p>진단용 직접 HTTP <code>tools/list</code>에서도 같은 문장을 보았다(진단용 직접 호출, MCP 검증 아님).</p>
+</details>
+<details>
+  <summary><b>R01-A11</b> 먼 부품도 가림으로 침</summary>
+  <p>단위 시험: <code>dotnet test KspBridge.slnx</code> 816개, 실패 0. 새 시험 7개가 통과했다.</p>
+  <ul>
+    <li><code>ProbeReach_FarSphereOnRayLine_StartsOutsideEverySphere</code>: 대상 가까이의 작은 구와 같은 레이 선 위 1000 m 밖 반지름 3 m 구를 함께 넣으면 시작 거리가 두 구의 바깥 끝보다 크다.</li>
+    <li><code>Occluded_Issue55Angle90_TankBeforeDecoupler</code>(6.5170, [5.2349] → 참), <code>Occluded_ScienceJr_OppositePartsBeforeTarget</code>(6.5170, [3.7866, 5.0290, 5.2176] → 참), <code>Occluded_FarPart_CountsRegardlessOfDistance</code>(1000, [0.001] → 참), <code>Occluded_Issue55Angle270_TankBehindDecoupler</code>(6.2910, [6.4623] → 거짓), <code>Occluded_NoOtherParts_IsFalse</code>, <code>Occluded_SameDistance_IsFalse</code>.</li>
+  </ul>
+  <p>게임에서 먼 부품만 가리는 기체는 만들지 않았다(<code>D01_07</code>). 시작 거리 계산과 레이 판정이 같은 충돌체 목록(기체 전체)을 쓰는지는 <code>D01_07</code>대로 구현 후 검토에서 코드를 읽어 확인한다. 이 보고서의 판정은 단위 시험만을 근거로 한다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>대상 면과 맞닿지 않은 먼 부품만으로 거절되는 배치: 게임에서 만들지 않았다(태스크대로 단위 시험만. 게임의 두 거절 배치는 모두 대상 면과 맞닿은 탱크가 앞에 있다).</li>
+  <li>편집 도구 성공 응답 <code>ship</code>의 <code>pos</code>: 이 스펙의 확인 대상이 아니다(<code>D01_06</code>).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 게임 세이브 <code>Test</code>, 에디터 VAB. 확인 전 <code>get_status</code>: 비행·계획 없음. 에디터에 남아 있던 기체(앞 진단의 잔여)는 사용자 승인으로 버렸다.</li>
+    <li>게시는 저장소 <code>ReadMe.md</code>의 절차대로 했다. 서버 세대 2, Mod 세대 14(<code>g332_26604</code>)에서 확인했다.</li>
+    <li>남긴 것: 게임 세이브 <code>Test</code>의 <code>Ships/VAB/q55-pos-check.craft</code>(9단계 저장. 지우지 않음). 끝난 뒤 에디터에는 불러온 순정 <code>Science Jr</code>가 저장하지 않은 채 열려 있다(부스터는 거절되어 더해지지 않음).</li>
+  </ul>
+</details>
+
+</body>
+</html>
