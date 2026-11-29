@@ -500,6 +500,28 @@ namespace KspBridge.Mod.Modules.Check
                 }
             }
 
+            // booster_launch_twr: VAB ship at a body with an atmosphere whose first engine stage burns boosters (throttle-locked
+            // engines ascend cannot throttle) with sea-level TWR above 1.9 (R01, D01_02). Judged on the unrounded TWR; no limiter
+            // value is computed, 1.7 is only named in the message.
+            if (string.Equals(ship.Facility, "VAB", StringComparison.OrdinalIgnoreCase) && ship.BodyHasAtmosphere && engineStagesDesc.Count > 0)
+            {
+                int first = engineStagesDesc[0];
+                double twr = ship.Stages.TryGetValue(first, out StageCalc c) ? c.TwrAsl : 0;
+                List<uint> boosters = ThrustEngines(first).Where(e => e.ThrottleLocked).Select(e => e.PartId).ToList();
+                if (twr > 1.9 && boosters.Count > 0)
+                {
+                    double shown = Checks.Round(twr, 3);
+                    warnings.Add(Warning("booster_launch_twr", first, boosters,
+                        "stage " + first + " lifts off with sea-level TWR " + shown + " (above 1.9) at " + ship.Body + " on boosters " +
+                        "that ascend cannot throttle. Lower the boosters' thrust limiter (editor_set_part_settings) to bring the " +
+                        "sea-level TWR near 1.7 and run check_ship again; if this warning stays after lowering the limiter, remove " +
+                        "the boosters. The 1.9 limit is a rough value set from a tested ship: if ascend still fails after you follow " +
+                        "this warning (e.g. control lost after the boosters separate), lower the boosters' thrust limiter further " +
+                        "when building and try again.",
+                        new Dictionary<string, object> { ["twr_asl"] = shown }));
+                }
+            }
+
             // leftover_fuel: fuel left in the tanks that stay to the end (D025), except tanks already reported.
             int? lastStage = stageNumbers.Count > 0 ? stageNumbers.Min() : (int?)null;
             foreach (PartData t in Ship.Where(p => HasFuel(p) && Remains(p) && !reportedTanks.Contains(p.Id)))

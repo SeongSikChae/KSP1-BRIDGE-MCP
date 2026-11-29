@@ -26,6 +26,7 @@ namespace KspBridge.Mod.Modules.Check
             ShipData data = new ShipData
             {
                 Body = body.bodyName,
+                BodyHasAtmosphere = body.atmosphere,
                 Facility = ship.shipFacility.ToString(),
             };
             foreach (int id in DeltaVGlobals.PropellantsToIgnore)
@@ -185,6 +186,7 @@ namespace KspBridge.Mod.Modules.Check
                 ThrustVac = e.thrustVac,
                 ThrustAsl = e.thrustASL,
                 GimbalDeg = GimbalDegrees(part),
+                ThrottleLocked = engine.throttleLocked,
             };
             CenterOfThrustQuery q = new CenterOfThrustQuery();
             engine.OnCenterOfThrustQuery(q);

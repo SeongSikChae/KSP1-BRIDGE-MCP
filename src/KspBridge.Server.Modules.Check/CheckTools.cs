@@ -27,6 +27,8 @@ namespace KspBridge.Server.Modules.Check
                      "and warnings {code, stage, parts (ids), message, values}: no_separation (engine not dropped before the next engine " +
                      "stage), fuel_blocked (engine cannot draw fuel on board), no_engine_fuel (tank feeds no engine), com_offset (thrust " +
                      "line misses the CoM more than the gimbals can cancel), no_control, low_launch_twr (VAB, first stage below 1), " +
+                     "booster_launch_twr (VAB, body with an atmosphere, boosters burning in the first engine stage, its sea-level TWR " +
+                     "above 1.9: lower the boosters' thrust limiter as the message says), " +
                      "leftover_fuel (fuel left after the last stage), no_parachute. Read-only: the ship is not changed; the game's " +
                      "delta-v window shows the given body for a moment while the check runs.")]
         public async Task<string> CheckShip(

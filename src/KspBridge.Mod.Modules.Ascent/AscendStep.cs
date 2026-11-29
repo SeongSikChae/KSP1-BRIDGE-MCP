@@ -34,7 +34,10 @@ namespace KspBridge.Mod.Modules.Ascent
                "another runs (boosters_out) or no engine runs (no_running_engine, also the first ignition), only if an engine is left to " +
                "use after it, at most once a second (event stage_activated with reason); a capsule separation or parachute stage with no " +
                "engine after it is left alone. Solid boosters do not follow the throttle: set their thrust limiter when building " +
-               "(editor_set_part_settings). Do not use abort_on.no_thrust with this step: it ends the plan as a stage burns out, before " +
+               "(editor_set_part_settings). This step cannot reduce booster thrust: when building, read check_ship's " +
+               "booster_launch_twr warning and set the boosters' thrust limiter with editor_set_part_settings as it says. If this step " +
+               "still fails after the limiter follows that warning, you may need to lower the boosters' thrust limiter further and " +
+               "try again. Do not use abort_on.no_thrust with this step: it ends the plan as a stage burns out, before " +
                "the next is staged. Fails the plan (step_failed) at the start, changing nothing (throttle, SAS, attitude, stage), when " +
                "there is no active vessel or it is not controllable, the target is not above the atmosphere or outside the sphere of " +
                "influence, the turn end is not above the turn start, or the inclination cannot be reached from the latitude (0.5 deg " +

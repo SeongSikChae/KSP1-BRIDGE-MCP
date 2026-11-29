@@ -120,6 +120,9 @@ namespace KspBridge.Mod.Modules.Check
 
         /// <summary>Smallest range of the enabled gimbal axes × limiter (degrees); 0 without a usable gimbal.</summary>
         public double GimbalDeg;
+
+        /// <summary>A booster: the engine ignores the main throttle and follows only its thrust limiter (ModuleEngines.throttleLocked).</summary>
+        public bool ThrottleLocked;
     }
 
     /// <summary>The calculator's values for one stage.</summary>
@@ -149,6 +152,10 @@ namespace KspBridge.Mod.Modules.Check
     public sealed class ShipData
     {
         public string Body;
+
+        /// <summary>The checked body has an atmosphere (CelestialBody.atmosphere).</summary>
+        public bool BodyHasAtmosphere;
+
         public string Facility;
         public List<PartData> Parts = new List<PartData>();
         public List<EngineData> Engines = new List<EngineData>();

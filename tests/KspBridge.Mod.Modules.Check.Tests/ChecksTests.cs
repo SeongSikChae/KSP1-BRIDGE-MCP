@@ -71,6 +71,7 @@ namespace KspBridge.Mod.Modules.Check.Tests
             ShipData ship = new ShipData
             {
                 Body = "Kerbin",
+                BodyHasAtmosphere = true,
                 Facility = "VAB",
                 Parts = { pod, chute, upperTank, upperEngine, decoupler, lowerTank, lowerEngine },
                 StagedNumbers = { 0, 1, 2, 3 },
@@ -732,6 +733,105 @@ namespace KspBridge.Mod.Modules.Check.Tests
             Vec v = new Vec(1e-20, 0, 0).Normalized();
             Assert.AreEqual(1.0, v.Length, 1e-12);
             Assert.AreEqual(1.0, v.X, 1e-12);
+        }
+
+        // ---- booster_launch_twr (R01, D01_02, C01-I1) ----
+
+        /// <summary>
+        /// The rocket with two boosters (throttle-locked engines 8, 9) on the lower tank, burning with engine 7 in the first engine
+        /// stage 3 and falling with it at stage 2; sea-level TWR of stage 3 is 2.3714.
+        /// </summary>
+        private static ShipData BoosterRocket()
+        {
+            ShipData ship = Rocket();
+            foreach ((uint id, double x) in new[] { (8u, 1.0), (9u, -1.0) })
+            {
+                PartData part = Part(id, 6, 9, 0.5, 2, 3);
+                part.Com = new Vec(x, 9, 0);
+                ship.Parts.Add(part);
+                EngineData booster = Engine(id, 3, 8);
+                booster.ThrustPoint = new Vec(x, 8, 0);
+                booster.Propellants.Clear();
+                booster.Propellants.Add("SolidFuel");
+                booster.ThrottleLocked = true;
+                ship.Engines.Add(booster);
+            }
+            ship.Stages[3].TwrAsl = 2.3714;
+            return ship;
+        }
+
+        private static Dictionary<string, object> BoosterWarning(ShipData ship) => Only(Checks.Run(ship), "booster_launch_twr");
+
+        [TestMethod]
+        public void BoosterLaunchTwr_FirstStageBoosters_OneWarningWithStageBoostersAndTwr()
+        {
+            Dictionary<string, object> w = BoosterWarning(BoosterRocket());
+            Assert.AreEqual(3, w["stage"], "the first engine stage");
+            CollectionAssert.AreEquivalent(new uint[] { 8, 9 }, Parts(w), "every booster, not the throttled engine 7");
+            Assert.AreEqual(2.371, ((Dictionary<string, object>)w["values"])["twr_asl"], "unrounded 2.3714 at three decimals");
+        }
+
+        [TestMethod]
+        public void BoosterLaunchTwr_JudgedOnUnroundedTwr()
+        {
+            ShipData ship = BoosterRocket();
+            ship.Stages[3].TwrAsl = 1.9;
+            CollectionAssert.AreEqual(new string[0], Codes(Checks.Run(ship)), "1.9 is not above 1.9");
+            ship.Stages[3].TwrAsl = 1.85;
+            CollectionAssert.AreEqual(new string[0], Codes(Checks.Run(ship)));
+            ship.Stages[3].TwrAsl = 1.9004;
+            Assert.AreEqual(1.9, ((Dictionary<string, object>)BoosterWarning(ship)["values"])["twr_asl"],
+                "judged before rounding, shown at three decimals");
+        }
+
+        [TestMethod]
+        public void BoosterLaunchTwr_NotInSph()
+        {
+            ShipData ship = BoosterRocket();
+            ship.Facility = "SPH";
+            CollectionAssert.AreEqual(new string[0], Codes(Checks.Run(ship)));
+        }
+
+        [TestMethod]
+        public void BoosterLaunchTwr_NotAtBodyWithoutAtmosphere()
+        {
+            ShipData ship = BoosterRocket();
+            ship.Body = "Mun";
+            ship.BodyHasAtmosphere = false;
+            CollectionAssert.AreEqual(new string[0], Codes(Checks.Run(ship)));
+        }
+
+        [TestMethod]
+        public void BoosterLaunchTwr_NotWithoutBoostersInFirstEngineStage()
+        {
+            ShipData ship = BoosterRocket();
+            foreach (EngineData e in ship.Engines)
+                e.ThrottleLocked = false;
+            CollectionAssert.AreEqual(new string[0], Codes(Checks.Run(ship)), "TWR 2.3714 without boosters");
+
+            // A booster only in a later engine stage (the upper engine 4, stage 1) does not count.
+            ship = Rocket();
+            E(ship, 4).ThrottleLocked = true;
+            Assert.IsTrue(ship.Stages[3].TwrAsl > 1.9);
+            CollectionAssert.AreEqual(new string[0], Codes(Checks.Run(ship)));
+        }
+
+        [TestMethod]
+        public void BoosterLaunchTwr_MessageGuidesLimiterAndRetry()
+        {
+            string message = (string)BoosterWarning(BoosterRocket())["message"];
+            // R01-R3: lower the limiter to near 1.7, check again, remove the boosters if the warning stays.
+            StringAssert.Contains(message, "1.7");
+            StringAssert.Contains(message, "check_ship");
+            StringAssert.Contains(message, "remove the boosters");
+            // R01-R7: the limit is rough; if ascend still fails, lower the limiter further and try again.
+            StringAssert.Contains(message, "rough");
+            StringAssert.Contains(message, "if ascend still fails");
+            StringAssert.Contains(message, "lower the boosters' thrust limiter further");
+            StringAssert.Contains(message, "try again");
+            StringAssert.Contains(message, "stage 3");
+            StringAssert.Contains(message, "2.371");
+            StringAssert.Contains(message, "1.9");
         }
 
         [TestMethod]

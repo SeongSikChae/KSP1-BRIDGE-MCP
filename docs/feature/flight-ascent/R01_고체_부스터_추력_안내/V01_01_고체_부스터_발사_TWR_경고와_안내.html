@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_01 고체 부스터 발사 TWR 경고와 안내</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  pre { white-space: pre-wrap; font-size: 13px; background: #f3f5f7; padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<h1>V01_01 고체 부스터 발사 TWR 경고와 안내</h1>
+
+<div class="summary">
+  <p><strong>경고 <code>booster_launch_twr</code>의 판정·값·설명, <code>ascend</code> 설명, <code>check_ship</code> 도구 설명이 모두 게임과 클라이언트에서 기대대로 나와 수용 기준 7개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 7</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-11-29</td></tr>
+  <tr><th>확인한 커밋</th><td>3496aad + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>검증 경로</th><th>근거</th></tr>
+  <tr><td>R01-A8</td><td><code>check_ship</code> 도구 설명에 <code>booster_launch_twr</code>와 그 조건이 있다.</td><td class="pass">통과</td><td>실제 MCP 호출(메인 대화에서 MCP를 다시 연결한 뒤 클라이언트 도구 목록을 ToolSearch로 읽음)</td><td>다시 연결한 뒤 메인 대화에서 읽은 <code>mcp__kspbridge__check_ship</code> 설명의 경고 목록에 <code>booster_launch_twr</code>와 조건 넷(VAB, 대기 있는 천체, 첫 엔진 스테이지에 부스터, 해면 TWR 1.9 초과)이 모두 있다. 그 전에 시작된 검증 서브에이전트에서는 옛 설명이 보였다.</td></tr>
+  <tr><td>R01-A1</td><td>조건을 모두 갖춘 기체에 경고가 하나 있고 스테이지·부품·해면 TWR(반올림 전 값의 셋째 자리 반올림)이 맞다.</td><td class="pass">통과</td><td>단위 시험 + 실제 MCP 호출</td><td>100%·85%·75% 기체 모두 경고 하나, <code>stage</code> 3(스테이지 표의 맨 먼저 엔진 스테이지), <code>parts</code> [100010, 100011](부스터 둘, 액체 엔진 100007 제외). <code>twr_asl</code> 2.369·2.103·1.926이 스테이지 표 2.37·2.1·1.93과 반올림 일치.</td></tr>
+  <tr><td>R01-A2</td><td>조건 가운데 하나라도 맞지 않으면 경고가 없다.</td><td class="pass">통과</td><td>단위 시험 + 실제 MCP 호출</td><td>62%(1.70)·50%(1.48)·Mun(대기 없음, 해면 TWR 17.41)·부스터를 뺀 기체(1.27) 모두 경고 없음. SPH와 "부스터 없음" 조건은 단위 시험으로만 가려졌다(아래 단서).</td></tr>
+  <tr><td>R01-A6</td><td>경고 설명에 1.7 근처로 맞추고 <code>check_ship</code>으로 다시 확인하라는 것과, 남으면 부스터를 빼라는 것이 있다.</td><td class="pass">통과</td><td>단위 시험 + 실제 MCP 호출</td><td>100% 기체 응답의 <code>message</code>에 두 문장이 모두 있다(원문은 자세히).</td></tr>
+  <tr><td>R01-A7</td><td><code>ascend</code> 설명에 부스터 추력을 줄이지 못한다는 것과 <code>booster_launch_twr</code>를 보고 조립 때 맞추라는 것이 있다.</td><td class="pass">통과</td><td>실제 MCP 호출</td><td>새 Mod 세대에서 <code>list_step_types</code>의 <code>ascend</code> 설명에 해당 문장이 있다.</td></tr>
+  <tr><td>R01-A9</td><td><code>ascend</code> 설명에 실패하면 더 낮춰 다시 시도해야 할 수 있다는 것이 있다.</td><td class="pass">통과</td><td>실제 MCP 호출</td><td>같은 응답에 맞추라는 문장과 따로 된 재시도 문장이 있다.</td></tr>
+  <tr><td>R01-A10</td><td>경고 설명에 기준이 거칠다는 것과 실패하면 더 낮춰 다시 시도해야 할 수 있다는 것이 있다.</td><td class="pass">통과</td><td>단위 시험 + 실제 MCP 호출</td><td>100% 기체 응답의 <code>message</code>에 "rough value"와 재시도 문장이 있다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R01-A8</b> <code>check_ship</code> 도구 설명</summary>
+  <p>판정 근거(2차, 실제 MCP 호출): 사용자가 <code>kspbridge</code> MCP를 다시 연결한 뒤, 메인 대화(Orchestrator)가 ToolSearch <code>select:mcp__kspbridge__check_ship</code>로 그 세션 클라이언트 도구 목록의 설명을 읽었다. 경고 목록의 해당 부분 원문은 다음과 같고, <code>booster_launch_twr</code>와 조건 넷(VAB, 대기 있는 천체, 첫 엔진 스테이지에 부스터, 해면 TWR 1.9 초과)이 모두 있다.</p>
+<pre>... no_control, low_launch_twr (VAB, first stage below 1), booster_launch_twr (VAB, body with an atmosphere, boosters burning in the first engine stage, its sea-level TWR above 1.9: lower the boosters' thrust limiter as the message says), leftover_fuel (fuel left after the last stage), no_parachute. ...</pre>
+  <p>1차에서 본 것: 검증 서브에이전트가 같은 방법으로 읽은 설명은 옛 내용이라 <code>booster_launch_twr</code>가 없었다. 서버 모듈 게시 뒤(<code>server.generation</code> 1 → 2)에도, MCP를 다시 연결한 뒤(<code>server.generation</code> 1, <code>loaded_at</code> 17:12:48인 다시 시작된 서버)에도 같았다. 서브에이전트의 도구 목록이 시작할 때 것으로 고정되어 있었던 것으로 보인다(추정).</p>
+<pre>... no_control, low_launch_twr (VAB, first stage below 1), leftover_fuel (fuel left after the last stage), no_parachute. ...</pre>
+  <p>진단용으로 소스(<code>src/KspBridge.Server.Modules.Check/CheckTools.cs</code>)의 설명 문자열도 읽었다(MCP 검증 아님). 위 2차 원문과 같은 항목이 들어 있다.</p>
+</details>
+<details>
+  <summary><b>R01-A1</b> 조건을 갖춘 기체의 경고</summary>
+  <p>단위 시험: <code>dotnet test KspBridge.slnx</code> 통과. <code>BoosterLaunchTwr_FirstStageBoosters_OneWarningWithStageBoostersAndTwr</code>(경고 하나, <code>stage</code> 3, <code>parts</code> 부스터 8·9, <code>twr_asl</code> 2.3714 → 2.371), <code>BoosterLaunchTwr_JudgedOnUnroundedTwr</code>(1.9와 1.85는 경고 없음, 1.9004는 경고 있고 <code>twr_asl</code> 1.9).</p>
+  <p>게임(실제 MCP 호출, 편집기 VAB, Kerbin): 각 기체마다 <code>editor_load</code> → <code>editor_get_ship</code> → <code>check_ship</code>(body 생략).</p>
+  <table>
+    <tr><th>기체</th><th>부스터 id(<code>editor_get_ship</code>)</th><th>스테이지 표 맨 먼저 엔진 스테이지</th><th>경고</th><th><code>stage</code></th><th><code>parts</code></th><th><code>values.twr_asl</code></th><th>기대</th></tr>
+    <tr><td><code>q56-gimbal-probe</code>(100%)</td><td>100010, 100011</td><td>3, <code>twr_asl</code> 2.37</td><td><code>booster_launch_twr</code> 하나</td><td>3</td><td>[100010, 100011]</td><td>2.369</td><td>2.37 근처 · 일치</td></tr>
+    <tr><td><code>q56-gimbal-probe-srb85</code></td><td>100010, 100011</td><td>3, <code>twr_asl</code> 2.1</td><td>하나</td><td>3</td><td>[100010, 100011]</td><td>2.103</td><td>2.10 · 일치</td></tr>
+    <tr><td><code>q56-gimbal-probe-srb75</code></td><td>100010, 100011</td><td>3, <code>twr_asl</code> 1.93</td><td>하나</td><td>3</td><td>[100010, 100011]</td><td>1.926</td><td>1.93 · 일치</td></tr>
+  </table>
+  <p>스테이지 3에는 부스터 둘과 액체 엔진 100007(LV-T45)이 함께 있으며(<code>editor_get_stages</code>), <code>parts</code>에는 부스터만 들었다. 셋째 자리 값(2.369, 2.103, 1.926)은 이번에 처음 읽은 값이다.</p>
+</details>
+<details>
+  <summary><b>R01-A2</b> 조건이 하나라도 어긋난 기체</summary>
+  <p>단위 시험: <code>BoosterLaunchTwr_NotInSph</code>, <code>BoosterLaunchTwr_NotAtBodyWithoutAtmosphere</code>, <code>BoosterLaunchTwr_NotWithoutBoostersInFirstEngineStage</code>(부스터가 뒤 스테이지에만 있는 기체 포함), <code>BoosterLaunchTwr_JudgedOnUnroundedTwr</code>(1.9 정확히 포함) 모두 통과.</p>
+  <p>게임(실제 MCP 호출):</p>
+  <table>
+    <tr><th>순서</th><th>기체·천체</th><th>첫 엔진 스테이지 <code>twr_asl</code></th><th><code>warnings</code></th><th>이 확인이 가려내는 조건</th></tr>
+    <tr><td>1</td><td><code>-srb62</code>, Kerbin</td><td>1.7</td><td>[]</td><td>해면 TWR 1.9 이하</td></tr>
+    <tr><td>2</td><td><code>-srb50</code>, Kerbin</td><td>1.48</td><td>[]</td><td>해면 TWR 1.9 이하</td></tr>
+    <tr><td>3</td><td><code>q56-gimbal-probe</code>, <code>body</code> Mun</td><td>17.41</td><td>[]</td><td>대기 없음(TWR이 1.9를 넘으므로 대기 조건만으로 경고가 빠졌음을 보임)</td></tr>
+    <tr><td>4</td><td><code>q56-gimbal-probe</code>에서 부스터 100010을 <code>editor_remove</code>(응답 <code>removed</code> [100010, 100011], 부품 9개), Kerbin</td><td>1.27</td><td>[]</td><td>가려내지 못함: TWR이 1.9 이하라 경고가 없는 것이 부스터가 없어서인지 TWR 때문인지 구분되지 않는다</td></tr>
+  </table>
+  <p>SPH 기체는 태스크대로 게임에서 확인하지 않았다(단위 시험만). "첫 엔진 스테이지에 부스터 없음" 조건도 게임에서는 가려지지 않아 단위 시험으로만 확인된 셈이다.</p>
+  <p>적힌 방법과 다르게 한 곳: 4번에서 부스터 id를 <code>editor_get_ship</code> 대신 <code>editor_get_stages</code>로 읽었다(같은 기체를 1번 확인에서 <code>editor_get_ship</code>으로 읽은 id 100010·100011과 같음).</p>
+</details>
+<details>
+  <summary><b>R01-A6</b>, <b>R01-A10</b> 경고 설명</summary>
+  <p>단위 시험: <code>BoosterLaunchTwr_MessageGuidesLimiterAndRetry</code> 통과(<code>1.7</code>, <code>check_ship</code>, <code>remove the boosters</code>, <code>rough</code>, <code>if ascend still fails</code>, <code>lower the boosters' thrust limiter further</code>, <code>try again</code>를 검사).</p>
+  <p>게임(실제 MCP 호출): 100% 기체의 <code>check_ship</code> 응답 <code>message</code> 원문.</p>
+<pre>stage 3 lifts off with sea-level TWR 2.369 (above 1.9) at Kerbin on boosters that ascend cannot throttle. Lower the boosters' thrust limiter (editor_set_part_settings) to bring the sea-level TWR near 1.7 and run check_ship again; if this warning stays after lowering the limiter, remove the boosters. The 1.9 limit is a rough value set from a tested ship: if ascend still fails after you follow this warning (e.g. control lost after the boosters separate), lower the boosters' thrust limiter further when building and try again.</pre>
+  <p><code>R01-A6</code>: 1.7 근처로 맞추고 <code>check_ship</code>을 다시 하라는 것과, 낮춰도 남으면 부스터를 빼라는 것이 있다. <code>R01-A10</code>: 1.9가 시험한 기체에서 정한 거친 값이라는 것과, 그래도 <code>ascend</code>가 실패하면 더 낮춰 다시 시도하라는 것이 있다. 85%·75% 기체의 <code>message</code>도 TWR 값만 다르고 같다.</p>
+</details>
+<details>
+  <summary><b>R01-A7</b>, <b>R01-A9</b> <code>ascend</code> 설명</summary>
+  <p>게임(실제 MCP 호출): Mod 세대 11에서 <code>list_step_types</code>의 <code>ascend</code> 설명 가운데 부스터 관련 부분 원문.</p>
+<pre>Solid boosters do not follow the throttle: set their thrust limiter when building (editor_set_part_settings). This step cannot reduce booster thrust: when building, read check_ship's booster_launch_twr warning and set the boosters' thrust limiter with editor_set_part_settings as it says. If this step still fails after the limiter follows that warning, you may need to lower the boosters' thrust limiter further and try again.</pre>
+  <p><code>R01-A7</code>: 둘째 문장(줄이지 못함, 경고를 보고 <code>editor_set_part_settings</code>로 맞추라). <code>R01-A9</code>: 셋째 문장이 따로 있다. 실패 사유 문구에는 붙지 않았다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx</code></td><td>약 4초</td><td>성공, 경고 0, 오류 0</td></tr>
+  <tr><td><code>dotnet test KspBridge.slnx</code></td><td>시험 프로젝트마다 1초 안팎(서버 시험 7초)</td><td>13개 시험 프로젝트, 908개 통과, 실패 0(Check.Tests 86개 포함)</td></tr>
+  <tr><td><code>dotnet publish src/KspBridge.Mod.Core</code></td><td>-</td><td>Mod 세대 10(<code>g332_14320</code>) → 11(<code>g332_14570</code>), <code>ready</code> true</td></tr>
+  <tr><td><code>dotnet publish src/KspBridge.Server.Modules.Check</code></td><td>-</td><td>서버 세대 1 → 2, <code>last_error</code> 없음</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>SPH 기체의 경고 없음: 게임에서 확인하지 않음(태스크대로 단위 시험만).</li>
+  <li>첫 엔진 스테이지에 부스터가 없는 기체의 경고 없음: 게임에서 부스터를 뺀 기체의 해면 TWR이 1.27로 1.9 이하라 이 조건을 가려내지 못함(단위 시험만).</li>
+  <li>경고대로 맞춘 기체가 <code>ascend</code>를 완료하는지는 확인 대상이 아니다(<code>R01-A5</code> 폐기, <code>D01_01</code>).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 게임 저장소 <code>Test</code> 세이브, 편집기 VAB. 확인 전 <code>get_status</code>: <code>scene</code> EDITOR, <code>ready</code> true, 기체·계획 없음. 시작 때 편집기에는 <code>q56-gimbal-probe-srb0</code>이 있었다.</li>
+    <li>게시는 저장소 <code>ReadMe.md</code>의 절차대로 했다. 서버와 KSP는 멈추지 않았다.</li>
+    <li>편집기에서 기체를 읽고 부스터를 한 번 뺐지만 <code>editor_save</code>는 부르지 않았다. 끝난 뒤 <code>q56-gimbal-probe-srb0</code>을 다시 불러 시작 때와 같게 두었다(편집기 VAB).</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-11-29): 통과 6, 미확인 1(<code>R01-A8</code>: 검증 서브에이전트의 클라이언트 도구 목록이 옛 설명이었음). 2차에서 달라진 것: MCP를 다시 연결한 뒤 메인 대화의 도구 목록으로 <code>R01-A8</code>을 다시 확인해 통과. 다른 기준은 다시 확인하지 않았다(1차 결과 그대로).</li>
+</ul>
+
+</body>
+</html>
