@@ -573,7 +573,8 @@ namespace KspBridge.Mod.Modules.Editor
             if (AttachMath.Occluded(best.distance, before))
                 throw BridgeException.BadRequest("the surface of part " + target.craftID + " at height " + height + " m, angle " + angle +
                                                  "° is covered by another part of the ship (the ray hits it first)");
-            return new SurfaceHit(V(best.point), V(best.normal));
+            // The normal as hit; CraftDoc aligns it to the angle's outward direction (the ray's opposite).
+            return new SurfaceHit(V(best.point), V(best.normal), -direction);
         }
 
         /// <summary>Enabled, active colliders (triggers included) owned by <paramref name="part"/> itself, not by its children.</summary>

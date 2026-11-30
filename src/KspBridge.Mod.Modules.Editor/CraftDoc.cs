@@ -30,17 +30,22 @@ namespace KspBridge.Mod.Modules.Editor
         public NodeDef? SurfaceNode { get; set; }
     }
 
-    /// <summary>One surface point to attach to (world space).</summary>
+    /// <summary>
+    /// One surface point to attach to (world space): the hit point, the collider normal there, and the probe angle's
+    /// outward direction (perpendicular to the target's up axis, opposite to the probe ray).
+    /// </summary>
     public readonly struct SurfaceHit
     {
-        public SurfaceHit(Vec3 point, Vec3 normal)
+        public SurfaceHit(Vec3 point, Vec3 normal, Vec3 outward)
         {
             Point = point;
             Normal = normal;
+            Outward = outward;
         }
 
         public Vec3 Point { get; }
         public Vec3 Normal { get; }
+        public Vec3 Outward { get; }
     }
 
     /// <summary>The attach relations of a part as editor_get_ship shows them (compared before/after and after a reload).</summary>
@@ -549,9 +554,11 @@ namespace KspBridge.Mod.Modules.Editor
         }
 
         /// <summary>
-        /// Surface-attaches a new part. Without symmetry partners on the target, one part per hit (n-way radial symmetry when
-        /// there are several). With partners, <paramref name="hits"/> holds the hit on the target only and the part is copied
-        /// to every partner through the group's own symmetry map (<paramref name="symmetry"/> must then be 1).
+        /// Surface-attaches a new part on the first hit, its surface normal aligned to that hit's angle
+        /// (<see cref="AttachMath.AlignNormal"/>). Without symmetry partners on the target, one hit per angle of an n-way
+        /// radial symmetry and the k-th copy is the first part turned k × 360/n° about the target's up axis (the hits only
+        /// decide that every angle has a surface). With partners, <paramref name="hits"/> holds the hit on the target only and
+        /// the part is copied to every partner through the group's own symmetry map (<paramref name="symmetry"/> must then be 1).
         /// </summary>
         public EditOutcome AttachSurface(uint targetId, PartTemplate template, IList<SurfaceHit> hits, int symmetry, double? stage)
         {
@@ -572,16 +579,24 @@ namespace KspBridge.Mod.Modules.Editor
             NodeDef srf = template.SurfaceNode.Value;
 
             Pose targetPose = PoseOf(target);
-            List<(CfgNode parent, Pose pose)> placements = new List<(CfgNode, Pose)>();
+            Vec3 targetUp = targetPose.Rotation * Vec3.Up;
+            // The original part goes on the first hit (the requested angle), its normal turned to face that angle.
+            Pose first = AttachMath.SurfaceAttach(hits[0].Point, AttachMath.AlignNormal(hits[0].Normal, targetUp, hits[0].Outward),
+                targetPose.Rotation, srf);
+            List<(CfgNode parent, Pose pose)> placements = new List<(CfgNode, Pose)> { (target, first) };
             if (partners.Count == 0)
             {
-                foreach (SurfaceHit hit in hits)
-                    placements.Add((target, AttachMath.SurfaceAttach(hit.Point, hit.Normal, targetPose.Rotation, srf)));
+                // Copies are the original turned about the target's up axis, as the editor's radial symmetry does; the other
+                // hits only checked that their angles have an uncovered surface.
+                for (int k = 1; k < hits.Count; k++)
+                {
+                    Quat turn = Quat.AngleAxis(k * 360.0 / hits.Count, targetUp);
+                    placements.Add((target, new Pose(targetPose.Position + turn * (first.Position - targetPose.Position),
+                        (turn * first.Rotation).Normalized)));
+                }
             }
             else
             {
-                Pose first = AttachMath.SurfaceAttach(hits[0].Point, hits[0].Normal, targetPose.Rotation, srf);
-                placements.Add((target, first));
                 foreach (CfgNode partner in partners)
                 {
                     CounterpartMap map = MapBetween(target, partner);

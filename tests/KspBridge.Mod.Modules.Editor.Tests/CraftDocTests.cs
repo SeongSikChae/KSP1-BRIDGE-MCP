@@ -216,7 +216,7 @@ namespace KspBridge.Mod.Modules.Editor.Tests
             CfgNode craft = Craft(Part("tank", 1, Vec3.Zero));
             CraftDoc doc = Doc(craft);
             List<SurfaceHit> hits = AttachMath.RadialAngles(0, 3)
-                .Select(a => { (Vec3 o, Vec3 d) = AttachMath.SurfaceProbe(new Pose(Vec3.Zero, Quat.Identity), 0, a, 10); return new SurfaceHit(o + d * 9.375, -d); })
+                .Select(a => { (Vec3 o, Vec3 d) = AttachMath.SurfaceProbe(new Pose(Vec3.Zero, Quat.Identity), 0, a, 10); return new SurfaceHit(o + d * 9.375, -d, -d); })
                 .ToList();
             List<uint> added = doc.AttachSurface(1, Template("radial", surfaceNode: true), hits, 3, null).Added;
             Assert.AreEqual(3, added.Count);
@@ -239,7 +239,7 @@ namespace KspBridge.Mod.Modules.Editor.Tests
         public void AttachSurface_RefusesWrongTargetOrPart()
         {
             CfgNode craft = Craft(Part("noSurface", 1, Vec3.Zero));
-            SurfaceHit[] hit = { new SurfaceHit(new Vec3(1, 0, 0), Vec3.Right) };
+            SurfaceHit[] hit = { new SurfaceHit(new Vec3(1, 0, 0), Vec3.Right, Vec3.Right) };
             Refused(craft, () => Doc(craft).AttachSurface(1, Template("radial", surfaceNode: true), hit, 1, null));
             CfgNode craft2 = Craft(Part("tank", 1, Vec3.Zero));
             Refused(craft2, () => Doc(craft2).AttachSurface(1, Template("tank"), hit, 1, null));
@@ -258,7 +258,7 @@ namespace KspBridge.Mod.Modules.Editor.Tests
             Sym(a, b);
             CfgNode craft = Craft(tank, a, b);
             CraftDoc doc = Doc(craft);
-            SurfaceHit hit = new SurfaceHit(new Vec3(2, 0.3, 0), Vec3.Right);
+            SurfaceHit hit = new SurfaceHit(new Vec3(2, 0.3, 0), Vec3.Right, Vec3.Right);
             Refused(craft, () => doc.AttachSurface(2, Template("radial", surfaceNode: true), new[] { hit }, 2, null));
             List<uint> added = doc.AttachSurface(2, Template("radial", surfaceNode: true), new[] { hit }, 1, null).Added;
             Assert.AreEqual(2, added.Count);
@@ -266,6 +266,158 @@ namespace KspBridge.Mod.Modules.Editor.Tests
             Pose onB = PoseOf(doc, added[1]);
             AttachMathTests.Near(new Vec3(-onA.Position.X, onA.Position.Y, -onA.Position.Z), onB.Position, "partner copy turned 180° about the axis");
             Assert.AreEqual(3u, doc.Relations()[added[1]].Parent);
+        }
+
+        /// <summary>A hit <paramref name="radius"/> m from the target's axis on the probe ray at height 0 and <paramref name="angle"/>.</summary>
+        private static SurfaceHit ProbeHit(Pose target, double angle, double radius, Vec3 normal)
+        {
+            (Vec3 o, Vec3 d) = AttachMath.SurfaceProbe(target, 0, angle, 10);
+            return new SurfaceHit(o + d * (10 - radius), normal, -d);
+        }
+
+        /// <summary>The part-local direction the surface formula turns onto the normal, LookRotation(node, up)⁻¹ · +Z, in world space.</summary>
+        private static Vec3 AttachDirection(Pose part, Vec3 nodeDirection)
+            => part.Rotation * (Quat.LookRotation(nodeDirection, Vec3.Up).Inverse * Vec3.Forward);
+
+        private static CraftDoc TankAt(Quat rotation)
+        {
+            CfgNode tank = Part("tank", 1, new Vec3(0.3, 5, -0.2));
+            tank.SetValue("rot", Geo.Format(rotation));
+            return Doc(Craft(tank));
+        }
+
+        /// <summary>Each copy k is the original turned k × 360/n° about the target's up axis.</summary>
+        private static void CopiesAreOriginalTurned(CraftDoc doc, List<uint> added, string what)
+        {
+            Pose target = PoseOf(doc, 1);
+            Vec3 up = (target.Rotation * Vec3.Up).Normalized;
+            Pose original = PoseOf(doc, added[0]);
+            for (int k = 1; k < added.Count; k++)
+            {
+                Quat turn = Quat.AngleAxis(k * 360.0 / added.Count, up);
+                Pose copy = PoseOf(doc, added[k]);
+                AttachMathTests.Near(target.Position + turn * (original.Position - target.Position), copy.Position, what + " copy " + k + " pos");
+                AttachMathTests.Near(turn * original.Rotation, copy.Rotation, what + " copy " + k + " rot");
+            }
+        }
+
+        [TestMethod]
+        [DataRow(0.0, 0.0, 0.0)]
+        [DataRow(10.0, 30.0, 5.0)]
+        public void AttachSurface_RadialFour_CopiesAreOriginalTurned(double ex, double ey, double ez)
+        {
+            foreach (int n in new[] { 4, 3 })
+            {
+                CraftDoc doc = TankAt(Quat.Euler(ex, ey, ez));
+                Pose target = PoseOf(doc, 1);
+                List<SurfaceHit> hits = AttachMath.RadialAngles(20, n)
+                    .Select(a => ProbeHit(target, a, 0.625, AttachMathTests.Outward(target.Rotation, a)))
+                    .ToList();
+                List<uint> added = doc.AttachSurface(1, Template("radial", surfaceNode: true), hits, n, null).Added;
+                Assert.AreEqual(n, added.Count);
+                CopiesAreOriginalTurned(doc, added, "symmetry " + n);
+                Assert.IsNull(doc.IntegrityError());
+            }
+        }
+
+        [TestMethod]
+        [DataRow(0.0, 0.0, 0.0)]
+        [DataRow(10.0, 30.0, 5.0)]
+        public void AttachSurface_RadialFour_VertexNormalsPerAngle_CopiesStillTurned(double ex, double ey, double ez)
+        {
+            // Each angle's ray hits a different side of a polygon collider: normals turned ±15° about the axis, and the
+            // hits at a vertex (0.625 m) or a face center (0.604 m).
+            double[] turns = { 15, -15, -15, 15 };
+            double[] radii = { 0.625, 0.604, 0.625, 0.604 };
+            CraftDoc doc = TankAt(Quat.Euler(ex, ey, ez));
+            Pose target = PoseOf(doc, 1);
+            List<double> angles = AttachMath.RadialAngles(20, 4);
+            List<SurfaceHit> hits = Enumerable.Range(0, 4)
+                .Select(k => ProbeHit(target, angles[k], radii[k], AttachMathTests.VertexNormal(target.Rotation, angles[k], turns[k], 0)))
+                .ToList();
+            List<uint> added = doc.AttachSurface(1, Template("radial", surfaceNode: true), hits, 4, null).Added;
+            Assert.AreEqual(4, added.Count);
+            CopiesAreOriginalTurned(doc, added, "vertex normals");
+        }
+
+        [TestMethod]
+        [DataRow(0.0, 0.0, 0.0, 1.0, 0.0, 0.0)]
+        [DataRow(0.0, 0.0, 0.0, 0.0, 0.0, -1.0)]
+        [DataRow(10.0, 30.0, 5.0, 1.0, 0.0, 0.0)]
+        [DataRow(10.0, 30.0, 5.0, 0.0, 0.0, -1.0)]
+        public void AttachSurface_VertexNormal_AttachDirectionFacesAngle(double ex, double ey, double ez, double nx, double ny, double nz)
+        {
+            Vec3 nodeDirection = new Vec3(nx, ny, nz);
+            foreach (int n in new[] { 1, 4 })
+            {
+                CraftDoc doc = TankAt(Quat.Euler(ex, ey, ez));
+                Pose target = PoseOf(doc, 1);
+                Vec3 up = (target.Rotation * Vec3.Up).Normalized;
+                Vec3 normal = AttachMathTests.VertexNormal(target.Rotation, 45, 15, 0.2);
+                List<double> angles = AttachMath.RadialAngles(45, n);
+                List<SurfaceHit> hits = angles
+                    .Select((a, k) => ProbeHit(target, a, 0.625, k == 0 ? normal : AttachMathTests.Outward(target.Rotation, a)))
+                    .ToList();
+                uint original = doc.AttachSurface(1, Template("radial", surfaceNode: true, surfaceDirection: nodeDirection), hits, n, null).Added[0];
+                Vec3 d = AttachDirection(PoseOf(doc, original), nodeDirection);
+                Vec3 horizontal = d - Vec3.Dot(d, up) * up;
+                string what = "symmetry " + n + ", node " + nodeDirection;
+                AttachMathTests.Near(AttachMathTests.Outward(target.Rotation, 45), horizontal.Normalized, what + ": horizontal part faces the angle");
+                Assert.AreEqual(Vec3.Dot(normal.Normalized, up), Vec3.Dot(d, up), 1e-5, what + ": tilt of the hit normal kept");
+            }
+        }
+
+        /// <summary>Tank with a radial pair a (id 2) and b (id 3) turned 180° from a about the tank's axis.</summary>
+        private static CraftDoc RadialPair(Quat aRotation)
+        {
+            CfgNode tank = Part("tank", 1, Vec3.Zero);
+            CfgNode a = Part("radial", 2, new Vec3(1.5, 0, 0));
+            CfgNode b = Part("radial", 3, new Vec3(-1.5, 0, 0));
+            a.SetValue("rot", Geo.Format(aRotation));
+            b.SetValue("rot", Geo.Format(Quat.AngleAxis(180, Vec3.Up) * aRotation));
+            Surface(tank, a);
+            Surface(tank, b);
+            Sym(a, b);
+            return Doc(Craft(tank, a, b));
+        }
+
+        [TestMethod]
+        [DataRow(0.0, 0.0, 0.0, 1.0, 0.0, 0.0)]
+        [DataRow(0.0, 0.0, 0.0, 0.0, 0.0, -1.0)]
+        [DataRow(10.0, 30.0, 5.0, 1.0, 0.0, 0.0)]
+        [DataRow(10.0, 30.0, 5.0, 0.0, 0.0, -1.0)]
+        public void AttachSurface_OnSymmetryGroup_FirstPlacementAligned(double ex, double ey, double ez, double nx, double ny, double nz)
+        {
+            Vec3 nodeDirection = new Vec3(nx, ny, nz);
+            CraftDoc doc = RadialPair(Quat.Euler(ex, ey, ez));
+            Pose a = PoseOf(doc, 2);
+            Vec3 up = (a.Rotation * Vec3.Up).Normalized;
+            Vec3 normal = AttachMathTests.VertexNormal(a.Rotation, 45, 15, 0.2);
+            SurfaceHit hit = ProbeHit(a, 45, 0.625, normal);
+            List<uint> added = doc.AttachSurface(2, Template("radial", surfaceNode: true, surfaceDirection: nodeDirection), new[] { hit }, 1, null).Added;
+            Assert.AreEqual(2, added.Count);
+            Vec3 d = AttachDirection(PoseOf(doc, added[0]), nodeDirection);
+            Vec3 horizontal = d - Vec3.Dot(d, up) * up;
+            AttachMathTests.Near(AttachMathTests.Outward(a.Rotation, 45), horizontal.Normalized, "horizontal part faces the angle on a");
+            Assert.AreEqual(Vec3.Dot(normal.Normalized, up), Vec3.Dot(d, up), 1e-5, "tilt of the hit normal kept");
+        }
+
+        [TestMethod]
+        [DataRow(0.0, 0.0, 0.0)]
+        [DataRow(10.0, 30.0, 5.0)]
+        public void AttachSurface_OnSymmetryGroup_PartnerIsMappedFirstPlacement(double ex, double ey, double ez)
+        {
+            CraftDoc doc = RadialPair(Quat.Euler(ex, ey, ez));
+            Pose a = PoseOf(doc, 2);
+            SurfaceHit hit = ProbeHit(a, 45, 0.625, AttachMathTests.VertexNormal(a.Rotation, 45, 15, 0.2));
+            List<uint> added = doc.AttachSurface(2, Template("radial", surfaceNode: true), new[] { hit }, 1, null).Added;
+            Assert.AreEqual(2, added.Count);
+            Assert.AreEqual(3u, doc.Relations()[added[1]].Parent);
+            Pose first = PoseOf(doc, added[0]);
+            CounterpartMap map = doc.MapBetween(doc.Find(2), doc.Find(3));
+            Pose onB = PoseOf(doc, added[1]);
+            AttachMathTests.Near(map.MapPoint(first.Position), onB.Position, "partner pos");
+            AttachMathTests.Near(map.MapRotation(first.Rotation), onB.Rotation, "partner rot");
         }
 
         // ---- remove ----
@@ -347,7 +499,7 @@ namespace KspBridge.Mod.Modules.Editor.Tests
             CfgNode tank = Part("tank", 1, Vec3.Zero);
             CfgNode craft = Craft(tank);
             CraftDoc doc = Doc(craft);
-            SurfaceHit hit = new SurfaceHit(new Vec3(0.625, 0.2, 0), Vec3.Right);
+            SurfaceHit hit = new SurfaceHit(new Vec3(0.625, 0.2, 0), Vec3.Right, Vec3.Right);
             uint old = doc.AttachSurface(1, Template("radial", surfaceNode: true, surfaceDirection: Vec3.Right), new[] { hit }, 1, null).Added.Single();
             Pose before = PoseOf(doc, old);
             NodeDef oldNode = new NodeDef("srfAttach", new Vec3(-0.1, 0, 0), Vec3.Right);

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_01 표면 부착 회전 고침</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_01 표면 부착 회전 고침</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 열 가지가 모두 통과했다. 게임에서도 꼭짓점 각도에 붙인 핀이 angle 방향을 보고, 대칭 4의 핀은 원본을 90°씩 돌린 회전을 가지며, 복제본 각도의 가림과 면 없음은 그대로 거절된다.</strong></p>
+  <p class="counts"><span class="pass">통과 10</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-11-30</td></tr>
+  <tr><th>확인한 커밋</th><td>0de85f1 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A1</td><td>대칭 묶음에 들지 않은 대상에 대칭 4·3으로 붙이면 k번째 복제본의 <code>pos</code>·<code>rot</code>이 원본을 대상 위쪽 축 둘레로 돌린 값이다</td><td class="pass">통과</td><td>직접 실행(<code>dotnet test KspBridge.slnx</code>). <code>AttachSurface_RadialFour_CopiesAreOriginalTurned</code> 두 경우(단위 회전, <code>Euler(10,30,5)</code>) 통과. 시험 안에서 대칭 4와 3을 본다.</td></tr>
+  <tr><td>R02-A2</td><td>각도마다 법선(±15°)과 축 거리(0.625·0.604)가 달라도 복제본은 원본을 돌린 값이다</td><td class="pass">통과</td><td>직접 실행. <code>AttachSurface_RadialFour_VertexNormalsPerAngle_CopiesStillTurned</code> 두 경우 통과.</td></tr>
+  <tr><td>R02-A3</td><td>꼭짓점 각도에 대칭 4로 붙인 핀 넷의 회전이 원본을 대상 위쪽 축 둘레로 90k° 돌린 값과 0.01° 안에서 같다</td><td class="pass">통과</td><td>실제 MCP 호출과 저장 파일 읽기. 핀 넷의 수평 거리는 모두 0.625000 m, 방위각은 44.9998°·134.9998°·224.9998°·314.9998°. k = 1, 2, 3의 각 차이는 0.000013°, 0.000000°, 0.000013°.</td></tr>
+  <tr><td>R02-A4</td><td>꼭짓점 법선으로 붙인 원본의 부착 방향 수평 성분이 <code>angle</code> 바깥 방향이다</td><td class="pass">통과</td><td>직접 실행. <code>AttachSurface_VertexNormal_AttachDirectionFacesAngle</code> 네 경우(대상 회전 2 × 노드 방향 2), <code>AlignNormal_TurnsHorizontalToOutward</code> 두 경우 통과.</td></tr>
+  <tr><td>R02-A5</td><td>원본 부착 방향의 위쪽 성분이 넣은 법선의 위쪽 성분과 같고, 축과 평행한 법선은 그대로다</td><td class="pass">통과</td><td>직접 실행. <code>AttachSurface_VertexNormal_AttachDirectionFacesAngle</code> 네 경우, <code>AlignNormal_KeepsTilt</code> 두 경우, <code>AlignNormal_ParallelToAxis_Unchanged</code> 통과.</td></tr>
+  <tr><td>R02-A6</td><td>대칭 없이 꼭짓점 각도에 붙인 핀의 부착 방향 수평 성분이 <code>out(45)</code>과 0.01° 안에서 같다</td><td class="pass">통과</td><td>실제 MCP 호출과 저장 파일 읽기. 핀 수평 거리 0.625000 m, 방위각 44.9998°. <code>d</code>의 수평 성분과 <code>out(45)</code> 사이 각은 0.000001°.</td></tr>
+  <tr><td>R02-A7</td><td>복제본 각도 하나가 가려지면 <code>bad_request</code>로 거절되고 기체가 그대로다</td><td class="pass">통과</td><td>실제 MCP 호출. 분리기에 angle 270, symmetry 2로 붙이자 <code>bad_request</code>가 나왔다(angle 90°가 가려짐). 뒤의 <code>editor_get_ship</code>은 <code>part_count</code> 2이고, 부품 둘의 id·parent·attach가 S1과 같다.</td></tr>
+  <tr><td>R02-A8</td><td>복제본 각도에 면이 없으면 <code>bad_request</code>(<code>no surface</code>, <code>angle 0°</code>)로 거절되고 기체가 그대로다</td><td class="pass">통과</td><td>실제 MCP 호출. symmetry 4로 붙이자 <code>bad_request</code>가 나왔고, 메시지에 <code>no surface</code>와 <code>angle 0°</code>가 있다. 뒤의 <code>editor_get_ship</code>은 <code>part_count</code> 2이고 S1과 같다.</td></tr>
+  <tr><td>R02-A9</td><td>대칭 묶음 대상의 첫 배치가 맞춘 법선으로 정해진다</td><td class="pass">통과</td><td>직접 실행. <code>AttachSurface_OnSymmetryGroup_FirstPlacementAligned</code> 네 경우 통과.</td></tr>
+  <tr><td>R02-A10</td><td>대칭 묶음 짝의 부품은 첫 배치를 <code>MapBetween</code>으로 옮긴 값이다</td><td class="pass">통과</td><td>직접 실행. <code>AttachSurface_OnSymmetryGroup_PartnerIsMappedFirstPlacement</code> 두 경우 통과.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>단위 시험</b> R02-A1, A2, A4, A5, A9, A10</summary>
+  <p>검증 경로: 직접 실행. <code>dotnet build KspBridge.slnx</code>의 결과는 경고 0, 오류 0이다. <code>dotnet test KspBridge.slnx --no-build</code>는 끝 코드 0이고, 모든 시험 어셈블리에서 실패가 0이다. <code>KspBridge.Mod.Modules.Editor.Tests</code>는 114건이 통과했다. 상세 출력에서 태스크 표의 시험 이름이 데이터 행 경우까지 모두 "통과"로 보였다. 기존 시험(예: <code>AttachSurface_OnSymmetryGroup_CopiesToPartnersAndRefusesMoreSymmetry</code>)도 통과했다.</p>
+</details>
+<details>
+  <summary><b>게시와 시작 상태</b></summary>
+  <p><code>dotnet publish src/KspBridge.Mod.Core</code>의 끝 코드는 0이고, Mod 모듈 세대 <code>g333_7016</code>을 게시했다. 서버 모듈은 게시하지 않았다.</p>
+  <p>실제 MCP 호출 <code>get_status</code>의 결과는 다음과 같다: <code>scene=SPACECENTER</code>, <code>ready=true</code>, <code>mod_logic 0.1.333.7016</code>(모듈 전부 g333_7016), <code>vessel=null</code>, <code>plan=null</code>. 시험용 게임 세이브 <code>Test</code>를 썼다.</p>
+  <p>게임 확인 순서 1단계는 다음과 같이 했다. <code>editor_enter</code> VAB 뒤 <code>get_status</code>가 <code>EDITOR</code>, <code>ready=true</code>였다. <code>editor_get_ship</code>은 <code>part_count</code> 0이었다. <code>editor_new</code> 직후의 <code>get_status</code>는 <code>ready=false</code>(로딩 중)였고, 몇 초 뒤 다시 부르자 <code>ready=true</code>였다. 그 뒤에 다음 호출을 했다.</p>
+</details>
+<details>
+  <summary><b>R02-A6</b> 대칭 없음, angle 45(순서 2~5단계)</summary>
+  <p>2단계: <code>editor_place_root</code> <code>fuelTank.long</code>을 부르자 탱크 id는 100001, <code>pos</code>는 (0, 15, 0)이었다.</p>
+  <p>3단계: <code>editor_attach_surface</code>를 target 100001, <code>basicFin</code>, height 0, angle 45, symmetry 1로 불렀다. 성공했고 핀 id는 100002다.</p>
+  <p>4단계: 성공 응답의 기체(<code>editor_get_ship</code>과 같은 모양)에서 핀 <code>pos</code>는 (0.441940844, 14.999999, 0.441943288)이다. 수평 거리는 0.625000 m로 0.625 ± 0.005 m 안이어서, 꼭짓점 각도에 붙었다(위험 1 통과).</p>
+  <p>5단계: <code>editor_save</code>를 name <code>q69-single</code>, overwrite true로 부르자 <code>saves/Test/Ships/VAB/q69-single.craft</code>에 저장되었다. 저장된 craft의 값은 다음과 같다.</p>
+  <ul>
+    <li>탱크: <code>pos = 0,15,0</code>, <code>rot = 0,0,0,1</code>. 단위 회전이라 저장 전과 저장 뒤의 <code>rT</code>가 같다.</li>
+    <li>핀: <code>pos = 0.441940844,14.999999,0.441943288</code>, <code>rot = -1.43069613E-07,0.923879564,0,0.382683456</code>.</li>
+  </ul>
+  <p>계산(작업 폴더 밖의 임시 스크립트, 포터블 Python 3.12)의 결과는 다음과 같다.</p>
+  <ul>
+    <li>방위각은 44.9998°, 수평 거리는 0.625000 m다.</li>
+    <li><code>d = rot × (−1, 0, 0)</code> = (0.70710677, 2.64e-7, 0.70710680). <code>up</code> 성분은 2.6e-7이다.</li>
+    <li>수평 성분의 단위 벡터는 (0.70710677, 0, 0.70710680)이고, <code>out(45)</code>는 (0.70710678, 0, 0.70710678)이다.</li>
+    <li>둘 사이 각은 0.000001°로 0.01° 이하다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R02-A3</b> 대칭 4, angle 45(순서 6~8단계)</summary>
+  <p>6단계: <code>editor_remove</code> 100002를 부르자 removed [100002], <code>part_count</code> 1이 되었다.</p>
+  <p>7단계: <code>editor_attach_surface</code>를 target 100001, <code>basicFin</code>, height 0, angle 45, symmetry 4로 불렀다. 성공했고 핀은 100002~100005로, 서로 대칭 짝이다. 응답의 <code>pos</code>는 다음과 같다.</p>
+  <ul>
+    <li>100002: (0.44194, 15.0, 0.44194)</li>
+    <li>100003: (0.44194, 15.0, −0.44194)</li>
+    <li>100004: (−0.44194, 15.0, −0.44194)</li>
+    <li>100005: (−0.44194, 15.0, 0.44194)</li>
+  </ul>
+  <p>수평 거리는 모두 0.625 m이고, 방위각은 45°·135°·225°·315°에서 0.5° 안이다.</p>
+  <p>8단계: <code>editor_save</code>를 name <code>q69-sym4</code>, overwrite true로 부르자 <code>saves/Test/Ships/VAB/q69-sym4.craft</code>에 저장되었다. craft의 <code>rot</code>은 다음과 같다(탱크 <code>rot = 0,0,0,1</code>).</p>
+  <ul>
+    <li>100002: <code>-1.43069613E-07,0.923879564,0,0.382683456</code></li>
+    <li>100003: <code>-1.43069613E-07,0.923879564,0,-0.382683456</code></li>
+    <li>100004: <code>0,0.382683456,1.43069613E-07,-0.923879564</code></li>
+    <li>100005: <code>0,-0.382683456,1.43069613E-07,-0.923879564</code></li>
+  </ul>
+  <p>계산 결과는 다음과 같다. 핀 넷 모두 수평 거리가 0.625000 m이고, 방위각은 44.9998°(원본, k=0), 134.9998°(k=1), 224.9998°(k=2), 314.9998°(k=3)이다. 정규화한 <code>rot_k</code>와 <code>AngleAxis(90k, up) × rot_0</code> 사이 각은 k=1이 0.000013°, k=2가 0.000000°, k=3이 0.000013°로, 모두 0.01° 이하다.</p>
+</details>
+<details>
+  <summary><b>R02-A7</b> 복제본 각도의 가림(순서 9~10단계)</summary>
+  <p>9단계: 먼저 <code>get_status</code>로 <code>EDITOR</code>, ready, 비행·계획 없음을 확인했다. 그 뒤 <code>editor_new</code>를 불렀다. 몇 초 뒤의 <code>get_status</code>는 <code>ready=true</code>였다. <code>editor_place_root</code> <code>fuelTank.long</code>을 부르자 탱크 id는 100001이었다. <code>editor_attach_surface</code>를 target 100001, <code>radialDecoupler</code>, height 0, angle 0, symmetry 1로 불렀다. 성공했고 분리기 id는 100002, <code>pos</code>는 (0, 15.0, 0.61370)이다.</p>
+  <p>S1(성공 응답의 기체):</p>
+  <ul>
+    <li>100001: parent 없음, attach 없음</li>
+    <li>100002: parent 100001, attach surface</li>
+  </ul>
+  <p>10단계: <code>editor_attach_surface</code>를 target 100002, <code>solidBooster1-1</code>, height 0, angle 270, symmetry 2로 불렀다. 결과는 <code>bad_request</code>였다. 메시지는 다음과 같다.</p>
+  <pre>the surface of part 100002 at height 0 m, angle 90° is covered by another part of the ship (the ray hits it first)</pre>
+  <p>뒤의 <code>editor_get_ship</code>은 <code>part_count</code> 2이고, 부품 둘의 id·parent·attach가 S1과 같다.</p>
+</details>
+<details>
+  <summary><b>R02-A8</b> 복제본 각도의 면 없음(순서 11단계)</summary>
+  <p><code>editor_attach_surface</code>를 target 100002, <code>solidBooster1-1</code>, height 0, angle 270, symmetry 4로 불렀다. 결과는 <code>bad_request</code>였다. 메시지는 다음과 같다.</p>
+  <pre>no surface of part 100002 at height 0 m, angle 0°</pre>
+  <p>메시지에 <code>no surface</code>와 <code>angle 0°</code>가 있다(위험 3의 기대와 같다). 뒤의 <code>editor_get_ship</code>은 <code>part_count</code> 2이고 S1과 같다. 이 기체는 저장하지 않았다.</p>
+</details>
+<details>
+  <summary><b>적힌 방법과 다르게 한 곳</b></summary>
+  <ul>
+    <li>4·7단계와 9단계의 S1은 <code>editor_get_ship</code>을 따로 부르지 않았다. <code>editor_attach_surface</code> 성공 응답에 든 기체(도구 설명상 <code>editor_get_ship</code>과 같은 모양)로 보았다. 10·11단계 뒤에는 <code>editor_get_ship</code>을 따로 불렀다.</li>
+    <li>탱크 회전이 단위 회전이어서, 저장 전과 저장 뒤의 <code>rT</code>가 같다. 판정은 저장 뒤 craft 값으로 했다.</li>
+  </ul>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 태스크 위험 1 둘째 항목대로, 고치기 전 동작(±15° 어긋남)을 재현해 "고쳐서 달라졌다"를 게임에서 확인하는 일은 이 태스크에 들지 않아 하지 않았다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 1.12.5, 시험용 게임 세이브 <code>Test</code>, VAB. Mod 세대 <code>g333_7016</code>. 판정은 모두 실제 <code>mcp__kspbridge__*</code> 호출 응답과 저장한 craft 파일로 했다.</li>
+    <li>남긴 것: 세이브 <code>Test</code>의 <code>Ships/VAB/q69-single.craft</code>와 <code>Ships/VAB/q69-sym4.craft</code>. 둘 다 새로 만든 파일이고, 지우지 않는다.</li>
+    <li>끝난 뒤 <code>editor_leave</code>로 우주센터에 돌아왔다(<code>get_status</code>: <code>SPACECENTER</code>, ready, 비행·계획 없음). 탱크와 분리기만 있던 마지막 기체는 저장하지 않고 버렸다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-11-30): 통과 6, 미달 0, 미확인 4. 단위 시험 기준 R02-A1·A2·A4·A5·A9·A10은 통과했다. 게임 확인 기준 R02-A3·A6·A7·A8은 KSP 미실행으로 미확인이었다(<code>get_status</code>가 <code>mod_unreachable</code>를 돌려줌). Mod 세대 <code>g333_7016</code> 게시는 1차 때 했다.</li>
+</ul>
+
+</body>
+</html>

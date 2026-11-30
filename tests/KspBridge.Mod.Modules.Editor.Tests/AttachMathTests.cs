@@ -14,7 +14,7 @@ namespace KspBridge.Mod.Modules.Editor.Tests
             => Assert.IsTrue(expected.ApproxEquals(actual, Tol), (what ?? "vector") + ": expected " + expected + " got " + actual);
 
         internal static void Near(Quat expected, Quat actual, string what = null)
-            => Assert.IsTrue(Quat.Angle(expected, actual) < 0.05, (what ?? "rotation") + ": expected " + expected + " got " + actual);
+            => Assert.IsTrue(Quat.Angle(expected.Normalized, actual.Normalized) < 0.05, (what ?? "rotation") + ": expected " + expected + " got " + actual);
 
         private static bool Finite(Quat q) => !double.IsNaN(q.X + q.Y + q.Z + q.W) && !double.IsInfinity(q.X + q.Y + q.Z + q.W);
 
@@ -124,6 +124,65 @@ namespace KspBridge.Mod.Modules.Editor.Tests
             // The part-local direction the game turns onto the surface normal: LookRotation(dir, up)⁻¹ · +Z.
             Vec3 outward = pose.Rotation * (Quat.LookRotation(dir, Vec3.Up).Inverse * Vec3.Forward);
             Near(normal, outward, "faces away from the surface");
+        }
+
+        /// <summary>
+        /// A vertex-like normal at <paramref name="angle"/>: the angle's outward direction turned <paramref name="turn"/>°
+        /// about the target's up axis, plus <paramref name="tilt"/> along that axis.
+        /// </summary>
+        internal static Vec3 VertexNormal(Quat targetRotation, double angle, double turn, double tilt)
+        {
+            Vec3 up = targetRotation * Vec3.Up;
+            Vec3 outward = Outward(targetRotation, angle);
+            return Quat.AngleAxis(turn, up) * outward + tilt * up;
+        }
+
+        /// <summary>The angle's outward direction (SurfaceProbe's worldOut).</summary>
+        internal static Vec3 Outward(Quat targetRotation, double angle)
+            => -AttachMath.SurfaceProbe(new Pose(Vec3.Zero, targetRotation), 0, angle, 1).direction;
+
+        [TestMethod]
+        [DataRow(0.0, 0.0, 0.0)]
+        [DataRow(10.0, 30.0, 5.0)]
+        public void AlignNormal_TurnsHorizontalToOutward(double ex, double ey, double ez)
+        {
+            Quat rotation = Quat.Euler(ex, ey, ez);
+            Vec3 up = rotation * Vec3.Up;
+            Vec3 outward = Outward(rotation, 45);
+            foreach (double turn in new[] { 15.0, -15.0, 179.0 })
+            {
+                Vec3 normal = VertexNormal(rotation, 45, turn, 0.2);
+                Vec3 aligned = AttachMath.AlignNormal(normal, up, outward);
+                Vec3 horizontal = aligned - Vec3.Dot(aligned, up) * up;
+                Near(outward, horizontal.Normalized, "horizontal part along the angle's outward direction, turn " + turn);
+            }
+        }
+
+        [TestMethod]
+        [DataRow(0.0, 0.0, 0.0)]
+        [DataRow(10.0, 30.0, 5.0)]
+        public void AlignNormal_KeepsTilt(double ex, double ey, double ez)
+        {
+            Quat rotation = Quat.Euler(ex, ey, ez);
+            Vec3 up = rotation * Vec3.Up;
+            Vec3 outward = Outward(rotation, 45);
+            foreach (double tilt in new[] { 0.2, -0.5, 0.0 })
+            {
+                Vec3 normal = VertexNormal(rotation, 45, 15, tilt) * 1.7;
+                Vec3 aligned = AttachMath.AlignNormal(normal, up, outward);
+                Assert.AreEqual(Vec3.Dot(normal, up), Vec3.Dot(aligned, up), Tol, "up component, tilt " + tilt);
+                Assert.AreEqual(normal.Length, aligned.Length, Tol, "length, tilt " + tilt);
+            }
+        }
+
+        [TestMethod]
+        public void AlignNormal_ParallelToAxis_Unchanged()
+        {
+            Quat rotation = Quat.Euler(10, 30, 5);
+            Vec3 up = rotation * Vec3.Up;
+            Vec3 outward = Outward(rotation, 45);
+            Near(up, AttachMath.AlignNormal(up, up, outward), "along the axis");
+            Near(-up * 2, AttachMath.AlignNormal(-up * 2, up, outward), "against the axis");
         }
 
         [TestMethod]

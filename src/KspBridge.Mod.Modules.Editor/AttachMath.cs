@@ -141,6 +141,23 @@ namespace KspBridge.Mod.Modules.Editor
             return new Pose(hitPoint - rotation * srfNode.Position, rotation);
         }
 
+        /// <summary>
+        /// Surface normal turned about the target's up axis so its part perpendicular to <paramref name="up"/> points along
+        /// <paramref name="outward"/> (unit, perpendicular to <paramref name="up"/>); the part along the axis (tilt) and the
+        /// length stay. A normal parallel to the axis is returned as is. The editor turns the normal the same way with angle
+        /// snap (FromToRotation(ProjectOnPlane(normal, up).normalized, snap direction) · normal).
+        /// </summary>
+        public static Vec3 AlignNormal(Vec3 normal, Vec3 up, Vec3 outward)
+        {
+            Vec3 axis = up.Normalized;
+            double v = Vec3.Dot(normal, axis);
+            Vec3 h = normal - v * axis;
+            double length = h.Length;
+            if (length < 1e-9)
+                return normal;
+            return v * axis + length * outward.Normalized;
+        }
+
         /// <summary>Angles (degrees) of an n-way radial symmetry starting at <paramref name="angle"/>.</summary>
         public static List<double> RadialAngles(double angle, int count)
             => Enumerable.Range(0, count).Select(k => Normalize(angle + k * 360.0 / count)).ToList();
