@@ -25,6 +25,9 @@ namespace KspBridge.Mod.Modules.Maneuver
         {
             PatchedConicSolver solver = vessel.patchedConicSolver;
             double now = Planetarium.GetUniversalTime();
+            // The game keeps the orbit after a node from when the flight plan was last updated; recompute it from the vessel's orbit
+            // now, so the node time and the goal are worked out on the same orbit the new node will sit on (R01-R1, D01_01).
+            solver.UpdateFlightPlan();
             List<ManeuverNode> nodes = NodeReader.Nodes(vessel);
             ManeuverNode last = nodes.Count > 0 ? nodes[nodes.Count - 1] : null;
             Orbit reference = last != null ? last.nextPatch : vessel.orbit;
