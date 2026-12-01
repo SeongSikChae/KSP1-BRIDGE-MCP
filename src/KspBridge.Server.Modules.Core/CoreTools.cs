@@ -114,7 +114,10 @@ namespace KspBridge.Server.Modules.Core
                      "action_group_changed, from wait_until condition_met (every condition with its value), from warp warp_completed " +
                      "(target_ut, ut, error_s, max_rails_rate, max_physics_rate, real_s, blocked) and warp_released (reason, rate: the " +
                      "plan ended while warping and the rate went to 1), from ascend and circularize ascend_completed (apoapsis_m, " +
-                     "periapsis_m, inclination_deg, altitude_m, max_q_kpa, max_aoa_deg, stages), circularize_completed (apoapsis_m, " +
+                     "periapsis_m, inclination_deg, altitude_m, max_q_kpa, max_aoa_deg, stages, max_aoa_ut, max_aoa_altitude_m, " +
+                     "max_aoa_q_kpa, max_aoa_limit_deg: the UT, sea level altitude and dynamic pressure of the frame with the largest " +
+                     "angle of attack and the angle of attack limit on that frame, null when it had no limit or no frame counted the " +
+                     "angle of attack), circularize_completed (apoapsis_m, " +
                      "periapsis_m, eccentricity, inclination_deg, remaining_dv_mps, burn_start_ut, ut, stages), from execute_node " +
                      "node_executed (node_ut, node_dv_mps, burn_time_s, burn_start_ut, ut, stages, remaining_dv_mps and its " +
                      "prograde/normal/radial parts, planned and actual apoapsis_m, periapsis_m, inclination_deg, actual eccentricity) " +

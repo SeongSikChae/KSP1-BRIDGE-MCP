@@ -199,6 +199,103 @@ namespace KspBridge.Mod.Modules.Ascent.Tests
             Assert.AreEqual(2, p["stages"]);
         }
 
+        [TestMethod]
+        public void MaxAoaFrameIsRecorded()
+        {
+            AscendLogic logic = Logic();
+            Vec nine = AoaVelocity(9);
+            logic.Tick(Frame(10, 5000, 12, AoaVelocity(4)));
+            logic.Tick(Frame(10.5, 5100, 15, nine));
+            logic.Tick(Frame(11, 5200, 0.5, AoaVelocity(30)));
+            logic.Tick(Frame(11.5, 5300, 14, Up * 0.5));
+            logic.Tick(Frame(12, 5400, 13, nine));
+            AscentReading last = Frame(12.5, 5500, 11, AoaVelocity(6));
+            logic.Tick(last);
+
+            Dictionary<string, object> data = logic.CompletedData(last, 0, 0);
+            Assert.AreEqual(10.5, (double)data["max_aoa_ut"]);
+            Assert.AreEqual(5100.0, (double)data["max_aoa_altitude_m"]);
+            Assert.AreEqual(15.0, (double)data["max_aoa_q_kpa"]);
+            foreach (string key in new[] { "index", "apoapsis_m", "periapsis_m", "inclination_deg", "altitude_m", "max_q_kpa", "max_aoa_deg", "stages",
+                                           "max_aoa_ut", "max_aoa_altitude_m", "max_aoa_q_kpa", "max_aoa_limit_deg" })
+                Assert.IsTrue(data.ContainsKey(key), key);
+        }
+
+        [TestMethod]
+        public void MaxAoaLimitIsTheLimitOnThatFrame()
+        {
+            AscendLogic logic = Logic();
+            logic.Tick(Frame(10, 5000, 2, AoaVelocity(3)));
+            logic.Tick(Frame(10.5, 5100, 4, AoaVelocity(6)));
+            logic.Tick(Frame(11, 5200, 5, AoaVelocity(4)));
+            AscentReading last = Frame(11.5, 5300, 0.5, AoaVelocity(2));
+            logic.Tick(last);
+            Assert.AreEqual(12.5, (double)logic.CompletedData(last, 0, 0)["max_aoa_limit_deg"]);
+
+            AscendLogic single = Logic();
+            AscentReading only = Frame(10, 5000, 20, AoaVelocity(3));
+            single.Tick(only);
+            Assert.AreEqual(5.0, (double)single.CompletedData(only, 0, 0)["max_aoa_limit_deg"]);
+        }
+
+        [TestMethod]
+        public void MaxAoaLimitIsNullWithoutALimit()
+        {
+            AscendLogic logic = Logic();
+            logic.Tick(Frame(10, 5000, 1, AoaVelocity(6)));
+            AscentReading last = Frame(10.5, 5100, 4, AoaVelocity(3));
+            logic.Tick(last);
+            Dictionary<string, object> data = logic.CompletedData(last, 0, 0);
+            Assert.AreEqual(1.0, (double)data["max_aoa_q_kpa"]);
+            Assert.IsNull(data["max_aoa_limit_deg"]);
+
+            AscendLogic coast = Logic();
+            AscentReading waiting = Kerbin(40000, 81000, 10);
+            waiting.DynamicPressureKpa = 3;
+            waiting.Nose = Up;
+            waiting.SurfaceVelocity = AoaVelocity(6);
+            coast.Tick(waiting);
+            Assert.AreEqual("coast", coast.Phase);
+            AscentReading refill = Kerbin(45000, 79000, 10.5);
+            refill.DynamicPressureKpa = 3;
+            refill.Nose = Up;
+            refill.SurfaceVelocity = AoaVelocity(3);
+            coast.Tick(refill);
+            Assert.AreEqual("climb", coast.Phase);
+            data = coast.CompletedData(refill, 0, 0);
+            Assert.AreEqual(3.0, (double)data["max_aoa_q_kpa"]);
+            Assert.IsNull(data["max_aoa_limit_deg"]);
+        }
+
+        [TestMethod]
+        public void NoCountedFrameLeavesTheMaxAoaFieldsNull()
+        {
+            AscendLogic logic = Logic();
+            logic.Tick(Frame(10, 5000, 0.5, AoaVelocity(5)));
+            AscentReading last = Frame(10.5, 5100, 12, Up * 0.5);
+            logic.Tick(last);
+            Dictionary<string, object> data = logic.CompletedData(last, 0, 0);
+            foreach (string key in new[] { "max_aoa_ut", "max_aoa_altitude_m", "max_aoa_q_kpa", "max_aoa_limit_deg" })
+            {
+                Assert.IsTrue(data.ContainsKey(key), key);
+                Assert.IsNull(data[key], key);
+            }
+            Assert.IsNull(data["max_aoa_deg"]);
+        }
+
+        /// <summary>A surface velocity at about <paramref name="aoaDeg"/> to a nose pointing up.</summary>
+        private static Vec AoaVelocity(double aoaDeg) => AoaLimit.Direction(90 - aoaDeg, 90, Up, North, East) * 300;
+
+        /// <summary>A frame climbing in the atmosphere with the nose up.</summary>
+        private static AscentReading Frame(double ut, double altitude, double qKpa, Vec surfaceVelocity)
+        {
+            AscentReading r = Kerbin(altitude, 6000, ut);
+            r.DynamicPressureKpa = qKpa;
+            r.Nose = Up;
+            r.SurfaceVelocity = surfaceVelocity;
+            return r;
+        }
+
         private static (string phase, double throttle) Tick(AscendLogic logic, AscentReading r)
         {
             AscendCommand c = logic.Tick(r);

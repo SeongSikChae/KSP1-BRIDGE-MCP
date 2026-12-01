@@ -56,6 +56,18 @@ namespace KspBridge.Mod.Modules.Ascent
         /// <summary>Largest angle of attack at 1 kPa or more; null when there was none.</summary>
         public double? MaxAoaDeg { get; private set; }
 
+        /// <summary>UT of the earliest frame with <see cref="MaxAoaDeg"/>; null when there was none.</summary>
+        public double? MaxAoaUt { get; private set; }
+
+        /// <summary>Sea level altitude (m) of that frame; null when there was none.</summary>
+        public double? MaxAoaAltitudeM { get; private set; }
+
+        /// <summary>Dynamic pressure (kPa) of that frame; null when there was none.</summary>
+        public double? MaxAoaQKpa { get; private set; }
+
+        /// <summary>The angle of attack limit (°) put on the target direction on that frame; null when it had none.</summary>
+        public double? MaxAoaLimitDeg { get; private set; }
+
         public string Phase => last == null || last.WantThrust ? "climb" : "coast";
 
         /// <summary>Why the step cannot start (spec C7); null when it can. Controllability is checked by the step.</summary>
@@ -89,15 +101,18 @@ namespace KspBridge.Mod.Modules.Ascent
             c.Throttle = Math.Min(apThrottle, qThrottle);
 
             Vec direction;
+            double? limit;
             double heading = Heading(r);
             if (!c.WantThrust && r.InAtmosphere && r.SurfaceVelocity.Length >= AoaLimit.MinSpeed)
             {
                 direction = r.SurfaceVelocity.Normalized();
+                limit = null;
             }
             else
             {
                 double pitch = Math.Min(90, Profile.Pitch(r.Altitude, apoapsis) + Profile.Sag(reached, apoapsis, r.TimeToAp, r.VerticalSpeed));
                 direction = AoaLimit.Limit(AoaLimit.Direction(pitch, heading, r.Up, r.North, r.East), r.SurfaceVelocity, q, args.MaxAoaDeg);
+                limit = AoaLimit.LimitDeg(args.MaxAoaDeg, q);
             }
             AoaLimit.PitchHeading(direction, r.Up, r.North, r.East, heading, out c.PitchDeg, out c.HeadingDeg);
 
@@ -105,7 +120,17 @@ namespace KspBridge.Mod.Modules.Ascent
             aoa = r.SurfaceVelocity.Length >= AoaLimit.MinSpeed ? AoaLimit.AngleDeg(r.Nose, r.SurfaceVelocity) : (double?)null;
             MaxQKpa = Math.Max(MaxQKpa, q);
             if (aoa.HasValue && q >= ControlLossRule.MinQKpa)
-                MaxAoaDeg = Math.Max(MaxAoaDeg ?? 0, aoa.Value);
+            {
+                // Only a larger angle moves the frame, so the earliest frame of the largest angle stays.
+                if (!MaxAoaDeg.HasValue || aoa.Value > MaxAoaDeg.Value)
+                {
+                    MaxAoaDeg = aoa.Value;
+                    MaxAoaUt = r.UT;
+                    MaxAoaAltitudeM = r.Altitude;
+                    MaxAoaQKpa = q;
+                    MaxAoaLimitDeg = limit;
+                }
+            }
 
             c.Failure = loss.Update(r.UT, r.InAtmosphere, q, r.Thrust, noseError);
             if (c.Failure == null && StageRule.Exhausted(c.WantThrust, args.AutoStage, r.NextStage, r.Engines))
@@ -136,6 +161,26 @@ namespace KspBridge.Mod.Modules.Ascent
             ["q_kpa"] = q,
             ["aoa_deg"] = aoa,
             ["stages"] = stages,
+        };
+
+        /// <summary>
+        /// ascend_completed data on the completing frame <paramref name="r"/>; <paramref name="stages"/> is the number of stages activated
+        /// by the step. The max_aoa_* fields are null when no frame counted the angle of attack.
+        /// </summary>
+        public Dictionary<string, object> CompletedData(AscentReading r, int index, int stages) => new Dictionary<string, object>
+        {
+            ["index"] = index,
+            ["apoapsis_m"] = double.IsInfinity(r.ApA) ? (double?)null : r.ApA,
+            ["periapsis_m"] = r.PeA,
+            ["inclination_deg"] = r.Inclination,
+            ["altitude_m"] = r.Altitude,
+            ["max_q_kpa"] = MaxQKpa,
+            ["max_aoa_deg"] = MaxAoaDeg,
+            ["stages"] = stages,
+            ["max_aoa_ut"] = MaxAoaUt,
+            ["max_aoa_altitude_m"] = MaxAoaAltitudeM,
+            ["max_aoa_q_kpa"] = MaxAoaQKpa,
+            ["max_aoa_limit_deg"] = MaxAoaLimitDeg,
         };
 
         private double Heading(AscentReading r)

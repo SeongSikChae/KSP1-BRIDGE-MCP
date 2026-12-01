@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_01 최대 받음각 시점 필드 기록</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  pre { background: #f3f5f7; padding: 8px 12px; overflow-x: auto; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<h1>V02_01 최대 받음각 시점 필드 기록</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 여덟이 모두 통과했다(단위 시험 여섯, 게임 비행 R02-A5, 도구 설명 R02-A7).</strong></p>
+  <p class="counts"><span class="pass">통과 8</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-01</td></tr>
+  <tr><th>확인한 커밋</th><td>743165f + 작업 트리</td></tr>
+  <tr><th>차수</th><td>3</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A5</td><td>고체 부스터를 쓰는 발사체가 <code>ascend</code>를 완료한 실제 비행에서 계측에 UT가 <code>max_aoa_ut</code>와 같은 표본이 있고 그 고도가 <code>max_aoa_altitude_m</code>과 같다</td><td class="pass">통과</td><td>검증 경로: 실제 MCP 호출. 세이브에 시험 기체가 없어 사용자 결정으로 새로 만든 <code>sdd-srb-orbiter-80</code>(<code>D02_05</code>에 따른 처리)으로 순서 1~11을 했다. <code>end_reason</code> <code>completed</code>, <code>ascend_completed</code>의 <code>max_aoa_ut</code> 708.71999999964544와 <code>max_aoa_altitude_m</code> 35124.704316660413이 계측의 같은 UT 행(정확히 한 행)의 <code>altitude_m</code>과 숫자 글자까지 같다. 다만 이 기체는 원래 기체와 같은 구성이라고 할 수 없다("자세히" 참고).</td></tr>
+  <tr><td>R02-A7</td><td><code>get_flight_events</code> 도구 설명의 <code>ascend_completed</code> 필드 목록에 새 네 이름이 있다</td><td class="pass">통과</td><td>검증 경로: 실제 클라이언트 도구 목록. 오케스트레이터 맥락에서는 사용자가 "다시 연결 후 확인"을 고른 뒤에도 옛 설명이 보여, <code>D02_06</code>에 따라 대화를 보지 않은 새 서브에이전트가 ToolSearch <code>select:mcp__kspbridge__get_flight_events</code>로 받은 설명에서 <code>ascend_completed (</code> 필드 목록을 읽었고, 네 이름(<code>max_aoa_ut</code>, <code>max_aoa_altitude_m</code>, <code>max_aoa_q_kpa</code>, <code>max_aoa_limit_deg</code>)이 모두 있다.</td></tr>
+  <tr><td>R02-A1</td><td>받음각을 세는 프레임이 있는 <code>ascend</code>에서 <code>max_aoa_ut</code>가 최대 받음각 프레임의 UT와 같다</td><td class="pass">통과</td><td>검증 경로: 단위 테스트. <code>MaxAoaFrameIsRecorded</code> 통과. <code>max_aoa_ut</code>가 10.5와 정확히 같다(UT 11·11.5·12가 아님).</td></tr>
+  <tr><td>R02-A2</td><td><code>max_aoa_altitude_m</code>이 최대 받음각 프레임의 해발 고도와 같다</td><td class="pass">통과</td><td>검증 경로: 단위 테스트. <code>MaxAoaFrameIsRecorded</code> 통과. 값이 5100과 정확히 같다.</td></tr>
+  <tr><td>R02-A3</td><td><code>max_aoa_q_kpa</code>가 최대 받음각 프레임의 동압과 같다</td><td class="pass">통과</td><td>검증 경로: 단위 테스트. <code>MaxAoaFrameIsRecorded</code> 통과. 값이 15와 정확히 같다.</td></tr>
+  <tr><td>R02-A4</td><td>최대 받음각 프레임에 상한이 있으면 <code>max_aoa_limit_deg</code>가 그 상한과 같다</td><td class="pass">통과</td><td>검증 경로: 단위 테스트. <code>MaxAoaLimitIsTheLimitOnThatFrame</code> 통과. 상한 25·12.5·10·없음 네 프레임에서 12.5, 동압 20 한 프레임에서 5.</td></tr>
+  <tr><td>R02-A6</td><td>받음각을 세는 프레임이 없으면 네 필드가 모두 <code>null</code>이다</td><td class="pass">통과</td><td>검증 경로: 단위 테스트. <code>NoCountedFrameLeavesTheMaxAoaFieldsNull</code> 통과. 네 키가 있고 값이 <code>null</code>, <code>max_aoa_deg</code>도 <code>null</code>.</td></tr>
+  <tr><td>R02-A8</td><td>최대 받음각 프레임에 상한이 없으면 <code>max_aoa_limit_deg</code>가 <code>null</code>이다</td><td class="pass">통과</td><td>검증 경로: 단위 테스트. <code>MaxAoaLimitIsNullWithoutALimit</code> 통과. 동압 정확히 1 프레임과, <code>Phase</code>가 <code>coast</code>인 동압 3 프레임(뒤 프레임에서 <code>climb</code>) 모두 <code>null</code>.</td></tr>
+</table>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R02-A5</b> 시험 기체를 새로 만듦(차수 2)</summary>
+  <p>차수 1에서 <code>sdd-srb-orbiter-80</code>이 세이브에 없어 발사하지 못했다. 사용자 결정(2026-12-01)에 따라(이 처리는 결정 <code>D02_05</code>에 적혀 있다) 에디터 도구로 새로 만들어 같은 이름으로 VAB 세이브에 저장하기로 했다. 원래 기체에 대해 알려진 것은 "무인, 탐사 코어, 고체 부스터 2개, <code>ascend</code>(<code>apoapsis_m</code> 80000, <code>auto_stage</code> 참)를 완료한 기체"뿐이어서, 아래 기체의 부품 구성은 원래 기체와 같다고 할 수 없다.</p>
+  <p>첫 재제작 기체(앞 에이전트가 만듦)는 고체 부스터만으로 오르게(RT-10 위에 BACC를 분리기로 쌓음) 잘못 만들어졌다. 그 기체로 날린 계획 8은 <code>ascend</code>에서 단 분리 약 4초 뒤 조종 상실(기수가 목표에서 173.9° 벗어남, 10.13 kPa)로 <code>step_failed</code> 되었다. 고체 부스터는 주 로켓이 아니라 본체 옆에 붙이는 보조 부스터라는 사용자 지적에 따라 그 기체와 비행은 판정에 쓰지 않고, 같은 이름으로 다시 만들어 덮어썼다.</p>
+  <ul>
+    <li>부품 13개(<code>editor_get_ship</code>): <code>noseCone</code> – <code>HECS2.ProbeCore</code>(루트, 무인) – <code>fuelTank.long</code>(FL-T800) 2개 – <code>liquidEngine2.v2</code>(LV-T45 스위블, 짐벌). 아래쪽 탱크 옆에 <code>radialDecoupler</code>(TT-38K) 2개(대칭 2) + 각 분리기 바깥 면에 <code>solidBooster1-1</code>(BACC) 2개. 아래쪽 탱크 하단 표면에 <code>basicFin</code> 4장(대칭 4, 45° 어긋나게).</li>
+    <li>단(<code>editor_get_stages</code>): 1단 = BACC 2개 + 스위블 점화(함께 이륙), 0단 = 방사형 분리기 2개 분리.</li>
+    <li>기하(<code>editor_get_ship</code>의 pos, y): 노즈콘 15.5, 코어 15, 탱크 12.625와 8.8625, 스위블 6.975. 분리기 x ±0.6137(y 8.8625), BACC x ±1.4100(y 8.8625), 날개 4장 (±0.4419, 8.0625, ±0.4419). 부스터가 좌우 대칭이고 겹치거나 엉뚱한 면에 붙은 부품은 없었다. 저장된 .craft 파일의 pos 줄(13개 부품)이 같은 값이고, 두 부스터의 회전은 서로 거울 쌍(±90°), 저장된 추력 제한은 55였다.</li>
+    <li><code>check_ship</code>(Kerbin): 처음 경고 <code>booster_launch_twr</code>(1단 해면 TWR 2.607). 경고 문구대로 BACC 추력 제한을 55%로 낮추자(<code>editor_set_part_settings</code>, 대칭 partners 함께) 1단 해면 TWR 1.73, 경고 없음. 최종 dV: 1단 해면 2160, 0단 해면 1687, 합계 해면 3847 m/s, 진공 4816 m/s. <code>no_separation</code>·<code>com_offset</code>·<code>fuel_blocked</code>·<code>no_control</code> 경고는 없었다.</li>
+    <li>저장: <code>editor_save</code>(<code>overwrite</code> 참) 성공. <code>editor_list_crafts</code>(VAB)에 <code>sdd-srb-orbiter-80</code>(save, 부품 13개)이 나왔다.</li>
+  </ul>
+</details>
+<details open>
+  <summary><b>R02-A5</b> 순서별 값</summary>
+  <ol>
+    <li><code>get_status</code>: 앞 비행(FLIGHT, 계획 8 <code>aborted</code>)만 남아 있고 실행 중인 계획 없음. 에디터에 들어가려고 <code>debug_space_center</code>로 우리 비행에서 나갔다.</li>
+    <li><code>debug_launch</code>(<code>sdd-srb-orbiter-80</code>, VAB): 받아들여짐(LaunchPad).</li>
+    <li><code>get_status</code>: 처음엔 FLIGHT 로딩 중(<code>ready</code> false), 다음 호출에서 FLIGHT, <code>ready</code> true. 그 전에 다른 도구를 부르지 않았다.</li>
+    <li><code>get_flight_events</code>: <code>last_seq</code> 59.</li>
+    <li><code>submit_plan</code>: 계획 id 9, <code>submitted_ut</code> 614.39999999973122.</li>
+    <li>비행 중 2~3초(게임 시간)마다 <code>get_flight</code>로 자세를 보았다("비행 관찰").</li>
+    <li><code>get_plan</code>의 <code>last</code>: <code>end_reason</code> <code>completed</code>, <code>ended_ut</code> 774.95999999958519, 세 단계 모두 <code>done</code>.</li>
+    <li><code>get_flight_events</code>(<code>since</code> 59): <code>last_seq</code> 71. <code>ascend_completed</code>(seq 66, ut 774.93999999958521)가 하나. 그 앞의 <code>stage_activated</code>는 seq 64(단 1, <code>no_running_engine</code>, ut 614.44)와 seq 65(단 0, <code>boosters_out</code>, ut 691.34). <code>data</code> 전체:
+<pre>{"index":1,"apoapsis_m":79987.285048630554,"periapsis_m":-488731.56085931236,
+ "inclination_deg":0.11400805781537281,"altitude_m":70001.46262168407,
+ "max_q_kpa":19.74403243372068,"max_aoa_deg":36.708858186034945,"stages":2,
+ "max_aoa_ut":708.71999999964544,"max_aoa_altitude_m":35124.704316660413,
+ "max_aoa_q_kpa":1.6398248817976704,"max_aoa_limit_deg":30.491060694960993}</pre>
+      네 키가 모두 있고 <code>max_aoa_ut</code>·<code>max_aoa_altitude_m</code>은 <code>null</code>이 아니다. 기존 필드 <code>altitude_m</code>·<code>apoapsis_m</code>도 값이 나온다.</li>
+    <li><code>get_measurement</code>(인자 없음): id 2, <code>start_ut</code> 614.4199999997312, <code>end_ut</code> 774.95999999958519, <code>end_reason</code> <code>stopped</code>, 표본 8027개, 프레임 간격 0.02 s.</li>
+    <li>t = 708.71999999964544 − 614.4199999997312 = 94.30(반올림 전 값은 약 94.29999999991). <code>get_measurement</code>(<code>from_s</code> 94.2, <code>to_s</code> 94.4, <code>samples</code> true, <code>items</code> <code>["altitude_m"]</code>).</li>
+    <li><code>rows</code>(10행) 가운데 <code>ut</code>가 708.71999999964544인 행은 정확히 하나, 그 행: <code>[94.299999999914235, 708.71999999964544, 35124.704316660413]</code>. 고도 35124.704316660413이 <code>max_aoa_altitude_m</code>과 숫자 글자까지 같다. 앞뒤 행의 ut는 708.69999999964546, 708.73999999964542이다.</li>
+  </ol>
+  <p>계측 행 원문(전부):</p>
+<pre>t_s, ut, altitude_m
+94.219999999914307, 708.63999999964551, 35065.378647910315
+94.239999999914289, 708.65999999964549, 35080.215121219866
+94.259999999914271, 708.67999999964547, 35095.0482233268
+94.279999999914253, 708.69999999964546, 35109.877954646829
+94.299999999914235, 708.71999999964544, 35124.704316660413   &lt;- 일치
+94.319999999914216, 708.73999999964542, 35139.527309906669
+94.3399999999142,   708.7599999996454,  35154.3469358267
+94.35999999991418,  708.77999999964538, 35169.163194727967
+94.379999999914162, 708.79999999964537, 35183.976088534808
+94.399999999914144, 708.81999999964535, 35198.785617924179</pre>
+  <p>참고만 한 값(판정에 쓰지 않음): <code>max_aoa_q_kpa</code> 1.6398248817976704, <code>max_aoa_limit_deg</code> 30.491060694960993. 같은 비행에서 <code>max_aoa_deg</code>는 36.71로 이 상한보다 컸다(그 프레임은 부스터 분리 뒤 고도 약 35 km, 동압 1.64 kPa).</p>
+</details>
+<details>
+  <summary><b>R02-A5</b> 비행 관찰</summary>
+  <table>
+    <tr><th>MET(s)</th><th>고도(m)</th><th>피치/방위/롤(°)</th><th>진행</th></tr>
+    <tr><td>6.7</td><td>254</td><td>90.0 / 271 / −89 (이륙 직후, 방위 표시가 수직에서 흔들림)</td><td><code>climb</code>, 받음각 0.15°, 동압 2.6 kPa</td></tr>
+    <tr><td>26.98</td><td>3146</td><td>80.9 / 90.0 / 89.6</td><td>추력 336 kN, 스로틀 0.22(고체 부스터가 추력을 내는 동안 액체 엔진을 줄임)</td></tr>
+    <tr><td>57.5</td><td>11807</td><td>60.3 / 90.0 / 89.5</td><td>피치가 매끈하게 낮아짐</td></tr>
+    <tr><td>77.84</td><td>22599</td><td>46.7 / 90.0 / 89.5</td><td>부스터 소진 뒤 분리(<code>boosters_out</code>, MET 76.9), 상단은 흔들림 없이 계속 오름. 질량 10.6 t → 7.3 t</td></tr>
+    <tr><td>93.7</td><td>34842</td><td>1.4 / 90.1 / 89.6</td><td>피치를 수평 근처로 눕힘. 받음각 34°(동압 2.4 kPa), 기수 오차 약 13°</td></tr>
+    <tr><td>129.7</td><td>57122</td><td>2.2 / 90.0 / 89.6</td><td>Ap 79998 m에서 스로틀 0(관성 비행)</td></tr>
+    <tr><td>158.9</td><td>69530</td><td>19.0 / 90.1 / 89.6</td><td>대기 위로 오르는 중, 계획은 곧 <code>completed</code></td></tr>
+  </table>
+  <p>계측 요약(판정에 쓰지 않음): 전 구간 요 입력 최소 −1(t 129.24 s, 스로틀 0 직후 관성 비행에서), 요 회전률 최소 −9.4°/s(t 130.4 s). 분리 전후로 자세가 뒤집히거나 흔들리는 일은 없었다. <code>max_q_kpa</code> 19.7.</p>
+</details>
+<details>
+  <summary><b>R02-A1·A2·A3·A4·A6·A8</b> 단위 테스트</summary>
+  <p><code>dotnet test tests/KspBridge.Mod.Modules.Ascent.Tests --no-build --filter "FullyQualifiedName~AscendLogicTests"</code>: 끝 코드 0, 16건 통과(기존 12 + 새 4). 새 시험 <code>MaxAoaFrameIsRecorded</code>, <code>MaxAoaLimitIsTheLimitOnThatFrame</code>, <code>MaxAoaLimitIsNullWithoutALimit</code>, <code>NoCountedFrameLeavesTheMaxAoaFieldsNull</code>가 모두 통과했다. 시험 코드가 태스크 검증 표의 기대 값(10.5, 5100, 15, 12.5, 5, <code>null</code>, <code>coast</code>→<code>climb</code>)을 허용 오차 없이 단언하는 것을 읽어 확인했다.</p>
+</details>
+<details>
+  <summary><b>R02-A7</b> 도구 설명</summary>
+  <p>서버 모듈 게시 완료: 2026-12-01 00:33(+09:00), 서버 세대 2(<code>loaded_at</code> 2026-12-01T00:33:03+09:00).</p>
+  <p>읽은 경위(2026-12-01): 오케스트레이터 자신의 맥락에서는 처음 불러온 도구 목록이 유지되어 옛 설명이 보였다. 사용자가 "다시 연결 후 확인"을 고른 뒤에도 마찬가지였다(오케스트레이터가 직접 본 것: 다시 연결한 뒤 ToolSearch로 다시 불러온 설명이 옛 문구였다). 사용자가 서브에이전트에서 확인하라고 지시해(기존 세션에서는 이전 상태가 보인다), <code>D02_06</code>에 따라 대화를 보지 않은 새 서브에이전트가 ToolSearch <code>select:mcp__kspbridge__get_flight_events</code>로 도구 설명을 새로 받아 읽었다. 받은 설명 가운데 <code>ascend_completed</code> 부분의 원문:</p>
+<pre>ascend_completed (apoapsis_m, periapsis_m, inclination_deg, altitude_m, max_q_kpa, max_aoa_deg, stages, max_aoa_ut, max_aoa_altitude_m, max_aoa_q_kpa, max_aoa_limit_deg: the UT, sea level altitude and dynamic pressure of the frame with the largest angle of attack and the angle of attack limit on that frame, null when it had no limit or no frame counted the angle of attack)</pre>
+  <p>네 이름이 모두 있어 통과다(검증 경로: 실제 클라이언트 도구 목록).</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx</code></td><td>약 5초</td><td>끝 코드 0, 경고 0, 오류 0</td></tr>
+  <tr><td><code>dotnet test KspBridge.slnx</code></td><td>약 10초</td><td>끝 코드 0, 13개 시험 프로젝트 938건 통과(실패 0, 건너뜀 0)</td></tr>
+  <tr><td><code>dotnet test tests/KspBridge.Mod.Modules.Ascent.Tests --filter "FullyQualifiedName~AscendLogicTests"</code></td><td>1초 미만</td><td>끝 코드 0, 16건 통과</td></tr>
+  <tr><td><code>dotnet publish src/KspBridge.Mod.Core</code></td><td>-</td><td>끝 코드 0. Mod 세대 2(<code>g333_27986</code>)</td></tr>
+  <tr><td><code>dotnet publish src/KspBridge.Server.Modules.Core</code></td><td>-</td><td>끝 코드 0. 서버 세대 2</td></tr>
+  <tr><td>R02-A5 비행(계획 9)</td><td>게임 시간 약 160초(UT 614.4~774.96)</td><td><code>completed</code>, 계측 표본 8027개</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>R02-A5의 시험 기체는 원래 <code>sdd-srb-orbiter-80</code>과 같은 구성이라고 할 수 없다(원래 기체의 구성은 알려지지 않음). 이 기준이 보는 것(<code>ascend_completed</code>의 최대 받음각 프레임 UT·고도가 같은 비행의 계측과 같은가)은 부스터를 쓰는 <code>ascend</code> 완료 비행에서 확인했다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, PowerShell, 저장소 루트에서 빌드·시험·게시. 인게임 확인은 <code>mcp__kspbridge__*</code> 호출로만 했다(화면 캡처·키 입력 없음).</li>
+    <li>게시 전: 서버 세대 1, Mod 세대 1(<code>g333_20774</code>). 게시 뒤: 서버 세대 2, Mod 세대 2(<code>g333_27986</code>), <code>ready</code> true, 프로토콜 일치.</li>
+    <li>게임 세이브 <code>Test</code>의 VAB에 다시 만든 기체 <code>sdd-srb-orbiter-80</code>(부품 13개, 앞의 같은 이름 파일을 덮어씀)을 남겼다.</li>
+    <li>끝난 뒤: 장면 FLIGHT, <code>ready</code> true, 기체 <code>sdd-srb-orbiter-80</code>(상단만 남음) FLYING, 고도 약 70 km에서 Ap 약 80 km의 궤적을 날고 있음(근지점은 지하), 계획 9 <code>completed</code>, 계측 id 2 <code>ended</code>(<code>stopped</code>). 되돌리거나 멈추지 않고 그대로 두었다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>차수 1(2026-12-01): 단위 시험 기준 여섯 통과. R02-A5는 <code>debug_launch</code>가 <code>sdd-srb-orbiter-80</code>을 세이브에서 찾지 못해(<code>bad_request</code>) 미확인, R02-A7은 오케스트레이터 확인 대기.</li>
+  <li>차수 2(2026-12-01): 시험 기체를 에디터 도구로 새로 만들어(부품 13개, 부스터는 본체 옆 보조) 계획 9로 R02-A5 통과. 단위 시험 기준 여섯은 그대로 통과. R02-A7은 오케스트레이터 확인 대기(통과 7, 미확인 1). 이 차수의 앞 시도인 고체 부스터만으로 오르게 잘못 만든 기체의 계획 8은 <code>ascend</code>에서 control lost로 실패했고 판정에 쓰지 않았다.</li>
+  <li>차수 3(2026-12-01): R02-A7을 새 서브에이전트가 받은 도구 설명으로 판정해 통과(통과 8, 미달 0, 미확인 0).</li>
+</ul>
+
+</body>
+</html>

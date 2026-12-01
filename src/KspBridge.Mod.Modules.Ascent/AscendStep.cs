@@ -99,17 +99,7 @@ namespace KspBridge.Mod.Modules.Ascent
                     ThrottleControl.Write(vessel, 0);
                     hold.Target = AttitudeTarget.Along(AttitudeDirection.Prograde);
                     hold.Type = AttitudeHold.AttitudeType;
-                    events.Add("ascend_completed", planId, new Dictionary<string, object>
-                    {
-                        ["index"] = index,
-                        ["apoapsis_m"] = double.IsInfinity(r.ApA) ? (double?)null : r.ApA,
-                        ["periapsis_m"] = r.PeA,
-                        ["inclination_deg"] = r.Inclination,
-                        ["altitude_m"] = r.Altitude,
-                        ["max_q_kpa"] = logic.MaxQKpa,
-                        ["max_aoa_deg"] = logic.MaxAoaDeg,
-                        ["stages"] = stager.Count,
-                    });
+                    events.Add("ascend_completed", planId, logic.CompletedData(r, index, stager.Count));
                     return StepResult.Done;
                 }
                 ThrottleControl.Write(vessel, c.Throttle);
