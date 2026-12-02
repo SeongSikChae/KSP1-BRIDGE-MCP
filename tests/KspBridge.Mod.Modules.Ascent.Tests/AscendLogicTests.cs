@@ -283,6 +283,56 @@ namespace KspBridge.Mod.Modules.Ascent.Tests
             Assert.IsNull(data["max_aoa_deg"]);
         }
 
+        [TestMethod]
+        public void OverTheLimitTheTargetIsTheSurfaceVelocityDirection()
+        {
+            AscendLogic logic = Logic();
+            Vec velocity = AoaLimit.Direction(30, 45, Up, North, East) * 300;
+            foreach (double ut in new[] { 10, 10.5 })
+            {
+                AscendCommand c = logic.Tick(Frame(ut, 100, 10, velocity));
+                Assert.AreEqual(30.0, c.PitchDeg, 1e-6, "UT " + ut);
+                Assert.AreEqual(45.0, c.HeadingDeg, 1e-6, "UT " + ut);
+                Dictionary<string, object> p = logic.Progress(0);
+                Assert.AreEqual(60.0, (double)p["nose_error_deg"], 1e-6, "UT " + ut);
+                Assert.AreEqual((double)p["aoa_deg"], (double)p["nose_error_deg"], 1e-9, "UT " + ut);
+            }
+        }
+
+        [TestMethod]
+        public void UpToTheLimitTheTargetIsTheR3Direction()
+        {
+            Assert.AreEqual(90.0, Logic().Tick(Frame(10, 100, 10, AoaVelocity(3))).PitchDeg, 1e-6, "below the limit");
+
+            Vec slanted = new Vec(3, 0, 4);
+            AscendArgs equal = Args();
+            equal.MaxAoaDeg = AoaLimit.AngleDeg(Up, slanted);
+            Assert.AreEqual(90.0, Logic(equal).Tick(Frame(10, 100, 10, slanted)).PitchDeg, 1e-6, "equal to the limit");
+
+            AscendLogic logic = Logic();
+            Assert.AreEqual(30.0, logic.Tick(Frame(10, 100, 10, AoaVelocity(60))).PitchDeg, 1e-6, "over");
+            Assert.AreEqual(90.0, logic.Tick(Frame(10.02, 100, 10, AoaVelocity(3))).PitchDeg, 1e-6, "back at once");
+            Assert.AreEqual(30.0, logic.Tick(Frame(10.04, 100, 10, AoaVelocity(60))).PitchDeg, 1e-6, "over again");
+
+            AscentReading along = Frame(10, 100, 10, AoaVelocity(60));
+            along.Nose = AoaLimit.Direction(30, 90, Up, North, East);
+            AscendCommand pulled = Logic().Tick(along);
+            Assert.AreEqual(35.0, pulled.PitchDeg, 1e-6, "nose along the velocity");
+            Assert.AreEqual(90.0, pulled.HeadingDeg, 1e-6, "nose along the velocity");
+
+            Assert.AreEqual(90.0, Logic().Tick(Frame(10, 100, 1, AoaVelocity(60))).PitchDeg, 1e-6, "no limit");
+            Assert.AreEqual(90.0, Logic().Tick(Frame(10, 100, 10, Up * 0.5)).PitchDeg, 1e-6, "no angle of attack");
+        }
+
+        [TestMethod]
+        public void ControlLossCountsTheAngleToTheSurfaceVelocityOverTheLimit()
+        {
+            AscendLogic logic = Logic();
+            foreach (double ut in new[] { 10, 11.5, 12.9 })
+                Assert.IsNull(logic.Tick(Frame(ut, 100, 10, AoaVelocity(33))).Failure, "UT " + ut);
+            StringAssert.StartsWith(logic.Tick(Frame(13, 100, 10, AoaVelocity(33))).Failure, "control lost");
+        }
+
         /// <summary>A surface velocity at about <paramref name="aoaDeg"/> to a nose pointing up.</summary>
         private static Vec AoaVelocity(double aoaDeg) => AoaLimit.Direction(90 - aoaDeg, 90, Up, North, East) * 300;
 

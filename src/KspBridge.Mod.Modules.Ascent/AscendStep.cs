@@ -23,8 +23,10 @@ namespace KspBridge.Mod.Modules.Ascent
                "south, default north): the heading then takes out the speed the rotation already gives, and due east or west where the " +
                "latitude cannot give that inclination; this step ends slower than orbit, so give circularize the same inclination_deg " +
                "to finish the plane; params.max_q_kpa (> 0, default " +
-               "20): the throttle fades from 80% of it to 0 at it; params.max_aoa_deg (> 0 to 90, default 5): the angle to the surface " +
-               "velocity is kept within it x max(1, 10 / q) above 1 kPa; params.turn_start_m (>= 0, height above the start, default 500, " +
+               "20): the throttle fades from 80% of it to 0 at it; params.max_aoa_deg (> 0 to 90, default 5): above 1 kPa the target " +
+               "direction is pulled to within the angle of attack limit (max_aoa_deg x max(1, 10 / q)) of the surface velocity, and " +
+               "while the angle of attack is over that limit the target direction is the surface velocity direction; the limit applies " +
+               "to the target direction, not to the angle of attack itself; params.turn_start_m (>= 0, height above the start, default 500, " +
                "50 without air) and params.turn_end_m (> 0, sea level, default 65% of the atmosphere top, without air the turn start + 10% of (target apoapsis - turn start)): pitch = 90 - 90 f^0.6 with f the " +
                "smaller of the altitude share and the apoapsis share; params.auto_stage (default true). Turns SAS off and holds the " +
                "attitude (hold type ascend). Once the apoapsis reaches the target the engines stop; it follows the surface velocity in the " +

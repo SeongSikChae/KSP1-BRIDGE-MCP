@@ -100,6 +100,8 @@ namespace KspBridge.Mod.Modules.Ascent
             double qThrottle = r.AtmosphereTop.HasValue ? Clamp((args.MaxQKpa - q) / ((1 - QFadeShare) * args.MaxQKpa), 0, 1) : 1;
             c.Throttle = Math.Min(apThrottle, qThrottle);
 
+            aoa = r.SurfaceVelocity.Length >= AoaLimit.MinSpeed ? AoaLimit.AngleDeg(r.Nose, r.SurfaceVelocity) : (double?)null;
+
             Vec direction;
             double? limit;
             double heading = Heading(r);
@@ -110,14 +112,21 @@ namespace KspBridge.Mod.Modules.Ascent
             }
             else
             {
-                double pitch = Math.Min(90, Profile.Pitch(r.Altitude, apoapsis) + Profile.Sag(reached, apoapsis, r.TimeToAp, r.VerticalSpeed));
-                direction = AoaLimit.Limit(AoaLimit.Direction(pitch, heading, r.Up, r.North, r.East), r.SurfaceVelocity, q, args.MaxAoaDeg);
                 limit = AoaLimit.LimitDeg(args.MaxAoaDeg, q);
+                // An angle of attack equal to the limit is not over it.
+                if (limit.HasValue && aoa.HasValue && aoa.Value > limit.Value)
+                {
+                    direction = r.SurfaceVelocity.Normalized();
+                }
+                else
+                {
+                    double pitch = Math.Min(90, Profile.Pitch(r.Altitude, apoapsis) + Profile.Sag(reached, apoapsis, r.TimeToAp, r.VerticalSpeed));
+                    direction = AoaLimit.Limit(AoaLimit.Direction(pitch, heading, r.Up, r.North, r.East), r.SurfaceVelocity, q, args.MaxAoaDeg);
+                }
             }
             AoaLimit.PitchHeading(direction, r.Up, r.North, r.East, heading, out c.PitchDeg, out c.HeadingDeg);
 
             noseError = AoaLimit.AngleDeg(r.Nose, direction);
-            aoa = r.SurfaceVelocity.Length >= AoaLimit.MinSpeed ? AoaLimit.AngleDeg(r.Nose, r.SurfaceVelocity) : (double?)null;
             MaxQKpa = Math.Max(MaxQKpa, q);
             if (aoa.HasValue && q >= ControlLossRule.MinQKpa)
             {
