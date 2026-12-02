@@ -333,6 +333,67 @@ namespace KspBridge.Mod.Modules.Ascent.Tests
             StringAssert.StartsWith(logic.Tick(Frame(13, 100, 10, AoaVelocity(33))).Failure, "control lost");
         }
 
+        [TestMethod]
+        public void MaxAoaExcessFrameIsRecorded()
+        {
+            AscendLogic logic = Logic();
+            Vec nine = AoaVelocity(9);
+            logic.Tick(Frame(10, 5000, 10, AoaVelocity(4)));
+            logic.Tick(Frame(10.5, 5100, 4, AoaVelocity(6)));
+            logic.Tick(Frame(11, 5200, 20, nine));
+            logic.Tick(Frame(11.5, 5300, 0.5, AoaVelocity(30)));
+            logic.Tick(Frame(12, 5400, 1, AoaVelocity(20)));
+            logic.Tick(Frame(12.5, 5500, 20, nine));
+            logic.Tick(Frame(13, 5600, 12, Up * 0.5));
+            AscentReading last = Frame(13.5, 5700, 8, AoaVelocity(3));
+            logic.Tick(last);
+
+            Dictionary<string, object> data = logic.CompletedData(last, 0, 0);
+            Assert.AreEqual(4.0, (double)data["max_aoa_excess_deg"], 1e-9);
+            Assert.AreEqual(11.0, (double)data["max_aoa_excess_ut"]);
+            Assert.AreEqual(20.0, (double)data["max_aoa_excess_q_kpa"]);
+            foreach (string key in new[] { "index", "apoapsis_m", "periapsis_m", "inclination_deg", "altitude_m", "max_q_kpa", "max_aoa_deg", "stages",
+                                           "max_aoa_ut", "max_aoa_altitude_m", "max_aoa_q_kpa", "max_aoa_limit_deg",
+                                           "max_aoa_excess_deg", "max_aoa_excess_ut", "max_aoa_excess_q_kpa" })
+                Assert.IsTrue(data.ContainsKey(key), key);
+        }
+
+        [TestMethod]
+        public void MaxAoaExcessStaysNegativeWhenTheLimitIsNeverExceeded()
+        {
+            AscendLogic logic = Logic();
+            logic.Tick(Frame(10, 5000, 10, AoaVelocity(4)));
+            logic.Tick(Frame(10.5, 5100, 4, AoaVelocity(6)));
+            AscentReading last = Frame(11, 5200, 5, AoaVelocity(2));
+            logic.Tick(last);
+
+            Dictionary<string, object> data = logic.CompletedData(last, 0, 0);
+            Assert.AreEqual(-1.0, (double)data["max_aoa_excess_deg"], 1e-9);
+            Assert.AreEqual(10.0, (double)data["max_aoa_excess_ut"]);
+            Assert.AreEqual(10.0, (double)data["max_aoa_excess_q_kpa"]);
+        }
+
+        [TestMethod]
+        public void NoExcessCountingFrameLeavesTheExcessFieldsNull()
+        {
+            AscendLogic logic = Logic();
+            logic.Tick(Frame(10, 5000, 0.5, AoaVelocity(5)));
+            logic.Tick(Frame(10.5, 5100, 1, AoaVelocity(6)));
+            logic.Tick(Frame(11, 5200, 12, Up * 0.5));
+            AscentReading waiting = Kerbin(40000, 81000, 11.5);
+            waiting.DynamicPressureKpa = 3;
+            waiting.SurfaceVelocity = AoaVelocity(6);
+            logic.Tick(waiting);
+            Assert.AreEqual("coast", logic.Phase);
+
+            Dictionary<string, object> data = logic.CompletedData(waiting, 0, 0);
+            foreach (string key in new[] { "max_aoa_excess_deg", "max_aoa_excess_ut", "max_aoa_excess_q_kpa" })
+            {
+                Assert.IsTrue(data.ContainsKey(key), key);
+                Assert.IsNull(data[key], key);
+            }
+        }
+
         /// <summary>A surface velocity at about <paramref name="aoaDeg"/> to a nose pointing up.</summary>
         private static Vec AoaVelocity(double aoaDeg) => AoaLimit.Direction(90 - aoaDeg, 90, Up, North, East) * 300;
 

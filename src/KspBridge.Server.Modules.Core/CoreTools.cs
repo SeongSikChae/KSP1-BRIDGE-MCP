@@ -117,7 +117,10 @@ namespace KspBridge.Server.Modules.Core
                      "periapsis_m, inclination_deg, altitude_m, max_q_kpa, max_aoa_deg, stages, max_aoa_ut, max_aoa_altitude_m, " +
                      "max_aoa_q_kpa, max_aoa_limit_deg: the UT, sea level altitude and dynamic pressure of the frame with the largest " +
                      "angle of attack and the angle of attack limit on that frame, null when it had no limit or no frame counted the " +
-                     "angle of attack), circularize_completed (apoapsis_m, " +
+                     "angle of attack; max_aoa_excess_deg (the largest angle of attack minus the angle of attack limit over the frames " +
+                     "that have both, so it can be 0 or less; 0 or less means the angle of attack was never over the limit), " +
+                     "max_aoa_excess_ut, max_aoa_excess_q_kpa: the UT and dynamic pressure of the frame the max_aoa_excess_deg value " +
+                     "came from), circularize_completed (apoapsis_m, " +
                      "periapsis_m, eccentricity, inclination_deg, remaining_dv_mps, burn_start_ut, ut, stages), from execute_node " +
                      "node_executed (node_ut, node_dv_mps, burn_time_s, burn_start_ut, ut, stages, remaining_dv_mps and its " +
                      "prograde/normal/radial parts, planned and actual apoapsis_m, periapsis_m, inclination_deg, actual eccentricity) " +

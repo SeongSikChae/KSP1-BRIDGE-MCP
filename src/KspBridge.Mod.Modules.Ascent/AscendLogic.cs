@@ -68,6 +68,15 @@ namespace KspBridge.Mod.Modules.Ascent
         /// <summary>The angle of attack limit (°) put on the target direction on that frame; null when it had none.</summary>
         public double? MaxAoaLimitDeg { get; private set; }
 
+        /// <summary>Largest angle of attack minus the limit over the frames with both; 0 or less when never over; null when there was none.</summary>
+        public double? MaxAoaExcessDeg { get; private set; }
+
+        /// <summary>UT of the earliest frame with <see cref="MaxAoaExcessDeg"/>; null when there was none.</summary>
+        public double? MaxAoaExcessUt { get; private set; }
+
+        /// <summary>Dynamic pressure (kPa) of that frame; null when there was none.</summary>
+        public double? MaxAoaExcessQKpa { get; private set; }
+
         public string Phase => last == null || last.WantThrust ? "climb" : "coast";
 
         /// <summary>Why the step cannot start (spec C7); null when it can. Controllability is checked by the step.</summary>
@@ -140,6 +149,16 @@ namespace KspBridge.Mod.Modules.Ascent
                     MaxAoaLimitDeg = limit;
                 }
             }
+            if (aoa.HasValue && limit.HasValue)
+            {
+                double excess = aoa.Value - limit.Value;
+                if (!MaxAoaExcessDeg.HasValue || excess > MaxAoaExcessDeg.Value)
+                {
+                    MaxAoaExcessDeg = excess;
+                    MaxAoaExcessUt = r.UT;
+                    MaxAoaExcessQKpa = q;
+                }
+            }
 
             c.Failure = loss.Update(r.UT, r.InAtmosphere, q, r.Thrust, noseError);
             if (c.Failure == null && StageRule.Exhausted(c.WantThrust, args.AutoStage, r.NextStage, r.Engines))
@@ -174,7 +193,8 @@ namespace KspBridge.Mod.Modules.Ascent
 
         /// <summary>
         /// ascend_completed data on the completing frame <paramref name="r"/>; <paramref name="stages"/> is the number of stages activated
-        /// by the step. The max_aoa_* fields are null when no frame counted the angle of attack.
+        /// by the step. max_aoa_deg and the max_aoa_ut to max_aoa_limit_deg fields are null when no frame counted the angle of attack;
+        /// the max_aoa_excess_* fields are null when no frame had both the angle of attack and the limit.
         /// </summary>
         public Dictionary<string, object> CompletedData(AscentReading r, int index, int stages) => new Dictionary<string, object>
         {
@@ -190,6 +210,9 @@ namespace KspBridge.Mod.Modules.Ascent
             ["max_aoa_altitude_m"] = MaxAoaAltitudeM,
             ["max_aoa_q_kpa"] = MaxAoaQKpa,
             ["max_aoa_limit_deg"] = MaxAoaLimitDeg,
+            ["max_aoa_excess_deg"] = MaxAoaExcessDeg,
+            ["max_aoa_excess_ut"] = MaxAoaExcessUt,
+            ["max_aoa_excess_q_kpa"] = MaxAoaExcessQKpa,
         };
 
         private double Heading(AscentReading r)
