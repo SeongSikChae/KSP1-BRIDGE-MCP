@@ -1,0 +1,74 @@
+namespace KspBridge.Server.Modules.Core
+{
+    /// <summary>Items of list_plan_fields: plan response fields, plan end reasons and abort_on keys.</summary>
+    internal static class PlanFieldItems
+    {
+        private const string PlanField = "Plan field (get_plan's current and last, and the submit_plan answer): ";
+        private const string Progress = "Progress value of the running plan (get_plan's current and the submit_plan answer): ";
+        private const string BeforeStep = "null until the current step begins (right after submit and between steps).";
+
+        public static IReadOnlyList<ListItem> All { get; } =
+        [
+            new("steps", PlanField + "the plan's steps in order, each with its own state."),
+            new("state",
+                "Appears in two places. State of a plan (get_plan's current and last, and the submit_plan answer): pending, " +
+                "running, completed or aborted. State of each step in steps: pending, running, done, failed or aborted."),
+            new("end_reason",
+                PlanField + "why the plan ended, as one of the end reason items of this list; null while the plan has not ended."),
+            new("end_detail",
+                PlanField + "text that goes with end_reason and says what happened, such as which step failed and why or the " +
+                "reason given when the planner ended the plan; null when there is nothing to add."),
+            new("abort_on",
+                PlanField + "which safety aborts the plan has on, as true or false for each abort_on key item of this list. " +
+                "The same name is the optional member of the plan object that turns them on or off."),
+
+            new("completed", "End reason: every step finished, so the plan ran to its end."),
+            new("planner_abort",
+                "End reason: the planner ended the plan, with abort_plan or by submitting a new plan with replace=true while " +
+                "this one was running."),
+            new("step_failed",
+                "End reason: a step could not go on because it reported a failure or an error occurred while the plan ran it."),
+            new("timeout", "End reason: a step ran longer than its timeout_s."),
+            new("reload", "End reason: the mod logic that was running the plan was stopped, as when the mod is reloaded."),
+            new("vessel_change", "End reason: the game's active vessel changed while the plan was running."),
+            new("scene_change", "End reason: the game was asked to load another scene while the plan was running."),
+            new("new_flight",
+                "End reason: while in flight, the game was asked to load the flight scene again, starting a new flight."),
+            new("vessel_destroyed", "End reason: the vessel was destroyed. This safety abort is always on."),
+            new("part_loss",
+                "Appears in two places. End reason: the vessel lost a part by an explosion or a broken joint (staging is no " +
+                "loss). abort_on key: whether that ends the plan; on by default, turn it off with " +
+                "abort_on={\"part_loss\":false}."),
+            new("no_thrust",
+                "Appears in two places. End reason: the throttle was up and every engine that ran was out. abort_on key: " +
+                "whether that ends the plan; off by default so a plan can wait for burnout and stage, turn it on with " +
+                "abort_on={\"no_thrust\":true}."),
+
+            new("elapsed_s", Progress + "game seconds since the plan was submitted."),
+            new("step_elapsed_s", Progress + "game seconds since the current step began; " + BeforeStep),
+            new("step_timeout_remaining_s",
+                Progress + "game seconds left before the current step times out; null without timeout_s, and " + BeforeStep),
+            new("timeout_s",
+                "Field of each step in steps, and an optional member of each step in the plan object: the step's time limit " +
+                "in game seconds; null in the response when the step has none."),
+            new("step_progress",
+                Progress + "what the current step reports about its progress, e.g. a wait step reports target_s and " +
+                "remaining_s. null when the step reports nothing, and " + BeforeStep),
+            new("target_s", "Member of step_progress for a wait step: how long the step is to wait, in game seconds."),
+            new("remaining_s",
+                "Member of step_progress for a wait step or a warp step: game seconds left, until the wait is over for a wait step " +
+                "and until the target time for a warp step."),
+            new("step_progress_error",
+                Progress + "why the current step's step_progress could not be read; null when there was no error, and " +
+                BeforeStep),
+
+            new("hold",
+                Progress + "what the plan keeps holding across steps, e.g. {type: attitude, target}; null when nothing is held."),
+            new("type",
+                "Appears in two places. In each step in steps: the step type, one of those list_step_types gives. In hold: " +
+                "what kind of thing is held, e.g. attitude."),
+            new("target", "Member of hold: what the plan is holding to, e.g. the attitude to keep when type is attitude."),
+            new("hold_error", Progress + "why hold could not be read; null when there was no error."),
+        ];
+    }
+}

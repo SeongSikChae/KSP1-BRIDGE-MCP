@@ -9,8 +9,9 @@ using System.Text.Json.Nodes;
 namespace KspBridge.Server.Modules.Core
 {
     /// <summary>
-    /// Planner tools of the core: status, plan submit/get/abort, flight events, step types.
-    /// The plan runs inside KSP (Coordinator); these tools only hand it over and read its state.
+    /// Planner tools of the core: status, plan submit/get/abort, flight events, step types, and the item lists that explain
+    /// plan fields and event types. The plan runs inside KSP (Coordinator); the plan tools only hand it over, read its state or
+    /// end it. The item lists are held by this server module and answered without KSP.
     /// </summary>
     [McpServerToolType]
     public sealed class CoreTools
@@ -139,5 +140,16 @@ namespace KspBridge.Server.Modules.Core
         [Description("Step types the loaded mod modules provide, with their parameters, for submit_plan.")]
         public async Task<string> ListStepTypes(CancellationToken cancellationToken)
             => (await bridge.CallAsync("core", "step_types", null, cancellationToken)).ToJson();
+
+        [McpServerTool(Name = "list_plan_fields", ReadOnly = true, Idempotent = true)]
+        [Description("Returns the plan response fields, plan end reasons and safety-abort keys of get_plan and submit_plan as items " +
+                     "with their meanings. Give names to get only those items; omit it, or pass an empty list, to get all of " +
+                     "them. Names are case-sensitive: a name that is not in this tool's list is rejected with bad_request. " +
+                     "Can be called in any scene, also when KSP is not running. The answer is a list of items, each with name " +
+                     "and description.")]
+        public ModelContextProtocol.Protocol.CallToolResult ListPlanFields(
+            [Description("List of item names to return, as an array of strings, e.g. [\"elapsed_s\"]. Omit to return all items.")]
+            JsonElement? names = null)
+            => ListLookup.Run(PlanFieldItems.All, names);
     }
 }

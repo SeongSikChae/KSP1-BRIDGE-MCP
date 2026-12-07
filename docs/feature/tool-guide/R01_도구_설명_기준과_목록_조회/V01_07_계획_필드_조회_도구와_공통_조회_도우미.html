@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_07 계획 필드 조회 도구와 공통 조회 도우미</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_07 계획 필드 조회 도구와 공통 조회 도우미</h1>
+
+<div class="summary">
+  <p><strong><code>list_plan_fields</code>는 KSP가 꺼져 있을 때와 켜져 있는 두 장면에서 같게 동작하고, 항목 28개가 계약과 맞아 수용 기준 19개가 모두 통과다.</strong></p>
+  <p class="counts"><span class="pass">통과 19</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_07</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-07, 2026-12-08</td></tr>
+  <tr><th>확인한 커밋</th><td>8690b02 + 작업 트리(커밋하지 않은 조회 도구 변경)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>설명에 목록의 이름을 적지 않는다</td><td class="pass">통과</td><td><code>C01-I1</code>의 이름 28개를 설명에서 찾아 0건이었다.</td></tr>
+  <tr><td>R01-A2</td><td>설명에 적힌 것이 모두 사용법 여섯 가지에 든다</td><td class="pass">통과</td><td>문장 다섯이 사용법 1, 3, 3·4, 2, 5에 든다.</td></tr>
+  <tr><td>R01-A3</td><td>전체 조회는 목록의 각 항목을 한 번씩만 돌려준다</td><td class="pass">통과</td><td><code>P1</code>·<code>P3</code> 모두 같은 28개이고 이름이 모두 달랐다.</td></tr>
+  <tr><td>R01-A4</td><td>이름을 지정하면 일치하는 항목만 한 번씩 돌려준다</td><td class="pass">통과</td><td>요청한 이름의 항목만 하나씩 돌려줬다.</td></tr>
+  <tr><td>R01-A5</td><td>중복 요청은 중복을 뺀 요청과 결과가 같다</td><td class="pass">통과</td><td>두 호출의 항목과 개수가 같았다.</td></tr>
+  <tr><td>R01-A6</td><td>여러 자리의 항목은 뜻에서 자리를 구분할 수 있다</td><td class="pass">통과</td><td>자리마다의 뜻을 설명에서 나눠 말한다.</td></tr>
+  <tr><td>R01-A7</td><td>성공 응답의 모양이 <code>C01-I1</code>·<code>C01-E1</code>에 맞는다</td><td class="pass">통과</td><td>텍스트 내용 하나의 <code>{"ok": true, "data": [...]}</code>이고 항목은 <code>name</code>·<code>description</code>뿐이었다.</td></tr>
+  <tr><td>R01-A12</td><td><code>names</code>가 문자열 목록이 아니면 그 이유와 함께 <code>bad_request</code></td><td class="pass">통과</td><td><code>P7</code>~<code>P9</code> 일곱 호출이 모두 <code>'names' must be a list of strings</code>로 거절됐다.</td></tr>
+  <tr><td>R01-A13</td><td>목록에 없는 이름이 하나라도 있으면 그 이유와 함께 <code>bad_request</code></td><td class="pass">통과</td><td>없는 이름과 대소문자만 다른 이름이 모두 거절됐고 이유가 <code>R01-A12</code>와 구별된다.</td></tr>
+  <tr><td>R01-A14</td><td>오류 응답에는 항목이 없다</td><td class="pass">통과</td><td>오류 응답의 최상위는 <code>ok</code>와 <code>error</code>뿐이었다.</td></tr>
+  <tr><td>R01-A15</td><td>KSP가 실행 중이 아닐 때도 <code>R01-A3</code>~<code>A7</code>, <code>A12</code>~<code>A14</code>를 만족한다</td><td class="pass">통과</td><td>상태 (가)의 <code>P1</code>, <code>P3</code> 이후 호출이 모두 기대대로이고 Mod 오류가 없었다.</td></tr>
+  <tr><td>R01-A16</td><td>KSP 실행 중에는 장면과 상관없이 <code>R01-A3</code>~<code>A7</code>, <code>A12</code>~<code>A14</code>를 만족한다</td><td class="pass">통과</td><td><code>SPACECENTER</code>와 <code>EDITOR</code>(VAB)에서 각각 18건을 불러 모두 기대대로였고 두 장면의 결과가 같았다.</td></tr>
+  <tr><td>R01-A17</td><td>설명의 첫 문장에 대상 도구 이름이 그대로 있다</td><td class="pass">통과</td><td>첫 문장에 <code>get_plan</code>, <code>submit_plan</code> 이름이 그대로 있다.</td></tr>
+  <tr><td>R01-A18</td><td>설명의 첫 문장이 목록 항목과 뜻을 돌려준다고 말한다</td><td class="pass">통과</td><td>첫 문장이 "items with their meanings"로 돌려준다고 말한다.</td></tr>
+  <tr><td>R01-A19</td><td><code>core</code> 서버 모듈이 등록하는 도구다</td><td class="pass">통과</td><td><code>git grep</code> 결과가 한 줄이고 <code>src/KspBridge.Server.Modules.Core/CoreTools.cs</code>였다.</td></tr>
+  <tr><td>R01-A24</td><td>단위가 있는 항목의 뜻에 단위가 있다</td><td class="pass">통과</td><td><code>elapsed_s</code> 등 여섯 항목의 설명에 모두 game seconds가 있다.</td></tr>
+  <tr><td>R01-A26</td><td>전체 조회의 이름 집합이 <code>C01-I1</code>의 이름 목록과 같다</td><td class="pass">통과</td><td>28개가 <code>C01-I1</code> 줄과 같고 빠지거나 더한 것이 없다.</td></tr>
+  <tr><td>R01-A27</td><td>다시 쓰기 전 설명의 목록 문구가 적은 뜻·단위·조건이 항목의 뜻에 있다</td><td class="pass">통과</td><td>커밋 <code>8690b02</code>의 <code>submit_plan</code>·<code>get_plan</code> 설명의 문구가 모두 항목 설명에 있다.</td></tr>
+  <tr><td>R01-A28</td><td>이름만 있던 항목의 뜻이 그 항목이 무엇인지 말한다</td><td class="pass">통과</td><td>종료 사유 일곱과 <code>end_detail</code>의 설명이 모두 무엇인지 말한다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<p>호출 번호(<code>P1</code> 등)와 넣는 값은 태스크 <code>T01_07</code>의 검증 방법 표와 같고, 도구 호출은 모두 실제 <code>mcp__kspbridge__list_plan_fields</code> 호출이다.</p>
+<details>
+  <summary><b>R01-A1</b> 설명에 목록의 이름을 적지 않는다</summary>
+  <p>2026-12-08 상태 (가)에서 설명을 새로 받아 이름 28개를 낱말 단위·대소문자 무시로 기계 검색했다. 검증 경로: 실제 MCP 클라이언트의 도구 목록. 이번에 ToolSearch로 새로 받은 설명도 그 원문과 같다.</p>
+</details>
+<details>
+  <summary><b>R01-A2</b> 설명에 적힌 것이 모두 사용법 여섯 가지에 든다</summary>
+  <p>문장을 차례로 나눴다: 하는 일(1) / 인자 규칙(3) / 인자 규칙·오류 조건(3, 4) / 장면·상태(2) / 응답의 최상위 모양(5).</p>
+</details>
+<details>
+  <summary><b>R01-A3</b> 전체 조회는 목록의 각 항목을 한 번씩만 돌려준다</summary>
+  <p><code>P1</code>(인자 없음)과 <code>P3</code>(<code>[]</code>)을 세 상태에서 불렀다. 항목 28개, 이름 중복 없음, 목록 밖 이름 없음.</p>
+</details>
+<details>
+  <summary><b>R01-A4</b> 이름을 지정하면 일치하는 항목만 한 번씩 돌려준다</summary>
+  <p><code>P4</code>는 <code>elapsed_s</code> 하나, <code>P6</code>의 세 호출은 <code>state</code>, <code>part_loss</code>, <code>type</code> 하나씩만 돌려줬다.</p>
+</details>
+<details>
+  <summary><b>R01-A5</b> 중복 요청은 중복을 뺀 요청과 결과가 같다</summary>
+  <p><code>P5</code>의 두 호출 모두 <code>elapsed_s</code>와 <code>hold</code>를 하나씩 돌려줬다.</p>
+</details>
+<details>
+  <summary><b>R01-A6</b> 여러 자리의 항목은 뜻에서 자리를 구분할 수 있다</summary>
+  <p><code>state</code>는 계획 상태와 단계 상태, <code>part_loss</code>는 종료 사유와 <code>abort_on</code> 키, <code>type</code>은 단계 종류와 <code>hold</code>의 종류를 설명에서 나눠 말한다.</p>
+</details>
+<details>
+  <summary><b>R01-A7</b> 성공 응답의 모양이 <code>C01-I1</code>·<code>C01-E1</code>에 맞는다</summary>
+  <p><code>P1</code>·<code>P4</code> 등 성공 호출은 오류 표시가 없고 텍스트 내용 블록이 하나이며 항목마다 문자열 <code>name</code>·<code>description</code>만 있다. 클라이언트 기록에 <code>structuredContent</code>가 없음을 상태 (가)와 이번 두 장면에서 봤다(기록 읽기는 보조 확인).</p>
+</details>
+<details>
+  <summary><b>R01-A12</b> <code>names</code>가 문자열 목록이 아니면 그 이유와 함께 <code>bad_request</code></summary>
+  <p>문자열, <code>5</code>, <code>true</code>, 객체, <code>[1]</code>, <code>null</code>이 섞인 목록, 목록 안의 목록을 보냈다. 모두 실패 표시(<code>isError</code>)와 <code>bad_request</code>였다. 클라이언트가 값을 그 형으로 보냈음을 기록에서 확인했다.</p>
+</details>
+<details>
+  <summary><b>R01-A13</b> 목록에 없는 이름이 하나라도 있으면 그 이유와 함께 <code>bad_request</code></summary>
+  <p><code>P10</code> <code>no_such_name</code>, <code>P11</code> <code>hold</code>+<code>no_such_name</code>, <code>P12</code> <code>HOLD</code>. 모두 실패 표시와 <code>bad_request</code>이며 메시지는 <code>'names' asks for items that are not in this tool's list: &lt;이름&gt;</code>이다.</p>
+</details>
+<details>
+  <summary><b>R01-A14</b> 오류 응답에는 항목이 없다</summary>
+  <p><code>R01-A12</code>·<code>R01-A13</code>의 모든 오류 응답에 <code>data</code>나 항목이 없었다.</p>
+</details>
+<details>
+  <summary><b>R01-A15</b> KSP가 실행 중이 아닐 때도 <code>R01-A3</code>~<code>A7</code>, <code>A12</code>~<code>A14</code>를 만족한다</summary>
+  <p><code>get_status</code>가 <code>mod_unreachable</code>인 상태에서 불렀고, 사용자가 2026-12-08에 그때 KSP가 "꺼져 있었고, 켰음"이라고 확인했다. 호출 묶음은 2026-12-07(서버 모듈 세대 3)에 돌았다. 그 뒤 도구 설명과 일부 항목 설명을 고쳐 2026-12-08(세대 7) 상태 (가)에서는 고친 설명과 항목만 다시 확인했다. 이름 집합과 이름 고르기 코드(<code>src/Shared/ListLookup.cs</code>)는 그대로다.</p>
+</details>
+<details>
+  <summary><b>R01-A16</b> KSP 실행 중에는 장면과 상관없이 <code>R01-A3</code>~<code>A7</code>, <code>A12</code>~<code>A14</code>를 만족한다</summary>
+  <p>2026-12-08, 실제 MCP 호출. (나) <code>SPACECENTER</code>(<code>mod.ok=true</code>, <code>ready=true</code>, 기체 없음, 계획 없음)에서 18건, 비행과 계획이 없음을 <code>get_status</code>로 다시 본 뒤 <code>editor_enter</code>(VAB)로 옮기고 <code>ready=true</code>를 확인하여 (다) <code>EDITOR</code>에서 같은 18건을 불렀다. 장면을 옮긴 뒤 실패한 호출은 없었다. 두 장면의 인자·오류 표시·결과 텍스트를 기계 대조해 차이 0건이었다(보조 확인).</p>
+</details>
+<details>
+  <summary><b>R01-A17</b> 설명의 첫 문장에 대상 도구 이름이 그대로 있다</summary>
+  <p>2026-12-08에 ToolSearch로 새로 받은 설명의 첫 문장을 읽었다. 검증 경로: 실제 MCP 클라이언트의 도구 목록.</p>
+</details>
+<details>
+  <summary><b>R01-A18</b> 설명의 첫 문장이 목록 항목과 뜻을 돌려준다고 말한다</summary>
+  <p>위와 같은 첫 문장을 읽었다.</p>
+</details>
+<details>
+  <summary><b>R01-A19</b> <code>core</code> 서버 모듈이 등록하는 도구다</summary>
+  <p><code>git grep --untracked -n 'Name = "list_plan_fields"' -- src</code> 결과 한 줄(2026-12-07). 그 파일은 <code>core</code> 모듈의 도구 클래스다.</p>
+</details>
+<details>
+  <summary><b>R01-A24</b> 단위가 있는 항목의 뜻에 단위가 있다</summary>
+  <p><code>elapsed_s</code>, <code>step_elapsed_s</code>, <code>step_timeout_remaining_s</code>, <code>timeout_s</code>, <code>target_s</code>, <code>remaining_s</code>의 설명을 읽었다. <code>remaining_s</code>는 설명을 고친 뒤 2026-12-08 상태 (가)에서 다시 불러 확인했다.</p>
+</details>
+<details>
+  <summary><b>R01-A26</b> 전체 조회의 이름 집합이 <code>C01-I1</code>의 이름 목록과 같다</summary>
+  <p><code>P1</code>의 이름을 <code>C01-I1</code>의 <code>list_plan_fields</code> 줄과 대조했다. 이번 두 장면의 결과도 기계 대조에서 차이가 없었다.</p>
+</details>
+<details>
+  <summary><b>R01-A27</b> 다시 쓰기 전 설명의 목록 문구가 적은 뜻·단위·조건이 항목의 뜻에 있다</summary>
+  <p>종료 사유 11개, <code>abort_on</code>의 기본값과 켜고 끄는 법, 게임 초, <code>null</code> 조건, 단계 시작 전 <code>null</code>, <code>hold</code>의 예, <code>hold_error</code>의 뜻을 항목 설명에서 찾았다. <code>remaining_s</code>는 wait 단계에 더해 warp 단계의 뜻을 담도록 고친 뒤 다시 불러 확인했다.</p>
+</details>
+<details>
+  <summary><b>R01-A28</b> 이름만 있던 항목의 뜻이 그 항목이 무엇인지 말한다</summary>
+  <p><code>completed</code>, <code>step_failed</code>, <code>timeout</code>, <code>reload</code>, <code>vessel_change</code>, <code>scene_change</code>, <code>new_flight</code>, <code>end_detail</code>의 설명을 읽었다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>MCP 서버 <code>kspbridge</code>. 상태 (가)는 서버 모듈 세대 3(2026-12-07)과 7(2026-12-08), 상태 (나)(다)는 세대 7이며 Mod 로직 <code>0.1.335.31579</code>다.</li>
+    <li>서버 모듈을 게시한 폴더(<code>ServerModulesDirs</code>)는 한 곳이다.</li>
+    <li>끝난 뒤 게임은 켜진 채 편집기(<code>EDITOR</code>, VAB) 장면이다. 되돌리지 않았다. 장면 전환 말고는 게임 상태를 바꾸는 도구를 부르지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
