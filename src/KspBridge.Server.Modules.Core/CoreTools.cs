@@ -151,5 +151,16 @@ namespace KspBridge.Server.Modules.Core
             [Description("List of item names to return, as an array of strings, e.g. [\"elapsed_s\"]. Omit to return all items.")]
             JsonElement? names = null)
             => ListLookup.Run(PlanFieldItems.All, names);
+
+        [McpServerTool(Name = "list_event_types", ReadOnly = true, Idempotent = true)]
+        [Description("Returns the event types and event fields of get_flight_events as items with their meanings. Give names to " +
+                     "get only those items; omit it, or pass an empty list, to get all of them. Names are case-sensitive: " +
+                     "a string that is not one of this tool's items is rejected with bad_request. Can be called in any scene, " +
+                     "also when KSP is not running. The answer is a list of items, each giving what the item is called and a " +
+                     "description of its meaning.")]
+        public ModelContextProtocol.Protocol.CallToolResult ListEventTypes(
+            [Description("List of item names to return, as an array of strings, e.g. [\"ascend_completed\"]. Omit to return all items.")]
+            JsonElement? names = null)
+            => ListLookup.Run(EventTypeItems.All, names);
     }
 }

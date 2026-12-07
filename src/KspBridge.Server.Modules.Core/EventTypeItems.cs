@@ -1,0 +1,150 @@
+namespace KspBridge.Server.Modules.Core
+{
+    /// <summary>Items of list_event_types: event types and event fields of get_flight_events.</summary>
+    internal static class EventTypeItems
+    {
+        private const string Event = "Event type: ";
+        private const string Ascend = "Field of ascend_completed: ";
+        private const string Warp = "Field of warp_completed: ";
+        private const string Node = "Field of node_executed: ";
+        private const string PartsLost = "Field of parts_lost: ";
+        private const string EachPart = "Field of each entry of parts in parts_lost: ";
+        private const string NoAoaFrame = "null when no frame counted the angle of attack.";
+        private const string NoExcessFrame = "null when no frame had both the angle of attack and the angle of attack limit.";
+
+        public static IReadOnlyList<ListItem> All { get; } =
+        [
+            new("plan_submitted", Event + "the in-game Coordinator accepted a submitted plan."),
+            new("step_started", Event + "a step of the running plan began."),
+            new("step_completed", Event + "a step of the running plan finished successfully."),
+            new("plan_completed", Event + "a plan ended because every step finished."),
+            new("plan_aborted",
+                Event + "a plan ended before all its steps finished, e.g. by a step failure, a timeout, a safety abort or the " +
+                "planner."),
+            new("hold_released",
+                Event + "the plan let go of what it was holding across steps (such as an attitude), at its end or when a step " +
+                "replaced or released it."),
+            new("plan_end_error",
+                Event + "an action the plan runs when it ends (such as cutting the throttle) failed with an error."),
+            new("plan_guard_error",
+                Event + "a safety check that watches the plan failed with an error while being stopped at the plan's end."),
+            new("logic_started",
+                Event + "the mod logic that runs plans started, as when the game starts it or the mod is reloaded."),
+            new("throttle_cut",
+                Event + "from control steps. The throttle was set to 0 because a plan that had set up the throttle (with a " +
+                "throttle step, ascend, circularize or execute_node) ended by planner_abort, step_failed, timeout, reload, " +
+                "part_loss or no_thrust while its vessel was still the active one."),
+            new("stage_activated",
+                Event + "from control steps, a stage step activated the next stage. Also recorded, with reason boosters_out or " +
+                "no_running_engine, when automatic staging activated a stage."),
+            new("action_group_changed", Event + "from control steps, an action group was set or toggled."),
+            new("condition_met",
+                Event + "from wait_until, the step's conditions held; it carries every condition with its value."),
+            new("warp_completed", Event + "from warp, the time warp reached its target moment and the step completed."),
+            new("warp_released", Event + "from warp, the plan ended while warping and the time warp rate went to 1."),
+            new("ascend_completed",
+                Event + "from ascend, the climb to the target apoapsis finished above the atmosphere and the step completed."),
+            new("circularize_completed",
+                Event + "from circularize, the burn to a circular orbit finished and the step completed."),
+            new("node_executed",
+                Event + "from execute_node, the burn of the first maneuver node finished and the step completed."),
+            new("parts_lost",
+                Event + "the vessel lost parts; recorded whenever that happens while a plan runs."),
+
+            new("conditions",
+                "Field of condition_met: every condition of the wait_until step, one entry each, with the compared value's " +
+                "identifier (value), the comparison, the number or state to compare to, what was read (actual) and whether it " +
+                "held."),
+            new("value",
+                "Field of each entry of conditions in condition_met: which flight value the condition compares, e.g. altitude_m."),
+            new("actual",
+                "Appears in two places. In each entry of conditions in condition_met: what was read for that condition on the " +
+                "frame the conditions held, in the unit of the compared value; null when that value does not exist. In " +
+                "node_executed: the orbit the vessel has at completion, with apoapsis_m, periapsis_m, inclination_deg and " +
+                "eccentricity."),
+            new("target_ut", Warp + "the universal time (UT, s) the warp aimed for."),
+            new("ut",
+                "Universal time (UT, s) in several events. In warp_completed: when the step completed; inside its orbit_start " +
+                "and orbit_end: the first and the last physics frame of the step. In circularize_completed and in " +
+                "node_executed: when the step completed."),
+            new("error_s", Warp + "ut minus target_ut, in game seconds."),
+            new("max_rails_rate", Warp + "the highest on-rails time warp rate during the step, as a multiple of normal time."),
+            new("max_physics_rate",
+                Warp + "the highest time warp rate off rails (physics warp) during the step, as a multiple of normal time."),
+            new("real_s", Warp + "how long the step took in real (wall clock) seconds."),
+            new("blocked", Warp + "the reasons rails warp was not possible on the way, in the order they came."),
+            new("reason",
+                "Appears in several events. In warp_released: why the plan ended while warping. In stage_activated from " +
+                "automatic staging: why the stage was activated, boosters_out (every engine the next stage drops is out while " +
+                "another runs) or no_running_engine (no engine runs); absent for a stage step. In hold_released: why the hold " +
+                "was let go. In throttle_cut: the plan end reason that cut the throttle."),
+            new("rate", "Field of warp_released: the time warp rate that was released when the rate went to 1."),
+
+            new("apoapsis_m",
+                "Apoapsis altitude above sea level (m) in several events. In ascend_completed and circularize_completed: of the " +
+                "orbit at completion; null for an open orbit. In node_executed, inside planned: of the orbit after the node as " +
+                "it was at the start of the step; a negative number, not null, when that orbit is open (hyperbolic). Inside " +
+                "actual: of the orbit at completion; null for an open orbit. In warp_completed, inside orbit_start and " +
+                "orbit_end: of the orbit at the first and the last physics frame of the step; null for an open orbit."),
+            new("periapsis_m",
+                "Periapsis altitude above sea level (m) in several events. In ascend_completed and circularize_completed: of " +
+                "the orbit at completion. In node_executed, inside planned: of the orbit after the node as it was at the start " +
+                "of the step; inside actual: of the orbit at completion. In warp_completed, inside orbit_start and orbit_end: " +
+                "of the orbit at the first and the last physics frame of the step."),
+            new("inclination_deg",
+                "Orbit inclination (deg) in several events. In ascend_completed and circularize_completed: of the orbit at " +
+                "completion. In node_executed, inside planned: of the orbit after the node as it was at the start of the step; " +
+                "inside actual: of the orbit at completion."),
+            new("altitude_m", Ascend + "the vessel's altitude above sea level (m) at completion."),
+            new("max_q_kpa", Ascend + "the largest dynamic pressure during the step (kPa)."),
+            new("max_aoa_deg",
+                Ascend + "the largest angle of attack (deg) over the frames at 1 kPa of dynamic pressure or more; " + NoAoaFrame),
+            new("stages",
+                "In ascend_completed, circularize_completed and node_executed: how many stages that step activated."),
+            new("max_aoa_ut",
+                Ascend + "universal time (UT, s) of the frame with the largest angle of attack; " + NoAoaFrame),
+            new("max_aoa_altitude_m",
+                Ascend + "altitude above sea level (m) of the frame with the largest angle of attack; " + NoAoaFrame),
+            new("max_aoa_q_kpa",
+                Ascend + "dynamic pressure (kPa) of the frame with the largest angle of attack; " + NoAoaFrame),
+            new("max_aoa_limit_deg",
+                Ascend + "the angle of attack limit (deg) on the frame with the largest angle of attack; null when that frame " +
+                "had no limit or no frame counted the angle of attack."),
+            new("max_aoa_excess_deg",
+                Ascend + "the largest angle of attack minus the angle of attack limit (deg) over the frames that have both, so " +
+                "it can be 0 or less. Greater than 0 means the angle of attack was over the limit on some frame; 0 or less " +
+                "means it was never over the limit. " + NoExcessFrame),
+            new("max_aoa_excess_ut",
+                Ascend + "universal time (UT, s) of the frame the max_aoa_excess_deg value came from; " + NoExcessFrame),
+            new("max_aoa_excess_q_kpa",
+                Ascend + "dynamic pressure (kPa) of the frame the max_aoa_excess_deg value came from; " + NoExcessFrame),
+
+            new("eccentricity",
+                "Orbit eccentricity in several events. In circularize_completed: of the orbit at completion. In node_executed, " +
+                "inside actual: of the orbit at completion. In warp_completed, inside orbit_start and orbit_end: of the orbit " +
+                "at the first and the last physics frame of the step."),
+            new("remaining_dv_mps",
+                "Delta-v still left at completion (m/s). In circularize_completed: from the vessel's velocity to the circular " +
+                "velocity. In node_executed: of the maneuver node."),
+            new("burn_start_ut",
+                "In circularize_completed and node_executed: universal time (UT, s) at which the burn started."),
+            new("node_ut", Node + "universal time (UT, s) of the maneuver node."),
+            new("node_dv_mps", Node + "the size of the maneuver node's delta-v (m/s)."),
+            new("burn_time_s", Node + "the estimated burn time (s) the step used to decide when to start the burn."),
+            new("remaining_prograde_mps", Node + "the prograde part of the delta-v left at completion (m/s)."),
+            new("remaining_normal_mps", Node + "the normal part of the delta-v left at completion (m/s)."),
+            new("remaining_radial_mps", Node + "the radial part of the delta-v left at completion (m/s)."),
+            new("planned",
+                Node + "the planned orbit after the node, taken when the step started, with apoapsis_m, periapsis_m and " +
+                "inclination_deg."),
+
+            new("count", PartsLost + "how many parts were lost."),
+            new("parts", PartsLost + "the lost parts, each with name, kind and cause; at most the first 10 are listed."),
+            new("name", EachPart + "the lost part's internal part name; null when the game gives none."),
+            new("kind", EachPart + "how it was lost, exploded or broke_off."),
+            new("cause",
+                EachPart + "what the game said destroyed it: crash, collision, crash_splashdown, overheat, over_g, " +
+                "over_pressure, or null when it said nothing."),
+        ];
+    }
+}
