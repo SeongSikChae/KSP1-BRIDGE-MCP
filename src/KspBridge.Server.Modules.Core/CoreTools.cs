@@ -73,13 +73,10 @@ namespace KspBridge.Server.Modules.Core
                      "disconnected. plan = {\"steps\":[{\"type\":\"<step type>\",\"params\":{...},\"timeout_s\":<optional>}]," +
                      "\"abort_on\":<optional>}. " +
                      "Step types and their params come from list_step_types. A plan needs the flight scene with ready=true and an " +
-                     "active vessel that is not destroyed. The plan ends by itself when the vessel is destroyed (vessel_destroyed, always on) and, unless " +
-                     "abort_on={\"part_loss\":false}, when it loses a part by an explosion or a broken joint (part_loss; staging is no " +
-                     "loss). abort_on={\"no_thrust\":true} also ends it when the throttle is up and every engine that ran is out " +
-                     "(no_thrust; off by default so a plan can wait for burnout and stage). " +
-                     "If a plan is running, set replace=true to end it (end_reason=planner_abort) and start this one. " +
+                     "active vessel that is not destroyed. If a plan is running, set replace=true to end it and start this one. " +
                      "The answer is the plan summary with the same progress values as get_plan's current. " +
-                     "Follow progress with get_plan / get_flight_events.")]
+                     "Follow progress with get_plan / get_flight_events. " +
+                     "list_plan_fields explains the abort_on keys, the plan end reasons and the response fields.")]
         public async Task<string> SubmitPlan(
             [Description("Plan object: {\"steps\":[{\"type\":\"wait\",\"params\":{\"seconds\":5}}]}")] JsonElement plan,
             [Description("End a running plan and start this one")] bool replace = false,
@@ -90,15 +87,8 @@ namespace KspBridge.Server.Modules.Core
         }
 
         [McpServerTool(Name = "get_plan", ReadOnly = true, Idempotent = true)]
-        [Description("The running plan (current) and the last ended plan (last) with every step's state, end_reason " +
-                     "(completed, planner_abort, step_failed, timeout, reload, vessel_change, scene_change, new_flight, " +
-                     "vessel_destroyed, part_loss, no_thrust) and end_detail, and abort_on (which safety aborts the plan has on). " +
-                     "current also has progress values in game seconds: elapsed_s (since submit), step_elapsed_s, " +
-                     "step_timeout_remaining_s (null without timeout_s), step_progress (what the step reports, e.g. wait: target_s, " +
-                     "remaining_s; null when the step reports nothing) and step_progress_error. Step values are null until the current " +
-                     "step begins (right after submit and between steps). current.hold is what the plan keeps holding across steps " +
-                     "(e.g. {type: attitude, target}; null when nothing is held) and hold_error why it could not be read. " +
-                     "Works in any scene and never fails.")]
+        [Description("The running plan (current) and the last ended plan (last). Works in any scene. " +
+                     "list_plan_fields explains the response fields, the plan end reasons and the safety-abort keys.")]
         public async Task<string> GetPlan(CancellationToken cancellationToken)
             => (await bridge.CallAsync("core", "plan.get", null, cancellationToken)).ToJson();
 

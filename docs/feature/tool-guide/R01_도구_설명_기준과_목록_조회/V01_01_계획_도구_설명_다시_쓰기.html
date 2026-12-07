@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_01 계획 도구 설명 다시 쓰기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  pre { background: #f3f5f7; padding: 8px 10px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+
+<h1>V01_01 계획 도구 설명 다시 쓰기</h1>
+
+<div class="summary">
+  <p><strong><code>submit_plan</code>·<code>get_plan</code>의 새 설명은 목록을 덜어 내고 남길 사용법과 <code>list_plan_fields</code> 이름을 담아, 이 두 도구에 대한 수용 기준 5개가 모두 통과다.</strong></p>
+  <p class="counts"><span class="pass">통과 5</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-08</td></tr>
+  <tr><th>확인한 커밋</th><td>8690b02 + 작업 트리(커밋하지 않은 설명 변경과 조회 도구 변경)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>이 보고서는 <code>submit_plan</code>·<code>get_plan</code> 두 설명만 판정한다. 같은 수용 기준의 나머지 대상 도구와 조회 도구 설명은 이 판정에 들지 않는다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>설명에 남은 목록 이름은 사용법 문장이 쓰는 이름뿐이다</td><td class="pass">통과</td><td>이름 28개를 검색해 <code>submit_plan</code>에서 <code>steps</code>·<code>type</code>·<code>timeout_s</code>·<code>abort_on</code>만, <code>get_plan</code>에서는 0건이었다. 넷 모두 태스크가 남아도 된다고 한 이름이다.</td></tr>
+  <tr><td>R01-A2</td><td>설명에 적힌 것이 모두 사용법 여섯 가지에 든다</td><td class="pass">통과</td><td><code>submit_plan</code> 아홉 문장, <code>get_plan</code> 세 문장이 모두 사용법 1, 2, 3, 5 가운데 하나에 든다.</td></tr>
+  <tr><td>R01-A8</td><td>다시 쓰기 전의 남길 사용법이 같은 뜻으로 있다</td><td class="pass">통과</td><td>커밋 <code>8690b02</code>의 설명과 견주어 태스크가 "남김"으로 둔 내용이 모두 있다.</td></tr>
+  <tr><td>R01-A9</td><td><code>get_plan</code> 설명에 오류가 전혀 나지 않는다는 단정이 없다</td><td class="pass">통과</td><td><code>never fails</code> 같은 문구가 없고 "Works in any scene."은 있다.</td></tr>
+  <tr><td>R01-A31</td><td>설명에 조회 도구 <code>list_plan_fields</code>의 이름이 있다</td><td class="pass">통과</td><td>두 설명의 마지막 문장에 이름이 그대로 있다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details open>
+  <summary><b>읽은 설명</b> 두 도구의 <code>description</code> 원문</summary>
+  <p>검증 경로: 실제 MCP 클라이언트의 도구 목록. 대화를 보지 않은 새 서브에이전트가 ToolSearch <code>select:mcp__kspbridge__submit_plan,mcp__kspbridge__get_plan</code>으로 정의를 받았고 도구는 부르지 않았다. <code>submit_plan</code>에 <code>vessel_destroyed</code>가 없고 <code>get_plan</code>에 <code>end_reason</code> 값 목록이 없어 새 설명이다.</p>
+  <p><code>submit_plan</code>(668자)</p>
+<pre>Submit a flight plan to the in-game Coordinator. It runs step by step on physics frames even if you are slow or disconnected. plan = {"steps":[{"type":"&lt;step type&gt;","params":{...},"timeout_s":&lt;optional&gt;}],"abort_on":&lt;optional&gt;}. Step types and their params come from list_step_types. A plan needs the flight scene with ready=true and an active vessel that is not destroyed. If a plan is running, set replace=true to end it and start this one. The answer is the plan summary with the same progress values as get_plan's current. Follow progress with get_plan / get_flight_events. list_plan_fields explains the abort_on keys, the plan end reasons and the response fields.</pre>
+  <p><code>get_plan</code>(173자)</p>
+<pre>The running plan (current) and the last ended plan (last). Works in any scene. list_plan_fields explains the response fields, the plan end reasons and the safety-abort keys.</pre>
+</details>
+<details>
+  <summary><b>R01-A1</b> 설명에 남은 목록 이름</summary>
+  <p>받은 설명 원문을 옮겨, <code>C01-I1</code>의 <code>list_plan_fields</code> 이름 28개를 낱말 단위·대소문자 무시로 기계 검색했다.</p>
+  <ul>
+    <li><code>steps</code>, <code>timeout_s</code>: <code>submit_plan</code>의 입력 형식 문장에 한 번씩.</li>
+    <li><code>type</code>: 입력 형식 문장에 두 번(키 <code>"type"</code>과 자리표시 <code>&lt;step type&gt;</code>).</li>
+    <li><code>abort_on</code>: 두 번. 입력 형식 문장과, 마지막 문장 "list_plan_fields explains the abort_on keys, …". 마지막 문장의 것은 입력 인자를 가리키는 말이며 키(<code>part_loss</code>, <code>no_thrust</code>)는 늘어놓지 않는다.</li>
+    <li>종료 사유 값(<code>planner_abort</code> 포함), <code>abort_on</code> 키, 그 밖의 계획 필드 이름: 0건. <code>state</code>·<code>target</code>·<code>hold</code>도 낱말로 나오지 않는다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A2</b> 문장마다의 사용법 번호</summary>
+  <p><code>submit_plan</code></p>
+  <ol>
+    <li>"Submit a flight plan to the in-game Coordinator." — 하는 일(1)</li>
+    <li>"It runs step by step on physics frames even if you are slow or disconnected." — 하는 일(1)</li>
+    <li>"plan = {…}." — 인자 규칙(3)</li>
+    <li>"Step types and their params come from list_step_types." — 인자 규칙·다음에 부를 도구(3, 5)</li>
+    <li>"A plan needs the flight scene with ready=true and an active vessel that is not destroyed." — 장면·상태(2)</li>
+    <li>"If a plan is running, set replace=true to end it and start this one." — 인자 규칙(3)</li>
+    <li>"The answer is the plan summary with the same progress values as get_plan's current." — 응답의 최상위 모양(5)</li>
+    <li>"Follow progress with get_plan / get_flight_events." — 다음에 부를 도구(5)</li>
+    <li>"list_plan_fields explains …" — 다음에 부를 도구(5, <code>D01_03</code>)</li>
+  </ol>
+  <p><code>get_plan</code></p>
+  <ol>
+    <li>"The running plan (current) and the last ended plan (last)." — 응답의 최상위 모양(5)</li>
+    <li>"Works in any scene." — 장면·상태(2)</li>
+    <li>"list_plan_fields explains …" — 다음에 부를 도구(5, <code>D01_03</code>)</li>
+  </ol>
+  <p>태스크 단계 2 표에 대응이 없는 문장은 없다.</p>
+</details>
+<details>
+  <summary><b>R01-A8</b> 남길 사용법의 보존</summary>
+  <p><code>git show HEAD:src/KspBridge.Server.Modules.Core/CoreTools.cs</code>의 설명과 읽은 설명을 견줬다.</p>
+  <ul>
+    <li><code>submit_plan</code>: 제출·단계별 실행·끊겨도 계속됨, 입력 형식, 단계 종류는 <code>list_step_types</code>, 비행 장면 <code>ready=true</code>와 파괴되지 않은 활성 기체, <code>replace=true</code>로 대체, 응답은 <code>get_plan</code>의 <code>current</code>와 같은 진행 값의 계획 요약, <code>get_plan</code>·<code>get_flight_events</code>로 진행 보기가 모두 있다. 남긴 문장은 <code>replace=true</code> 문장에서 괄호 <code>(end_reason=planner_abort)</code>가 빠진 것 말고는 글자까지 같다.</li>
+    <li><code>get_plan</code>: 실행 중 계획(<code>current</code>)과 마지막으로 끝난 계획(<code>last</code>), 어느 장면에서든 부를 수 있음이 있다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A9</b> 무오류 단정</summary>
+  <p><code>get_plan</code> 설명에서 <code>never</code>, <code>always</code>, <code>cannot</code>, <code>can't</code>, <code>fail</code>, <code>error</code>, <code>succe</code>를 찾아 0건이었고, 세 문장을 읽어 같은 뜻의 다른 표현도 없음을 봤다. 장면 안내 "Works in any scene."은 있다.</p>
+</details>
+<details>
+  <summary><b>R01-A31</b> 조회 도구 이름</summary>
+  <p><code>submit_plan</code>·<code>get_plan</code> 설명 모두에 <code>list_plan_fields</code>가 대소문자까지 그대로 있다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>태스크 단계 1의 선행 확인: ToolSearch <code>select:mcp__kspbridge__list_plan_fields</code>로 조회 도구의 정의가 받아졌다(설명 갱신·게시 뒤에 확인).</li>
+    <li>빌드(경고 0, 오류 0)와 서버 모듈 게시(끝 코드 0)는 이 검증 직전에 끝났고, 검증에서 다시 돌리지 않았다.</li>
+    <li>서버 모듈을 게시한 폴더(<code>ServerModulesDirs</code>)는 한 곳이다.</li>
+    <li>게임 도구를 부르지 않아 게임 장면과 상태는 바뀌지 않았다. 전체 시험(<code>dotnet test</code>)은 태스크대로 이 태스크에서 하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
