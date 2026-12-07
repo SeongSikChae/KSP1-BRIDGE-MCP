@@ -10,9 +10,9 @@ using System.Text.Json.Nodes;
 namespace KspBridge.Server.Modules.Maneuver
 {
     /// <summary>
-    /// Maneuver nodes (paired with the mod's maneuver module and its execute_node step type). The tools pass the call's arguments
-    /// on unchanged, so the mod judges unknown parameters and wrong kinds as bad_request (plan decision); the parameters are
-    /// declared only to describe them.
+    /// Maneuver nodes (paired with the mod's maneuver module and its execute_node step type). The tools that call the mod pass
+    /// the call's arguments on unchanged, so the mod judges unknown parameters and wrong kinds as bad_request; their parameters
+    /// are declared only to describe them. list_node_fields answers from the server without calling the mod.
     /// </summary>
     [McpServerToolType]
     public sealed class ManeuverTools
@@ -77,6 +77,16 @@ namespace KspBridge.Server.Modules.Maneuver
             [Description("true to remove every node")] JsonElement? all = null,
             CancellationToken cancellationToken = default)
             => (await bridge.CallAsync("maneuver", "delete", Raw(context), cancellationToken)).ToJson();
+
+        [McpServerTool(Name = "list_node_fields", ReadOnly = true, Idempotent = true)]
+        [Description("Returns the node response fields of create_node and get_nodes as items with their meanings. Give names to get " +
+                     "only those items; omit it, or pass an empty list, to get all of them. Names are case-sensitive: a " +
+                     "name that is not in this tool's list is rejected with bad_request. Can be called in any scene, also " +
+                     "when KSP is not running. The answer is a list of items, each with name and description.")]
+        public CallToolResult ListNodeFields(
+            [Description("List of item names to return, as an array of strings, e.g. [\"burn_time_s\"]. Omit to return all items.")]
+            JsonElement? names = null)
+            => ListLookup.Run(NodeFieldItems.All, names);
 
         /// <summary>The call's arguments as they came.</summary>
         private static JsonObject Raw(RequestContext<CallToolRequestParams> context)
