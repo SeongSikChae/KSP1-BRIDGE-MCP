@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_04 조립 점검 도구 설명 다시 쓰기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  pre { white-space: pre-wrap; background: #f3f5f7; padding: 8px 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<h1>V01_04 조립 점검 도구 설명 다시 쓰기</h1>
+
+<div class="summary">
+  <p><strong>새로 받은 <code>check_ship</code> 설명에는 경고 코드와 응답 필드가 없고 남길 사용법과 <code>list_check_fields</code> 이름이 있어, 이 태스크가 맡은 수용 기준 4개가 <code>check_ship</code>에 대해 모두 통과다.</strong></p>
+  <p class="counts"><span class="pass">통과 4</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_04</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-08</td></tr>
+  <tr><th>확인한 커밋</th><td>8690b02 + 작업 트리(커밋하지 않은 변경)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>네 기준 모두 이 태스크의 대상인 <code>check_ship</code> 설명만 판정했다. 다른 대상 도구와 조회 도구 설명은 이 보고서의 판정에 들지 않는다. 검증 경로는 네 줄 모두 실제 MCP 클라이언트의 도구 목록(ToolSearch로 받은 정의)이며, 도구를 호출하지는 않았다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>설명에 경고 코드와 응답 필드를 적지 않는다</td><td class="pass">통과</td><td><code>C01-I1</code>의 <code>list_check_fields</code> 줄 이름 28개(경고 코드 9, 필드 19)를 설명에서 찾아 0건이었다.</td></tr>
+  <tr><td>R01-A2</td><td>설명에 적힌 것이 모두 사용법 여섯 가지에 든다</td><td class="pass">통과</td><td>문장 셋이 태스크 표의 남김·더함 줄에 대응하고, 사용법 1·2, 1, 5에 든다.</td></tr>
+  <tr><td>R01-A8</td><td>남길 기존 사용법이 같은 뜻으로 있다</td><td class="pass">통과</td><td>발사 전 VAB/SPH 기체 점검, 읽기 전용, 델타-v 창이 지정 천체를 잠깐 보여 줌이 모두 있고, 두 문장은 다시 쓰기 전과 글자까지 같다.</td></tr>
+  <tr><td>R01-A31</td><td>설명에 조회 도구 이름이 그대로 있다</td><td class="pass">통과</td><td>셋째 문장에 <code>list_check_fields</code>가 있다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details open>
+  <summary><b>읽은 설명</b> <code>mcp__kspbridge__check_ship</code>의 <code>description</code> 원문(296자)</summary>
+  <pre>Check the ship being built in the VAB/SPH before launch. Read-only: the ship is not changed; the game's delta-v window shows the given body for a moment while the check runs. Call list_check_fields for the meanings of the response fields and of the identifiers of the problems this check reports.</pre>
+  <p>대화를 보지 않은 새 서브에이전트가 ToolSearch <code>select:mcp__kspbridge__check_ship</code>로 받았다. 옛 설명의 <code>no_separation</code>이 없어 새 설명이며, 작업 트리의 <code>CheckTools.cs</code> 문자열과 같다.</p>
+</details>
+<details>
+  <summary><b>R01-A1</b> 설명에 경고 코드와 응답 필드를 적지 않는다</summary>
+  <p>받은 원문을 옮겨 이름 28개를 대소문자 무시로, 낱말 단위와 부분 문자열 두 가지로 기계 검색했다. 두 방식 모두 0건이어서 응답 필드로 쓰였는지 따로 가릴 곳이 없었다. 셋째 문장의 "response fields"와 "identifiers of the problems"는 목록을 가리키는 말이고 항목 이름이나 뜻이 아니다.</p>
+</details>
+<details>
+  <summary><b>R01-A2</b> 설명에 적힌 것이 모두 사용법 여섯 가지에 든다</summary>
+  <ul>
+    <li>"Check the ship being built in the VAB/SPH before launch." : 남김 줄(하는 일, 부를 수 있는 장면). 사용법 1, 2.</li>
+    <li>"Read-only: ... while the check runs." : 남김 줄(읽기 전용, 델타-v 창). 사용법 1.</li>
+    <li>"Call list_check_fields for ..." : 더함 줄(다음에 부를 도구). 사용법 5(<code>D01_03</code>).</li>
+  </ul>
+  <p>표에 대응이 없는 문장은 없었다.</p>
+</details>
+<details>
+  <summary><b>R01-A8</b> 남길 기존 사용법이 같은 뜻으로 있다</summary>
+  <p>태스크 단계 2 표의 남김 두 줄을 받은 설명에서 찾았다. 커밋 <code>8690b02</code>의 설명과 견주어 첫 문장과 "Read-only" 문장이 그대로임을 확인했다.</p>
+</details>
+<details>
+  <summary><b>R01-A31</b> 설명에 조회 도구 이름이 그대로 있다</summary>
+  <p>받은 설명의 셋째 문장에서 <code>list_check_fields</code>를 확인했다.</p>
+</details>
+<details>
+  <summary><b>판정 밖에서 본 것</b> 수용 기준의 판정을 바꾸지 않는 관찰</summary>
+  <ul>
+    <li>다시 쓴 설명과 <code>body</code> 매개변수 설명 어디에도 지정 천체가 델타v·TWR 계산의 기준이라는 말이 직접 없다. 설명에는 델타-v 창이 그 천체를 보여 준다는 말만 남고, 계산 기준이라는 뜻은 <code>CheckFieldItems.cs</code>의 항목 설명("of the given body")에 있다.</li>
+    <li>설명만 읽어서는 점검이 질량·TWR·경고를 돌려준다는 것을 알 수 없고, "TWR"·"mass"라는 낱말이 설명에 없다. 태스크 단계 2와 <code>D01_02</code>가 정한 대로이며, 낱말로 도구를 찾는 데 영향이 있는지는 시험하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>빌드(경고 0, 오류 0)와 <code>check</code> 서버 모듈 게시(끝 코드 0)는 이 검증 직전에 끝났고, 이 검증에서 다시 돌리지 않았다.</li>
+    <li>서버 모듈을 게시한 폴더(<code>ServerModulesDirs</code>)는 한 곳이다.</li>
+    <li>선행 확인(태스크 단계 1): 새 서브에이전트가 <code>mcp__kspbridge__list_check_fields</code>의 정의를 받았고, <code>R01-R10</code>은 반영, <code>flight-ascent/R01-R5</code>는 <code>폐기 → tool-guide/R01-R10</code>이다.</li>
+    <li>KSP는 꺼져 있었고 게임 도구를 부르지 않았다. 검증 방법 표에 게임 도구 호출이 필요한 줄은 없다.</li>
+    <li>끝난 뒤 장면과 서버 상태는 그대로다. 이 검증이 만든 파일은 이 보고서 하나다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
