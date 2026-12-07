@@ -17,16 +17,6 @@ namespace KspBridge.Server.Modules.Maneuver
     [McpServerToolType]
     public sealed class ManeuverTools
     {
-        private const string Item =
-            "A node item: index (UT order, 0 = first), ut, in_s (game seconds to it, negative when past), prograde_mps, normal_mps " +
-            "(orbit normal, position × velocity), radial_mps (in the orbit plane, away from the body) — the game's components at the " +
-            "node — dv_mps, burn_time_s and burn_start_ut (ut − burn_time_s/2; null when the burn time cannot be estimated or there " +
-            "is no orbit after the node), after (the game's orbit after the node: body, apoapsis_m (null when open), periapsis_m, " +
-            "eccentricity, inclination_deg, next_apoapsis_ut and next_periapsis_ut: the first after the node UT on that conic, null " +
-            "when open / passed) or null with after_missing (the reason). The first node also has remaining_dv_mps (delta-v still to " +
-            "burn; null without an orbit after it). The burn time is for the delta-v left on the first node, the whole delta-v on the " +
-            "others.";
-
         private const string Readiness =
             "not_ready outside a ready flight scene, without an active vessel, or when maneuver nodes are not usable (the tracking " +
             "station must give orbit prediction and the mission control unlock flight planning; the reason names the facility).";
@@ -48,7 +38,8 @@ namespace KspBridge.Server.Modules.Maneuver
                      "apoapsis with goal.circular true; run them with a plan warp (to node, lead_s 60) → execute_node → warp (to node, " +
                      "lead_s 60) → execute_node. bad_request (no node is added) while a plan runs, when landed, splashed or on the pad, " +
                      "for an apoapsis / periapsis the reference orbit does not have, a goal it cannot reach, when the game computes no " +
-                     "orbit after the node, or for arguments outside these rules or unknown ones. " + Readiness + " " + Item)]
+                     "orbit after the node, or for arguments outside these rules or unknown ones. " + Readiness + " For the fields of " +
+                     "a node item and their meanings, call list_node_fields.")]
         public async Task<string> CreateNode(
             RequestContext<CallToolRequestParams> context,
             [Description("Node time, UT (s)")] JsonElement? ut = null,
@@ -62,8 +53,9 @@ namespace KspBridge.Server.Modules.Maneuver
             => (await bridge.CallAsync("maneuver", "create", Raw(context), cancellationToken)).ToJson();
 
         [McpServerTool(Name = "get_nodes", ReadOnly = true, Idempotent = true)]
-        [Description("The active vessel's maneuver nodes in UT order: {ut, nodes: [node item]}; an empty list without nodes. Does not " +
-                     "change anything; works while a plan runs. " + Readiness + " " + Item)]
+        [Description("The active vessel's maneuver nodes in UT order, as node items in the list nodes; an empty list without nodes. " +
+                     "Does not change anything; works while a plan runs. " + Readiness + " For the response fields and their " +
+                     "meanings, call list_node_fields.")]
         public async Task<string> GetNodes(RequestContext<CallToolRequestParams> context, CancellationToken cancellationToken = default)
             => (await bridge.CallAsync("maneuver", "get", Raw(context), cancellationToken)).ToJson();
 
