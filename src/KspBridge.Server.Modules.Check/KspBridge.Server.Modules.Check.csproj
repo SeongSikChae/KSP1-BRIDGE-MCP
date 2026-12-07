@@ -9,4 +9,8 @@
     <ProjectReference Include="..\KspBridge.Server.Contracts\KspBridge.Server.Contracts.csproj" Private="false" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\ListLookup.cs" Link="Shared\ListLookup.cs" />
+  </ItemGroup>
+
 </Project>
