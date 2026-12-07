@@ -16,21 +16,8 @@ namespace KspBridge.Server.Modules.Flight
         public FlightTools(IBridgeClient bridge) => this.bridge = bridge;
 
         [McpServerTool(Name = "get_flight", ReadOnly = true, Idempotent = true)]
-        [Description("Flight state of the active vessel (flight scene only; read-only). Default answer: vessel, situation (PRELAUNCH, " +
-                     "LANDED, FLYING, SUB_ORBITAL, ORBITING, ESCAPING, ...), body, ut and met_s (s); position (latitude/longitude deg, " +
-                     "altitude_m above sea level, terrain_altitude_m above ground or water); speed (surface, orbital, vertical (up +), " +
-                     "horizontal surface, m/s); orbit (apoapsis/periapsis m above sea level, inclination deg, eccentricity, semi-major " +
-                     "axis m, period s, time to apoapsis/periapsis s; apoapsis, period and time to apoapsis are null on open orbits); " +
-                     "attitude (navball pitch/heading/roll deg, right wing down is + roll); control (throttle 0-1, sas, rcs; the throttle " +
-                     "reads 0 on rails); time_warp (rate, mode none/rails/physics, on_rails: out of the physics, also for a moment " +
-                     "after rails warp); mass_t, " +
-                     "thrust_kn (current), twr (current thrust / weight here); stage: last_activated (null before staging or when its " +
-                     "parts are gone), next (fires on the next staging), reference (last_activated, else next) with its delta-v (here " +
-                     "and vacuum, m/s), burn time and TWR from the game's delta-v calculator, and the vessel's total delta-v. When the " +
-                     "calculator has no values yet, delta_v_ready is false with a reason and the delta-v values are null. " +
-                     "include adds: stages (per stage, first to fire first: start/end mass t, delta-v here/sea level/vacuum, TWR " +
-                     "here/sea level/vacuum, burn time), resources (name, amount, max per resource), body (radius_m, gm_m3ps2, " +
-                     "rotation_period_s, atmosphere_top_m or null, soi_m or null for the Sun). Outside a ready flight scene: not_ready.")]
+        [Description("Flight state of the active vessel (flight scene only; read-only). include adds further parts to the answer. " +
+                     "list_flight_fields gives the fields of the answer and their meanings. Outside a ready flight scene: not_ready.")]
         public async Task<string> GetFlight(
             [Description("Extra parts: any of stages, resources, body")] string[]? include = null,
             CancellationToken cancellationToken = default)

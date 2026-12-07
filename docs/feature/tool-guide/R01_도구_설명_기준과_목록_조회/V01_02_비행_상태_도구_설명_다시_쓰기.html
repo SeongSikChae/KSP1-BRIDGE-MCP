@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 비행 상태 도구 설명 다시 쓰기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 비행 상태 도구 설명 다시 쓰기</h1>
+
+<div class="summary">
+  <p><strong>다시 쓴 <code>get_flight</code> 설명은 이 태스크가 맡은 수용 기준 5개를 모두 통과한다.</strong></p>
+  <p class="counts"><span class="pass">통과 5</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-08</td></tr>
+  <tr><th>확인한 커밋</th><td>8690b02 + 작업 트리(커밋하지 않은 조회 도구와 설명 변경)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>판정 대상은 <code>flight</code> 서버 모듈의 <code>get_flight</code> 설명뿐이다. 다른 대상 도구와 조회 도구 설명은 이 보고서에서 판정하지 않는다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>설명에 목록의 이름과 값을 적지 않는다</td><td class="pass">통과</td><td><code>C01-I1</code>의 이름 66개 가운데 설명에 나오는 것은 <code>vessel</code> 한 번이고 "active vessel"의 일반 낱말이다. <code>situation</code>과 <code>time_warp</code> <code>mode</code>의 값은 0건이다.</td></tr>
+  <tr><td>R01-A2</td><td>설명에 적힌 것이 모두 사용법 여섯 가지에 든다</td><td class="pass">통과</td><td>문장 넷이 사용법 1·2, 3, 5, 4에 든다. 태스크 단계 2 표에 대응이 없는 문장은 없다.</td></tr>
+  <tr><td>R01-A8</td><td>다시 쓰기 전의 남길 사용법이 같은 뜻으로 있다</td><td class="pass">통과</td><td>활성 기체의 비행 상태, 비행 장면 전용, 읽기 전용, <code>include</code>로 응답 부분 추가, 준비된 비행 장면 밖의 <code>not_ready</code>가 모두 있다.</td></tr>
+  <tr><td>R01-A10</td><td><code>include</code>의 구체적인 선택 항목을 제시하지 않는다</td><td class="pass">통과</td><td><code>stages</code>, <code>resources</code>, <code>body</code>가 설명에 없고, "include adds further parts to the answer"가 이름 없이 적혀 있다.</td></tr>
+  <tr><td>R01-A31</td><td>조회 도구 이름이 그대로 적혀 있다</td><td class="pass">통과</td><td>셋째 문장에 <code>list_flight_fields</code>가 있다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<p>검증 경로: 실제 MCP 클라이언트의 도구 목록. 대화를 보지 않은 새 서브에이전트가 ToolSearch <code>select:mcp__kspbridge__get_flight</code>로 정의를 받았다. 게임 도구는 부르지 않았다.</p>
+<p>받은 설명 원문(218자):</p>
+<p><code>Flight state of the active vessel (flight scene only; read-only). include adds further parts to the answer. list_flight_fields gives the fields of the answer and their meanings. Outside a ready flight scene: not_ready.</code></p>
+<p>다시 쓰기 전 설명은 커밋 <code>8690b02</code>의 <code>FlightTools.cs</code>에서 읽었다. 받은 설명은 작업 트리의 <code>[Description]</code> 문자열을 이은 것과 글자까지 같았다(보조 확인).</p>
+<details>
+  <summary><b>R01-A1</b> 목록의 이름과 값</summary>
+  <p><code>C01_계약.md</code>의 <code>list_flight_fields</code> 줄에서 이름 66개를 뽑아 설명에서 낱말 단위·대소문자 무시로 기계 검색했다. 걸린 것은 <code>vessel</code> 1건이며 "Flight state of the active vessel"의 <code>vessel</code>은 응답 필드를 가리키지 않는다. 값은 <code>PRELAUNCH</code>, <code>LANDED</code>, <code>SPLASHED</code>, <code>FLYING</code>, <code>SUB_ORBITAL</code>, <code>ORBITING</code>, <code>ESCAPING</code>, <code>DOCKED</code>, <code>none</code>, <code>rails</code>, <code>physics</code>를 같은 방법으로 찾아 0건이었다.</p>
+</details>
+<details>
+  <summary><b>R01-A2</b> 문장별 사용법 종류</summary>
+  <ul>
+    <li>"Flight state of the active vessel (flight scene only; read-only)." 하는 일(1), 부를 수 있는 장면(2). 단계 2 표의 첫 "남김" 줄.</li>
+    <li>"include adds further parts to the answer." 인자 규칙(3). <code>include</code> 줄.</li>
+    <li>"list_flight_fields gives the fields of the answer and their meanings." 다음에 부를 도구(5). "더함" 줄.</li>
+    <li>"Outside a ready flight scene: not_ready." 오류가 나는 조건(4). <code>not_ready</code> 줄.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A8</b> 남길 사용법의 뜻</summary>
+  <p>단계 2 표의 "남김" 줄과 <code>include</code> 줄의 남길 뜻을 차례로 찾았다. 다시 쓰기 전 설명과 대조해, 빠진 문구는 응답 필드·값·뜻·단위·null 조건과 <code>include</code> 부분의 필드(목록)뿐이었다. 비행 상태 한 덩어리라는 최상위 모양은 첫 문장이 말한다.</p>
+</details>
+<details>
+  <summary><b>R01-A10</b> <code>include</code>의 선택 항목</summary>
+  <p>설명에 호출 예나 선택 항목 이름이 없다. 매개변수 설명("Extra parts: any of stages, resources, body")은 판정 대상인 설명에 들지 않으며 바뀌지 않았다.</p>
+</details>
+<details>
+  <summary><b>R01-A31</b> 조회 도구 이름</summary>
+  <p>설명에 <code>list_flight_fields</code>가 도구 이름 그대로 있다. 같은 방법으로 <code>mcp__kspbridge__list_flight_fields</code>의 정의도 받아져, 가리키는 도구가 클라이언트 도구 목록에 있음을 확인했다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>MCP 서버 <code>kspbridge</code>의 클라이언트 도구 목록. KSP는 꺼져 있었다(검증을 맡긴 쪽이 알림).</li>
+    <li>빌드(경고 0, 오류 0)와 서버 모듈 게시(끝 코드 0)는 이 검증 직전에 끝난 것으로 전달받았고, 여기서 다시 돌리지 않았다.</li>
+    <li>서버 모듈을 게시한 폴더(<code>ServerModulesDirs</code>)는 한 곳이다.</li>
+    <li>장면과 서버 상태를 바꾸는 호출은 하지 않았다. 이 보고서 말고는 고친 파일이 없다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
