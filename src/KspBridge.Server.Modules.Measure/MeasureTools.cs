@@ -76,5 +76,16 @@ namespace KspBridge.Server.Modules.Measure
                 args["max_samples"] = max_samples.Value;
             return (await bridge.CallAsync("measure", "get", args, cancellationToken)).ToJson();
         }
+
+        [McpServerTool(Name = "list_measure_fields", ReadOnly = true, Idempotent = true)]
+        [Description("Returns the measured quantities and response fields of measure_start and get_measurement, as items with " +
+                     "their meanings. Give names to get only those items; omit it, or pass an empty list, to get all of " +
+                     "them. Names are case-sensitive: a name that is not in this tool's list is rejected with bad_request. " +
+                     "Can be called in any scene, also when KSP is not running. The answer is a list of items, each with name " +
+                     "and description.")]
+        public ModelContextProtocol.Protocol.CallToolResult ListMeasureFields(
+            [Description("List of item names to return, as an array of strings, e.g. [\"pitch_deg\"]. Omit to return all items.")]
+            System.Text.Json.JsonElement? names = null)
+            => ListLookup.Run(MeasureFieldItems.All, names);
     }
 }

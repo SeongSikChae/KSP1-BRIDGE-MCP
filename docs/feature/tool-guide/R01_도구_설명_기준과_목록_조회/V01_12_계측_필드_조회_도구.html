@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_12 계측 필드 조회 도구</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_12 계측 필드 조회 도구</h1>
+
+<div class="summary">
+  <p><strong><code>list_measure_fields</code>는 KSP가 꺼져 있을 때와 켜져 있는 두 장면에서 같게 동작하고, 1차의 <code>R01-A28</code> 미달을 고친 뒤 수용 기준 21개가 모두 통과다.</strong></p>
+  <p class="counts"><span class="pass">통과 21</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_12</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-08</td></tr>
+  <tr><th>확인한 커밋</th><td>8690b02 + 작업 트리(커밋하지 않은 조회 도구 변경)</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>설명에 목록의 이름을 적지 않는다</td><td class="pass">통과</td><td><code>C01-I1</code>의 이름 47개를 설명에서 찾아 0건이었다.</td></tr>
+  <tr><td>R01-A2</td><td>설명에 적힌 것이 모두 사용법 여섯 가지에 든다</td><td class="pass">통과</td><td>문장 다섯이 사용법 1, 3, 3·4, 2, 5에 든다.</td></tr>
+  <tr><td>R01-A3</td><td>전체 조회는 목록의 각 항목을 한 번씩만 돌려준다</td><td class="pass">통과</td><td><code>M1</code>·<code>M3</code> 모두 같은 47개이고 이름이 모두 달랐다.</td></tr>
+  <tr><td>R01-A4</td><td>이름을 지정하면 일치하는 항목만 한 번씩 돌려준다</td><td class="pass">통과</td><td>요청한 이름의 항목만 하나씩 돌려줬다.</td></tr>
+  <tr><td>R01-A5</td><td>중복 요청은 중복을 뺀 요청과 결과가 같다</td><td class="pass">통과</td><td>두 호출의 항목과 개수가 같았다.</td></tr>
+  <tr><td>R01-A6</td><td>여러 자리의 항목은 뜻에서 자리를 구분할 수 있다</td><td class="pass">통과</td><td>자리마다의 뜻을 설명에서 나눠 말한다.</td></tr>
+  <tr><td>R01-A7</td><td>성공 응답의 모양이 <code>C01-I1</code>·<code>C01-E1</code>에 맞는다</td><td class="pass">통과</td><td>텍스트 내용 하나의 <code>{"ok": true, "data": [...]}</code>이고 항목은 <code>name</code>·<code>description</code>뿐이었다.</td></tr>
+  <tr><td>R01-A12</td><td><code>names</code>가 문자열 목록이 아니면 그 이유와 함께 <code>bad_request</code></td><td class="pass">통과</td><td><code>M7</code>~<code>M9</code> 일곱 호출이 모두 <code>'names' must be a list of strings</code>로 거절됐다.</td></tr>
+  <tr><td>R01-A13</td><td>목록에 없는 이름이 하나라도 있으면 그 이유와 함께 <code>bad_request</code></td><td class="pass">통과</td><td>없는 이름, 항목이 아닌 값 <code>stopped</code>, 대소문자만 다른 이름이 모두 거절됐고 이유가 <code>R01-A12</code>와 구별된다.</td></tr>
+  <tr><td>R01-A14</td><td>오류 응답에는 항목이 없다</td><td class="pass">통과</td><td>오류 응답의 최상위는 <code>ok</code>와 <code>error</code>뿐이었다.</td></tr>
+  <tr><td>R01-A15</td><td>KSP가 실행 중이 아닐 때도 <code>R01-A3</code>~<code>A7</code>, <code>A12</code>~<code>A14</code>를 만족한다</td><td class="pass">통과</td><td>꺼진 상태에서 20건을 불러 모두 기대대로였고 Mod 오류가 없었다.</td></tr>
+  <tr><td>R01-A16</td><td>KSP 실행 중에는 장면과 상관없이 <code>R01-A3</code>~<code>A7</code>, <code>A12</code>~<code>A14</code>를 만족한다</td><td class="pass">통과</td><td><code>EDITOR</code>(VAB)와 <code>SPACECENTER</code>에서 각각 20건을 불러 모두 기대대로였고 두 장면의 결과가 같았다.</td></tr>
+  <tr><td>R01-A17</td><td>설명의 첫 문장에 대상 도구 이름이 그대로 있다</td><td class="pass">통과</td><td>첫 문장에 <code>measure_start</code>, <code>get_measurement</code> 이름이 그대로 있다.</td></tr>
+  <tr><td>R01-A18</td><td>설명의 첫 문장이 목록 항목과 뜻을 돌려준다고 말한다</td><td class="pass">통과</td><td>첫 문장이 측정 항목과 응답 필드를 "items with their meanings"로 돌려준다고 말한다.</td></tr>
+  <tr><td>R01-A19</td><td><code>measure</code> 서버 모듈이 등록하는 도구다</td><td class="pass">통과</td><td><code>git grep</code> 결과가 한 줄이고 <code>src/KspBridge.Server.Modules.Measure/MeasureTools.cs</code>였다.</td></tr>
+  <tr><td>R01-A23</td><td>평균이 헤딩·롤의 각도 넘김을 보정하지 않는다는 것이 있다</td><td class="pass">통과</td><td><code>mean</code>의 설명에 360도·±180도 넘김을 보정하지 않는다고 있다.</td></tr>
+  <tr><td>R01-A24</td><td>단위가 있는 항목의 뜻에 단위가 있다</td><td class="pass">통과</td><td>단위 접미사 항목, <code>throttle</code>, 조종 입력의 설명에 모두 단위나 범위가 있다.</td></tr>
+  <tr><td>R01-A25</td><td>부호가 있는 측정 항목의 뜻에 어느 쪽이 +인지가 있다</td><td class="pass">통과</td><td>조종 입력 셋, 각속도 셋, <code>vertical_speed_mps</code>의 + 방향이 두 원본과 같다.</td></tr>
+  <tr><td>R01-A26</td><td>전체 조회의 이름 집합이 <code>C01-I1</code>의 이름 목록과 같다</td><td class="pass">통과</td><td>47개가 <code>C01-I1</code> 줄과 같고 빠지거나 더한 것이 없다.</td></tr>
+  <tr><td>R01-A27</td><td>다시 쓰기 전 설명의 목록 문구가 적은 뜻·단위·부호·조건·값 목록이 항목의 뜻에 있다</td><td class="pass">통과</td><td>커밋 <code>8690b02</code>의 <code>Items</code>와 <code>measure_start</code>·<code>get_measurement</code> 설명의 문구가 모두 항목 설명에 있다.</td></tr>
+  <tr><td>R01-A28</td><td>이름만 있던 항목의 뜻이 그 항목이 무엇인지 말한다</td><td class="pass">통과</td><td>2차에서 47개를 모두 읽어 통과였다. 1차에서는 <code>orbital_speed_mps</code>가 미달이었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<p>호출 번호(<code>M1</code> 등)와 넣는 값은 태스크 <code>T01_12</code>의 검증 방법 표와 같고, 도구 호출은 모두 실제 <code>mcp__kspbridge__list_measure_fields</code> 호출이다.</p>
+<details>
+  <summary><b>R01-A1</b> 설명에 목록의 이름을 적지 않는다</summary>
+  <p>이 검증을 한 서브에이전트가 ToolSearch로 처음 받은 설명에서 이름 47개를 낱말 단위·대소문자 무시로 기계 검색했다. 검증 경로: 실제 MCP 클라이언트의 도구 목록.</p>
+</details>
+<details>
+  <summary><b>R01-A2</b> 설명에 적힌 것이 모두 사용법 여섯 가지에 든다</summary>
+  <p>문장을 차례로 나눴다: 하는 일(1) / 인자 규칙(3) / 인자 규칙·오류 조건(3, 4) / 장면·상태(2) / 응답의 최상위 모양(5).</p>
+</details>
+<details>
+  <summary><b>R01-A3</b> 전체 조회는 목록의 각 항목을 한 번씩만 돌려준다</summary>
+  <p><code>M1</code>(인자 없음)과 <code>M3</code>(<code>[]</code>)을 세 상태에서 불렀다. 항목 47개, 이름 중복 없음, 목록 밖 이름 없음.</p>
+</details>
+<details>
+  <summary><b>R01-A4</b> 이름을 지정하면 일치하는 항목만 한 번씩 돌려준다</summary>
+  <p><code>M4</code>의 두 호출은 <code>heading_deg</code>, <code>mean</code> 하나씩, <code>M6</code>의 세 호출은 <code>sample_count</code>, <code>min</code>, <code>t_s</code> 하나씩만 돌려줬다.</p>
+</details>
+<details>
+  <summary><b>R01-A5</b> 중복 요청은 중복을 뺀 요청과 결과가 같다</summary>
+  <p><code>M5</code>의 두 호출 모두 <code>heading_deg</code>와 <code>mean</code>을 하나씩 돌려줬다.</p>
+</details>
+<details>
+  <summary><b>R01-A6</b> 여러 자리의 항목은 뜻에서 자리를 구분할 수 있다</summary>
+  <p><code>sample_count</code>는 계측 전체의 표본 수와 <code>range</code>의 범위 안 표본 수, <code>min</code>은 <code>frame_dt_s</code>의 간격과 <code>summary</code>의 값, <code>t_s</code>는 <code>changes</code>의 항목과 표본 목록의 첫 열을 나눠 말한다.</p>
+</details>
+<details>
+  <summary><b>R01-A7</b> 성공 응답의 모양이 <code>C01-I1</code>·<code>C01-E1</code>에 맞는다</summary>
+  <p>성공 호출은 오류 표시가 없고 텍스트 내용 블록이 하나이며 항목마다 <code>name</code>·<code>description</code>만 있다. 클라이언트 기록에 <code>structuredContent</code>가 없음을 봤다(기록 읽기는 보조 확인).</p>
+</details>
+<details>
+  <summary><b>R01-A12</b> <code>names</code>가 문자열 목록이 아니면 그 이유와 함께 <code>bad_request</code></summary>
+  <p>문자열, <code>5</code>, <code>true</code>, 객체, <code>[1]</code>, <code>null</code>이 섞인 목록, 목록 안의 목록을 보냈다. 모두 실패 표시와 <code>bad_request</code>였다. 보낸 값의 형에 대해서는 아래 "확인하지 못한 것".</p>
+</details>
+<details>
+  <summary><b>R01-A13</b> 목록에 없는 이름이 하나라도 있으면 그 이유와 함께 <code>bad_request</code></summary>
+  <p><code>M10</code> <code>no_such_name</code>와 <code>stopped</code>, <code>M11</code> <code>mean</code>+<code>no_such_name</code>, <code>M12</code> <code>MEAN</code>. 모두 실패 표시와 <code>bad_request</code>이며 메시지는 <code>'names' asks for items that are not in this tool's list: &lt;이름&gt;</code>이다.</p>
+</details>
+<details>
+  <summary><b>R01-A14</b> 오류 응답에는 항목이 없다</summary>
+  <p><code>R01-A12</code>·<code>R01-A13</code>의 모든 오류 응답에 <code>data</code>나 항목이 없었다.</p>
+</details>
+<details>
+  <summary><b>R01-A15</b> KSP가 실행 중이 아닐 때도 <code>R01-A3</code>~<code>A7</code>, <code>A12</code>~<code>A14</code>를 만족한다</summary>
+  <p>사용자가 2026-12-08에 "KSP 껐음"이라고 알렸고 <code>get_status</code>는 <code>mod_unreachable</code>이었다. 서버 모듈 세대 10에서 <code>M1</code>, <code>M3</code>~<code>M12</code> 20건을 불렀다. <code>M1</code>·<code>M3</code>은 설명을 고친 뒤의 전체 조회와, <code>M4</code>~<code>M12</code>는 켠 상태의 같은 호출과 본문·실패 표시가 같았다(기계 대조, 보조 확인).</p>
+</details>
+<details>
+  <summary><b>R01-A16</b> KSP 실행 중에는 장면과 상관없이 <code>R01-A3</code>~<code>A7</code>, <code>A12</code>~<code>A14</code>를 만족한다</summary>
+  <p>2026-12-08, 실제 MCP 호출. (나) <code>EDITOR</code>(<code>mod.ok=true</code>, <code>ready=true</code>, 기체 없음, 계획 없음, 편집기 부품 0개)에서 20건, 비행과 계획이 없음을 <code>get_status</code>로 다시 본 뒤 <code>editor_leave</code>로 옮기고 <code>ready=true</code>를 확인하여 (다) <code>SPACECENTER</code>에서 같은 20건을 불렀다. <code>not_ready</code>나 장면을 옮긴 직후의 실패가 없었고, 두 장면의 인자·오류 표시·결과 텍스트를 기계 대조해 차이 0건이었다. 이 호출은 <code>stage</code>·<code>orbital_speed_mps</code>의 설명을 고치기 전(세대 8)의 것이며, 그 뒤 이름 집합과 이름 고르기 코드(<code>src/Shared/ListLookup.cs</code>)는 바뀌지 않았다.</p>
+</details>
+<details>
+  <summary><b>R01-A17</b> 설명의 첫 문장에 대상 도구 이름이 그대로 있다</summary>
+  <p>ToolSearch로 처음 받은 설명의 첫 문장을 읽었다. 검증 경로: 실제 MCP 클라이언트의 도구 목록.</p>
+</details>
+<details>
+  <summary><b>R01-A18</b> 설명의 첫 문장이 목록 항목과 뜻을 돌려준다고 말한다</summary>
+  <p>위와 같은 첫 문장을 읽었다.</p>
+</details>
+<details>
+  <summary><b>R01-A19</b> <code>measure</code> 서버 모듈이 등록하는 도구다</summary>
+  <p><code>git grep --untracked -n 'Name = "list_measure_fields"' -- src</code> 결과 한 줄. 그 파일은 <code>measure</code> 모듈의 도구 클래스다.</p>
+</details>
+<details>
+  <summary><b>R01-A23</b> 평균이 헤딩·롤의 각도 넘김을 보정하지 않는다는 것이 있다</summary>
+  <p><code>M4</code>의 <code>mean</code> 설명을 읽었다.</p>
+</details>
+<details>
+  <summary><b>R01-A24</b> 단위가 있는 항목의 뜻에 단위가 있다</summary>
+  <p>접미사 <code>_t</code>, <code>_kn</code>, <code>_deg</code>, <code>_dps</code>, <code>_m</code>, <code>_mps</code>, <code>_s</code>, <code>_ut</code>인 항목과 <code>throttle</code>(0~1), 조종 입력(−1~1)의 설명을 읽었다. 설명을 고친 <code>orbital_speed_mps</code>는 2차에서 다시 불러 m/s를 확인했다.</p>
+</details>
+<details>
+  <summary><b>R01-A25</b> 부호가 있는 측정 항목의 뜻에 어느 쪽이 +인지가 있다</summary>
+  <p>일곱 설명을 커밋 <code>8690b02</code>의 <code>MeasureTools.cs</code> 상수 <code>Items</code>와 <code>docs/features/flight-measurement.md</code>의 용어·R6과 견줬다. 피치는 기수가 기체 윗면 쪽, 요는 기수가 오른쪽, 롤은 오른쪽 날개가 아래, 수직 속도는 위가 +이고, 조종 입력은 그 방향의 회전을 명령하는 쪽이 +다.</p>
+</details>
+<details>
+  <summary><b>R01-A26</b> 전체 조회의 이름 집합이 <code>C01-I1</code>의 이름 목록과 같다</summary>
+  <p><code>M1</code>의 이름을 <code>C01-I1</code>의 <code>list_measure_fields</code> 줄과 대조했다. 소스의 이름 목록과 계약 줄의 기계 대조에서도 차이가 없었다(보조 확인).</p>
+</details>
+<details>
+  <summary><b>R01-A27</b> 다시 쓰기 전 설명의 목록 문구가 적은 뜻·단위·부호·조건·값 목록이 항목의 뜻에 있다</summary>
+  <p>태스크 단계 1 표의 줄마다 <code>M1</code> 결과에서 찾았다. 계측 종료 사유 여섯은 <code>end_reason</code>에, 고정 열 <code>ut</code>는 <code>columns</code>에 있다. 설명을 고친 <code>stage</code>·<code>orbital_speed_mps</code>는 2차에서 다시 불러 앞의 뜻이 남아 있음을 확인했다. 구현이 더한 각도 범위, <code>null</code> 조건, 종료 사유의 조건, 솎는 방식은 Mod의 <code>measure</code>·<code>flight</code> 모듈 코드와 맞았다.</p>
+</details>
+<details>
+  <summary><b>R01-A28</b> 이름만 있던 항목의 뜻이 그 항목이 무엇인지 말한다</summary>
+  <p>1차의 <code>orbital_speed_mps</code> 설명은 <code>orbital speed, in m/s.</code>로 이름과 단위의 되풀이였다. 고친 설명은 천체 중심 기준이고 자전을 따라 돌지 않는다는 것을 말하며, <code>FlightSnapshot</code>과 같은 값(<code>obt_speed</code>)이고 발사대에서의 값은 <code>flight-observation.md</code>의 발사대 확인 조건과 같다. 2차는 위치 머리말·단위·<code>null</code> 조건을 빼고 남는 말이 이름과 묶음 이름의 되풀이인지로 47개를 모두 읽었다. 가장 짧은 것은 <code>throttle</code>(<code>main throttle</code>)과 <code>mass_t</code>(<code>mass of the vessel</code>)이며, 어느 스로틀인지와 무엇의 질량인지를 이름에 없는 말로 밝혀 통과로 했다. 함께 고친 <code>stage</code>의 <code>null</code> 조건(작동한 분리기는 세지 않음)은 <code>SampleReader</code>의 판정과 <code>flight-observation.md</code> 용어에 맞는다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li><code>M8</code>의 <code>5</code>, <code>true</code>, 객체가 그 형 그대로 서버에 닿았는지는 가리지 못했다. 클라이언트 기록에는 인자가 문자열로 남고 거절 메시지는 형과 상관없이 같다. 목록 인자가 목록으로 닿은 것은 <code>M3</code>·<code>M4</code>의 성공으로 확인했고, <code>src/Shared/ListLookup.cs</code>는 목록이 아닌 값을 한 갈래로 거절한다.</li>
+  <li><code>stage</code> 설명의 "작동한 분리기는 세지 않는다"와 <code>orbital_speed_mps</code> 설명의 발사대 값은 코드와 <code>flight-observation.md</code>를 읽어 맞췄고, 이번에 게임에서 그 상태를 만들어 값을 재지 않았다. 수용 기준 판정에는 영향이 없다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>MCP 서버 <code>kspbridge</code>. 1차의 (나)(다)는 서버 모듈 세대 8, 2차의 재판정과 상태 (가)는 세대 10이며, 켠 상태의 Mod 로직은 <code>0.1.335.31579</code>다.</li>
+    <li>서버 모듈을 게시한 폴더(<code>ServerModulesDirs</code>)는 한 곳이다.</li>
+    <li>켠 상태에서 게임 상태를 바꾼 것은 장면 전환 <code>editor_leave</code> 하나이고 <code>SPACECENTER</code>에서 되돌리지 않았다. 그 뒤 사용자가 KSP를 껐고, 끝난 시점에 KSP는 꺼져 있다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-08, KSP 켠 두 장면): 통과 19, 미달 1(<code>R01-A28</code>, <code>orbital_speed_mps</code>), <code>R01-A15</code> 미실시. <code>orbital_speed_mps</code>와, 수용 기준 밖에서 코드와 어긋나던 <code>stage</code>의 <code>null</code> 조건 설명을 고쳐 게시한 뒤 2차에서 <code>R01-A24</code>·<code>A27</code>·<code>A28</code>을 다시 판정하고 <code>R01-A15</code>를 확인했다.</li>
+</ul>
+
+</body>
+</html>
