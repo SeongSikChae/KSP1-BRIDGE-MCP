@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_06 ReadMe 도구 표에 조회 도구 더하기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  pre { background: #f3f5f7; padding: 8px 12px; font-size: 13px; overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<h1>V01_06 ReadMe 도구 표에 조회 도구 더하기</h1>
+
+<div class="summary">
+  <p><strong>ReadMe.md "도구" 절의 표에 여섯 조회 도구의 이름이 모두 도구 칸에 그대로 있다.</strong></p>
+  <p class="counts"><span class="pass">통과 1</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_06</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-08</td></tr>
+  <tr><th>확인한 커밋</th><td>8690b02 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A32</td><td><code>ReadMe.md</code> "도구" 절의 표에서 여섯 조회 도구의 이름이 모두 도구 칸에 도구 이름 그대로 있다.</td><td class="pass">통과</td><td>태스크 검증 방법의 PowerShell 명령을 저장소 루트에서 실행해 여섯 이름 모두 <code>True</code>를 확인했다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R01-A32</b> 여섯 조회 도구가 도구 표의 도구 칸에 있다</summary>
+  <p>태스크 T01_06 "검증 방법"의 명령을 바꾸지 않고 실행했다. 출력은 다음과 같다.</p>
+<pre>list_event_types : True
+list_plan_fields : True
+list_flight_fields : True
+list_node_fields : True
+list_check_fields : True
+list_measure_fields : True</pre>
+  <p>태스크 단계 1의 확인도 함께 보았다(수용 기준 판정에 더한 참고 확인).</p>
+  <ul>
+    <li><code>git diff --numstat ReadMe.md</code>: 더한 줄 6, 지운 줄 0.</li>
+    <li><code>git diff ReadMe.md</code>: 바뀐 곳은 여섯 줄뿐이다. 끼운 위치와 도구·모듈·설명 칸이 태스크 단계 1의 표와 같고, 도구 칸의 이름은 백틱으로 감쌌다.</li>
+    <li><code>git ls-files --eol ReadMe.md</code>: 저장소 안은 LF, 작업 사본은 CRLF(섞임 없음).</li>
+    <li>모듈 칸(core 2개, flight, maneuver, check, measure)은 <code>R01-R6</code>~<code>R01-R11</code>이 적은 서버 모듈과 같고, <code>src</code>에서 각 이름을 등록하는 모듈과도 같다.</li>
+  </ul>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, PowerShell 7.7.0, 저장소 루트.</li>
+    <li>게임 도구는 부르지 않았다. 이 보고서 파일만 새로 만들었고 다른 파일은 고치지 않았으며 <code>git add</code>·커밋은 하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

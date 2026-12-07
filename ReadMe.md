@@ -104,9 +104,12 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `get_status` | core | 씬, 준비 여부, 버전·세대, 기체, 계획, Controller 상태 |
 | `submit_plan`, `get_plan`, `abort_plan` | core | 계획 제출·조회·중단 |
 | `get_flight_events` | core | 단계·계획 이벤트(`since`로 새 이벤트만 읽기) |
+| `list_event_types` | core | `get_flight_events`의 이벤트 종류와 이벤트 필드의 이름·뜻 |
+| `list_plan_fields` | core | `get_plan`·`submit_plan`의 응답 필드, 계획 종료 사유, `abort_on` 키의 이름·뜻 |
 | `list_step_types` | core | 로드된 단계 종류와 매개변수 |
 | `submit_wait` | wait | `wait` 한 단계 계획 |
 | `get_flight` | flight | 활성 기체의 비행 상태: 위치·고도·속도·궤도 요소·자세·조종 상태·시간 가속·질량·추력·TWR·스테이지 Δv(`include`로 스테이지별 표·자원·천체 상수) |
+| `list_flight_fields` | flight | `get_flight`의 응답 필드(`include`로 더하는 부분 포함)의 이름·뜻 |
 | `debug_launch`, `debug_revert`, `debug_space_center` | debug | 검증용 발사·되돌리기·우주센터 이동 |
 | `debug_set_orbit` | debug | 검증용: 활성 기체를 지정 Ap·Pe·경사각 궤도로 옮김(게임의 궤도 설정 치트) |
 | `debug_list_vessels` | debug | 검증용: 비행 장면의 기체 목록(id·이름·종류·상황·천체·로드·소유·활성·거리) |
@@ -123,9 +126,12 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `editor_get_part_settings`, `editor_set_part_settings` | editor | 에디터에서 바꿀 수 있는 자원 양·모듈 설정(추력 제한, 짐벌, 분리 힘 등) |
 | `editor_get_stages`, `editor_set_stage`, `editor_swap_stages` | editor | 스테이지 조회, 부품 옮기기, 두 스테이지 바꾸기 |
 | `check_ship` | check | 발사 전 조립 점검: 지정 천체 기준 스테이지별 질량·Δv·TWR·연소 시간, 무게중심 어긋남, 구조 경고 8종 |
+| `list_check_fields` | check | `check_ship`의 응답 필드와 경고 코드의 이름·뜻 |
 | `measure_start`, `measure_stop` | measure | 검증용 계측 시작·끝: 계측 중 물리 프레임마다 활성 기체의 값(조종 상태·입력, 질량·추력, 자세·각속도, 스테이지, 고도·속도)을 모음 |
 | `get_measurement` | measure | 실행 중이거나 가장 최근에 끝난 계측의 항목별 요약(경과 시간 범위 지정 가능)과 표본 목록 |
+| `list_measure_fields` | measure | `measure_start`·`get_measurement`의 측정 항목과 응답 필드의 이름·뜻 |
 | `create_node`, `get_nodes`, `delete_node` | maneuver | 활성 기체의 기동 노드 생성(시각과 Δv 성분, 또는 Ap·Pe·원궤도 목표)·조회(UT 순, 노드 뒤 궤도·예상 연소 시간)·삭제 |
+| `list_node_fields` | maneuver | `create_node`·`get_nodes`의 응답 필드의 이름·뜻 |
 
 `get_plan`의 실행 중 계획(`current`)에는 진행 값이 붙는다. 계획 경과 시간(`elapsed_s`), 단계 경과 시간(`step_elapsed_s`), timeout까지 남은 시간(`step_timeout_remaining_s`), 단계가 보고한 목표까지 남은 양(`step_progress`, 예: `wait`의 `target_s`·`remaining_s`)이다. 단계가 아직 시작되지 않았으면 단계 값은 `null`이다. 같은 계획 요약을 돌려주는 `submit_plan`·`submit_wait` 응답에도 같은 값이 붙는다.
 
