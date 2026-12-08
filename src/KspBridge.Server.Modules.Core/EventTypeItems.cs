@@ -11,6 +11,7 @@ namespace KspBridge.Server.Modules.Core
         private const string EachPart = "Field of each entry of parts in parts_lost: ";
         private const string NoAoaFrame = "null when no frame counted the angle of attack.";
         private const string NoExcessFrame = "null when no frame had both the angle of attack and the angle of attack limit.";
+        private const string NoPlanId = "This event has no plan_id.";
 
         public static IReadOnlyList<ListItem> All { get; } =
         [
@@ -29,15 +30,19 @@ namespace KspBridge.Server.Modules.Core
             new("plan_guard_error",
                 Event + "a safety check that watches the plan failed with an error while being stopped at the plan's end."),
             new("logic_started",
-                Event + "the mod logic that runs plans started, as when the game starts it or the mod is reloaded."),
+                Event + "the mod logic that runs plans started, as when the game starts it or the mod is reloaded. " +
+                NoPlanId),
             new("throttle_cut",
                 Event + "from control steps. The throttle was set to 0 because a plan that had set up the throttle (with a " +
                 "throttle step, ascend, circularize or execute_node) ended by planner_abort, step_failed, timeout, reload, " +
-                "part_loss or no_thrust while its vessel was still the active one."),
+                "part_loss or no_thrust while its vessel was still the active one. " + NoPlanId + " Its field from is the " +
+                "throttle value just before the throttle was set to 0; that throttle is the same one the field throttle of " +
+                "get_flight shows."),
             new("stage_activated",
                 Event + "from control steps, a stage step activated the next stage. Also recorded, with reason boosters_out or " +
-                "no_running_engine, when automatic staging activated a stage."),
-            new("action_group_changed", Event + "from control steps, an action group was set or toggled."),
+                "no_running_engine, when automatic staging activated a stage. The event a stage step records has no plan_id; " +
+                "the event automatic staging records has plan_id."),
+            new("action_group_changed", Event + "from control steps, an action group was set or toggled. " + NoPlanId),
             new("condition_met",
                 Event + "from wait_until, the step's conditions held; it carries every condition with its value."),
             new("warp_completed", Event + "from warp, the time warp reached its target moment and the step completed."),

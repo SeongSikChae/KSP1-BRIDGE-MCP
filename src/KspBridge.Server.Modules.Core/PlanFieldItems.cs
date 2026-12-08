@@ -9,7 +9,10 @@ namespace KspBridge.Server.Modules.Core
 
         public static IReadOnlyList<ListItem> All { get; } =
         [
-            new("steps", PlanField + "the plan's steps in order, each with its own state."),
+            new("steps",
+                PlanField + "the plan's steps in order, each with its own state. The plan's step_index is the number, " +
+                "counted from 0, of its current step in steps, and step_type is that step's type. In a completed plan " +
+                "step_index equals step_count and step_type is null."),
             new("state",
                 "Appears in two places. State of a plan (get_plan's current and last, and the submit_plan answer): pending, " +
                 "running, completed or aborted. State of each step in steps: pending, running, done, failed or aborted."),

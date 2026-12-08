@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_15 계획 단계 항목 뜻 보충</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  pre { white-space: pre-wrap; font-size: 13px; background: #f3f5f7; padding: 8px 10px; }
+</style>
+</head>
+<body>
+
+<h1>V01_15 계획 단계 항목 뜻 보충</h1>
+
+<div class="summary">
+  <p><strong><code>list_plan_fields</code>의 항목 <code>steps</code>에 더한 뜻은 이 태스크가 맡은 수용 기준 2개를 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 2</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_15</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-08</td></tr>
+  <tr><th>확인한 커밋</th><td>fe9f8cf + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A37</td><td><code>steps</code>의 뜻에 계획 요약의 <code>step_index</code>가 <code>steps</code>에서 그 계획의 지금 단계를 0부터 센 번호이고 <code>step_type</code>이 그 단계의 종류라는 것이 들어 있다.</td><td class="pass">통과</td><td>실제 MCP 호출 <code>Q1</code>의 항목 <code>steps</code>에 "The plan's step_index is the number, counted from 0, of its current step in steps, and step_type is that step's type."가 있고, <code>Q2</code>의 설명이 글자까지 같다.</td></tr>
+  <tr><td>R01-A38</td><td><code>steps</code>의 뜻에 완료한 계획에서는 <code>step_index</code>가 <code>step_count</code>와 같고 <code>step_type</code>이 null이라는 것이 들어 있다.</td><td class="pass">통과</td><td>같은 설명에 "In a completed plan step_index equals step_count and step_type is null."가 있고, <code>Q2</code>의 설명이 글자까지 같다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details open>
+  <summary><b>호출 결과</b> 검증 경로: 실제 MCP 호출 <code>mcp__kspbridge__list_plan_fields</code></summary>
+  <p>대화를 보지 않은 새 서브에이전트가 ToolSearch로 정의를 받은 뒤 두 번 불렀다. <code>Q1</code>은 <code>names</code>에 <code>["steps"]</code>를 주었고, <code>Q2</code>는 인자를 주지 않았다. 둘 다 <code>"ok": true</code>였다. <code>Q1</code>은 항목 하나, <code>Q2</code>는 28개 항목을 돌려주었다. 28개는 계약 <code>C01-I1</code> 이름 목록의 <code>list_plan_fields</code> 이름 수와 같고, <code>step_index</code>나 <code>step_type</code>이라는 이름의 항목은 없었다.</p>
+  <p>아래는 <code>Q1</code>이 돌려준 <code>steps</code> 항목의 <code>description</code> 전문이다. <code>Q2</code>의 <code>steps</code> 항목도 두 응답의 문자열을 읽어 견주었고 글자까지 같았다.</p>
+  <pre>Plan field (get_plan's current and last, and the submit_plan answer): the plan's steps in order, each with its own state. The plan's step_index is the number, counted from 0, of its current step in steps, and step_type is that step's type. In a completed plan step_index equals step_count and step_type is null.</pre>
+</details>
+<details>
+  <summary><b>R01-A37</b> <code>step_index</code>와 <code>step_type</code>의 기본 뜻</summary>
+  <ul>
+    <li><code>step_index</code>: "the number, counted from 0, of its current step in steps" (<code>steps</code>에서 지금 단계를 0부터 센 번호).</li>
+    <li><code>step_type</code>: "that step's type" (그 단계의 종류).</li>
+  </ul>
+  <p>두 말이 모두 한 문장 안에 있다. 판정에는 이 문장만 썼고 다른 항목의 낱말(<code>type</code> 항목의 <code>list_step_types</code> 등)은 쓰지 않았다.</p>
+</details>
+<details>
+  <summary><b>R01-A38</b> 완료한 계획의 값</summary>
+  <ul>
+    <li><code>step_index</code>: "step_index equals step_count".</li>
+    <li><code>step_type</code>: "step_type is null".</li>
+  </ul>
+  <p>"In a completed plan"으로 완료한 계획만 말한다. 중단된 계획이나 <code>get_status</code>의 계획 요약을 말하는 문장은 없고, 중단된 계획까지 드는 "끝난 계획" 같은 말로 대신하지도 않았다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 이 보고서는 항목의 뜻 문장을 판정한 것이다. 게임이 실제로 돌려주는 계획 요약의 값은 이 태스크의 검증 대상이 아니며 보지 않았다(KSP가 꺼져 있었다).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li><code>dotnet build KspBridge.slnx</code>: 경고 0, 오류 0. 구현 단계의 결과를 전달받은 것이며 검증 에이전트가 다시 돌리지 않았다.</li>
+    <li>코드 변경: <code>git diff</code>로 보았을 때 <code>PlanFieldItems.cs</code>의 변경은 <code>steps</code> 항목 하나뿐이고, 그 항목의 지금 문장("the plan's steps in order, each with its own state.")은 글자 그대로 남아 있다. 더한 문장은 그 뒤에 붙었다.</li>
+    <li>서버 모듈 게시: <code>dotnet publish src/KspBridge.Server.Modules.Core</code> 끝 코드 0, 게시한 폴더(<code>ServerModulesDirs</code>) 1곳, 게시 전 세대 14. 구현 단계의 결과를 전달받은 것이다.</li>
+    <li>게시 뒤 상태: 검증 에이전트가 <code>get_status</code>(실제 MCP 호출)로 <code>server.generation</code> 15, <code>server.last_error</code> <code>null</code>을 확인했다. 세대가 14에서 15로 늘었다.</li>
+    <li>KSP 연결 상태: 같은 호출에서 <code>mod.error.code</code>가 <code>mod_unreachable</code>(KSP가 꺼져 있음). 게시 전에도 같았다고 전달받았다. 게임 도구는 부르지 않았고 장면을 바꾸지 않았으며 계획을 제출하지 않았다.</li>
+    <li>검증 에이전트가 바꾼 파일은 이 보고서, <code>R01</code> 스펙, <code>T01_15</code> 태스크 문서다. 커밋하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
