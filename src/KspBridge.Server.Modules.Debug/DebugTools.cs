@@ -20,7 +20,7 @@ namespace KspBridge.Server.Modules.Debug
 
         [McpServerTool(Name = "debug_launch", Destructive = true)]
         [Description("Launch a saved or stock craft (Ships/VAB or Ships/SPH) to the launch site with default crew. Loads the flight scene; " +
-                     "poll get_status until scene=FLIGHT and ready=true. Check get_status first: this replaces the current flight.")]
+                     "then call wait_ready; it answers with scene=FLIGHT once ready. Check get_status first: this replaces the current flight.")]
         public async Task<string> DebugLaunch(
             [Description("Craft name without .craft (stock example: Kerbal X)")] string craft = "Kerbal X",
             [Description("VAB or SPH")] string facility = "VAB",
@@ -34,7 +34,7 @@ namespace KspBridge.Server.Modules.Debug
         }
 
         [McpServerTool(Name = "debug_revert", Destructive = true)]
-        [Description("Revert the current flight to launch. Reloads the flight scene; poll get_status until ready=true.")]
+        [Description("Revert the current flight to launch. Reloads the flight scene; then call wait_ready.")]
         public async Task<string> DebugRevert(CancellationToken cancellationToken)
             => (await bridge.CallAsync("debug", "revert", null, cancellationToken)).ToJson();
 
@@ -116,7 +116,7 @@ namespace KspBridge.Server.Modules.Debug
 
         [McpServerTool(Name = "debug_load", Destructive = true)]
         [Description("Load <name>.sfs (default quicksave) saved in flight by this game version and open the flight on its saved " +
-                     "active vessel; poll get_status until scene=FLIGHT and ready=true. Accepted in the space center, flight, editor and " +
+                     "active vessel; then call wait_ready; it answers with scene=FLIGHT once ready. Accepted in the space center, flight, editor and " +
                      "tracking station; a running plan ends (new_flight). Does not write persistent itself (the game's own save at " +
                      "flight start still happens). bad_request, with nothing changed, for a missing, damaged or non-flight save or one " +
                      "from another game version. Check get_status first: this replaces the current flight.")]
@@ -131,7 +131,7 @@ namespace KspBridge.Server.Modules.Debug
         }
 
         [McpServerTool(Name = "debug_space_center", Destructive = true)]
-        [Description("Save and leave the flight for the space center (like the Space Center button).")]
+        [Description("Save and leave the flight for the space center (like the Space Center button). Then call wait_ready.")]
         public async Task<string> DebugSpaceCenter(CancellationToken cancellationToken)
             => (await bridge.CallAsync("debug", "space_center", null, cancellationToken)).ToJson();
     }

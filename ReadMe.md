@@ -102,6 +102,7 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 |---|---|---|
 | `reload` | 호스트 | 서버나 Mod 모듈 세대를 강제로 다시 읽음 |
 | `get_status` | core | 씬, 준비 여부, 버전·세대, 기체, 계획, Controller 상태 |
+| `wait_ready` | core | 장면을 바꾼 뒤 게임이 준비될 때까지 기다리기(`timeout_s`, 기본 60초·최대 300초) |
 | `submit_plan`, `get_plan`, `abort_plan` | core | 계획 제출·조회·중단 |
 | `get_flight_events` | core | 단계·계획 이벤트(`since`로 새 이벤트만 읽기) |
 | `list_event_types` | core | `get_flight_events`의 이벤트 종류와 이벤트 필드의 이름·뜻 |

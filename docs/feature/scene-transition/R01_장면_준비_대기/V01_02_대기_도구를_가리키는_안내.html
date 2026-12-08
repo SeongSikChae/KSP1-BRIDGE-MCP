@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 대기 도구를 가리키는 안내</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 대기 도구를 가리키는 안내</h1>
+
+<div class="summary">
+  <p><strong>이 태스크가 맡은 수용 기준 8개가 모두 통과했다. 배포한 <code>wait_ready</code>는 실제 게임의 장면 전환 일곱 가지 뒤에 기대한 장면으로 답했고, 장면을 바꾸는 도구 7개의 설명과 Mod 메시지가 이 도구를 가리킨다.</strong></p>
+  <p class="counts"><span class="pass">통과 8</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-08</td></tr>
+  <tr><th>확인한 커밋</th><td>8f0958c + 작업 트리</td></tr>
+  <tr><th>차수</th><td>3</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>검증 경로: "실제 MCP 호출"은 연결된 Claude 클라이언트의 <code>mcp__kspbridge__*</code> 도구(설명은 ToolSearch로 받은 것), "시험 코드"는 <code>dotnet test</code>, "실행"은 저장소에서 돌린 <code>git</code> 명령이다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>장면을 바꾸는 도구 7개 뒤의 <code>wait_ready</code>가 성공하고, 뒤의 <code>get_status</code>가 같은 장면과 준비됨을 보인다.</td><td class="pass">통과</td><td>실제 MCP 호출. 일곱 줄 모두 <code>ok</code> 참과 기대 장면이었고, 바로 뒤 <code>get_status</code>의 장면이 같고 <code>ready</code>가 참이었다.</td></tr>
+  <tr><td>R01-A2</td><td>성공 답은 계약의 출력에 맞고 다른 필드가 없다.</td><td class="pass">통과</td><td>실제 MCP 호출. 일곱 답 모두 <code>ok</code>와 <code>data</code>가 있고 <code>data</code>는 <code>scene</code>·<code>ready</code>(<code>true</code>)·<code>waited_s</code>(0.014~2.213) 셋뿐이었다.</td></tr>
+  <tr><td>R01-A18</td><td>7개 도구 설명에 대기 도구를 부르라는 안내가 있다.</td><td class="pass">통과</td><td>실제 MCP 호출(별도 세션의 ToolSearch). 받은 일곱 설명 모두에 <code>call wait_ready</code>가 있었다.</td></tr>
+  <tr><td>R01-A19</td><td>7개 도구 설명에 <code>get_status</code>를 되풀이해 부르며 기다리라는 안내가 없다.</td><td class="pass">통과</td><td>실제 MCP 호출(별도 세션의 ToolSearch). <code>poll get_status</code> 같은 구절이 없었고, <code>get_status</code>는 먼저 확인하라는 문장에만 나왔다.</td></tr>
+  <tr><td>R01-A20</td><td>7개 도구 설명의 그 밖의 문장이 같은 뜻으로 있다.</td><td class="pass">통과</td><td>실제 MCP 호출과 실행. 커밋 <code>8f0958c</code>의 설명과 문장마다 견주어, 태스크 단계 1 표의 구절만 달랐다.</td></tr>
+  <tr><td>R01-A21</td><td>Mod 메시지 두 곳에 <code>wait_ready</code>를 부르라는 안내가 있고 되풀이 안내가 없다.</td><td class="pass">통과</td><td>시험 코드와 실행. 로딩 중 이유 시험 1건 통과, 빈 에디터 메시지 줄에 <code>call wait_ready</code>가 있고 <code>poll get_status</code>는 범위 밖 메시지 한 줄뿐이었다.</td></tr>
+  <tr><td>R01-A22</td><td>Mod 메시지의 그 밖의 내용이 같은 뜻으로 있다.</td><td class="pass">통과</td><td>실행. 두 파일의 diff에서 바뀐 것은 두 메시지의 되풀이 안내 구절뿐이었다.</td></tr>
+  <tr><td>R01-A23</td><td><code>ReadMe.md</code> 도구 표에 대기 도구 이름이 있다.</td><td class="pass">통과</td><td>실행. "## 도구" 절의 표에 첫 칸이 <code>wait_ready</code>인 줄이 1건 있었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R01-A1</b> 장면 전환 일곱 줄</summary>
+  <p>시작 전 <code>get_status</code>: <code>SPACECENTER</code>, <code>ready</code> 참, 계획 없음. 줄마다 도구, <code>wait_ready</code>(<code>timeout_s</code> 120), <code>get_status</code>를 하나씩 차례로 불렀다. 거절되거나 다시 부른 호출은 없었다.</p>
+  <table>
+    <tr><th>줄</th><th>도구</th><th><code>data.scene</code></th><th><code>waited_s</code></th><th>뒤의 <code>get_status</code></th></tr>
+    <tr><td>1</td><td><code>editor_enter</code>(VAB)</td><td>EDITOR</td><td>0.0142066</td><td>EDITOR, 준비됨</td></tr>
+    <tr><td>2</td><td><code>editor_new</code></td><td>EDITOR</td><td>0.0744063</td><td>EDITOR, 준비됨</td></tr>
+    <tr><td>3</td><td><code>editor_leave</code></td><td>SPACECENTER</td><td>0.0241815</td><td>SPACECENTER, 준비됨</td></tr>
+    <tr><td>4</td><td><code>debug_launch</code>(ComSat Lx)</td><td>FLIGHT</td><td>2.2132229</td><td>FLIGHT, 준비됨</td></tr>
+    <tr><td>5</td><td><code>debug_revert</code></td><td>FLIGHT</td><td>0.5721261</td><td>FLIGHT, 준비됨</td></tr>
+    <tr><td>6</td><td><code>debug_save</code> 뒤 <code>debug_load</code></td><td>FLIGHT</td><td>0.6021318</td><td>FLIGHT, 준비됨</td></tr>
+    <tr><td>7</td><td><code>debug_space_center</code></td><td>SPACECENTER</td><td>0.9550192</td><td>SPACECENTER, 준비됨</td></tr>
+  </table>
+  <p>4~7줄은 곧바로 답하지 않고 0.57~2.21초를 기다렸다. 1~3줄은 거의 바로 답했는데, 그때 로딩이 이미 끝나 있었는지는 이 응답만으로 알 수 없다. <code>get_status</code>의 <code>session_id</code>는 전환마다 바뀌었다(17에서 27까지).</p>
+</details>
+<details>
+  <summary><b>R01-A2</b> 성공 답의 원문</summary>
+  <ul>
+    <li><code>{"ok":true,"data":{"scene":"EDITOR","ready":true,"waited_s":0.0142066}}</code></li>
+    <li><code>{"ok":true,"data":{"scene":"EDITOR","ready":true,"waited_s":0.0744063}}</code></li>
+    <li><code>{"ok":true,"data":{"scene":"SPACECENTER","ready":true,"waited_s":0.0241815}}</code></li>
+    <li><code>{"ok":true,"data":{"scene":"FLIGHT","ready":true,"waited_s":2.2132229}}</code></li>
+    <li><code>{"ok":true,"data":{"scene":"FLIGHT","ready":true,"waited_s":0.5721261}}</code></li>
+    <li><code>{"ok":true,"data":{"scene":"FLIGHT","ready":true,"waited_s":0.6021318}}</code></li>
+    <li><code>{"ok":true,"data":{"scene":"SPACECENTER","ready":true,"waited_s":0.9550192}}</code></li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A18</b>·<b>A19</b>·<b>A20</b> 도구 설명</summary>
+  <p>설명을 받은 곳: 태스크 "위험"의 다음 순서인 별도 Claude 세션(새 MCP 연결, 읽기 전용, 같은 체크아웃). 그 세션은 배포 뒤 ToolSearch <code>select:</code>로 일곱 도구를 받았고, <code>mcp__kspbridge__*</code> 도구를 호출하지 않았고 파일을 고치지 않았다고 보고했다. 아래 원문은 조정 에이전트가 그 세션의 기록에서 옮겨 준 것으로, 판정하는 쪽이 그 세션을 직접 읽지는 않았다.</p>
+  <ul>
+    <li><code>editor_enter</code>: <code>Open the VAB or SPH editor from the space center, or switch facility while in the editor (reloads the editor scene). Check get_status first: someone else's flight may be running. Then call wait_ready; it answers with scene=EDITOR once ready. Unsaved changes in the editor are discarded; call editor_save first to keep them.</code></li>
+    <li><code>editor_leave</code>: <code>Leave the editor for the space center. Then call wait_ready; it answers with scene=SPACECENTER once ready. Unsaved changes in the editor are discarded; call editor_save first to keep them.</code></li>
+    <li><code>editor_new</code>: <code>Start a new empty ship in the current editor (reloads the editor scene; then call wait_ready). Unsaved changes in the editor are discarded; call editor_save first to keep them.</code></li>
+    <li><code>debug_launch</code>: <code>Launch a saved or stock craft (Ships/VAB or Ships/SPH) to the launch site with default crew. Loads the flight scene; then call wait_ready; it answers with scene=FLIGHT once ready. Check get_status first: this replaces the current flight.</code></li>
+    <li><code>debug_revert</code>: <code>Revert the current flight to launch. Reloads the flight scene; then call wait_ready.</code></li>
+    <li><code>debug_load</code>: <code>Load &lt;name&gt;.sfs (default quicksave) saved in flight by this game version and open the flight on its saved active vessel; then call wait_ready; it answers with scene=FLIGHT once ready. Accepted in the space center, flight, editor and tracking station; a running plan ends (new_flight). Does not write persistent itself (the game's own save at flight start still happens). bad_request, with nothing changed, for a missing, damaged or non-flight save or one from another game version. Check get_status first: this replaces the current flight.</code></li>
+    <li><code>debug_space_center</code>: <code>Save and leave the flight for the space center (like the Space Center button). Then call wait_ready.</code></li>
+  </ul>
+  <p>견준 것: <code>git show 8f0958c:src/KspBridge.Server.Modules.Editor/EditorTools.cs</code>와 <code>git show 8f0958c:src/KspBridge.Server.Modules.Debug/DebugTools.cs</code>의 설명. 여섯 도구는 <code>get_status</code>를 되풀이해 확인하라는 구절이 <code>wait_ready</code>를 부르라는 구절로 바뀌었고, <code>debug_space_center</code>는 끝에 <code>Then call wait_ready.</code>가 더해졌다. <code>Check get_status first</code> 문장 3곳, 저장하지 않은 변경이 사라진다는 문장 3곳, <code>debug_load</code>의 받는 장면·계획 종료·<code>persistent</code>·<code>bad_request</code> 문장은 그대로다.</p>
+  <p>별도 세션 전에 본 것: 배포 뒤 검증 서브에이전트가 ToolSearch로 처음 받은 일곱 설명은 바꾸기 전 글이었다(새 도구 <code>wait_ready</code>는 보였다). 태스크 "위험"대로 별도 세션에서 다시 보았다. 서버 엔드포인트는 직접 부르지 않았다.</p>
+</details>
+<details>
+  <summary><b>R01-A21</b> Mod 메시지의 안내</summary>
+  <ul>
+    <li><code>dotnet test tests/KspBridge.Mod.Core.Tests/KspBridge.Mod.Core.Tests.csproj --filter "FullyQualifiedName~FlightSession"</code>: 끝 코드 0, <code>BlockReason_WhileLoading_PointsToWaitReady</code> 1건 통과. 시험이 견주는 문장은 <code>scene FLIGHT is loading; call wait_ready</code>다.</li>
+    <li><code>git grep -n "reopened empty" -- src</code>(차수 3에서 다시 실행): <code>ShipEditor.cs</code> 한 줄, 메시지 끝이 <code>call wait_ready</code>.</li>
+    <li><code>git grep -n -i "poll get_status" -- src</code>(차수 3에서 다시 실행): <code>EditorModule.cs</code>의 "editor is starting" 한 줄뿐(<code>R01</code> "범위 밖"). <code>src</code>의 새 파일이 git에 올라간 상태에서 돌렸다.</li>
+    <li>빈 에디터 메시지는 태스크의 검증 방법대로 코드에서 확인했고 게임에서 내지 않았다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A22</b> Mod 메시지의 그 밖의 내용</summary>
+  <p><code>git diff 8f0958c -- src/KspBridge.Mod.Core/Session/FlightSession.cs src/KspBridge.Mod.Modules.Editor/ShipEditor.cs</code>: 파일마다 한 줄이 바뀌었다. 로딩 중인 장면 이름, 편집이 실패한 이유(<code>reason</code>), 에디터가 장면 로드로 빈 채 다시 열렸다는 말은 그대로다.</p>
+</details>
+<details>
+  <summary><b>R01-A23</b> 도구 표</summary>
+  <p><code>git grep -n '`wait_ready`' -- ReadMe.md</code>: 105행 한 건. 99행의 "## 도구"와 다음 절 사이의 표이고 <code>get_status</code> 줄 바로 뒤다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet publish src/KspBridge.Server.Modules.Core</code></td><td>약 4초</td><td>끝 코드 0, 서버 모듈 12개 게시</td></tr>
+  <tr><td><code>dotnet publish src/KspBridge.Mod.Core</code></td><td>약 5초</td><td>끝 코드 0, Mod 모듈 12개 게시</td></tr>
+  <tr><td>위 <code>FlightSession</code> 시험</td><td>시험 1.6초</td><td>끝 코드 0, 1건 통과, 실패 0</td></tr>
+</table>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>배포: 서버 서비스와 KSP를 멈추지 않았다. <code>get_status</code>의 서버 세대 15→16, Mod 세대 1→2(<code>mod_logic</code> 0.1.335.31579→0.1.341.10704), <code>last_error</code>는 서버와 Mod 모두 <code>null</code>.</li>
+    <li>시작 전: 우주센터, 계획과 활성 기체 없음. 발사대에 사람이 타지 않는 스톡 프로브(Ion-Powered Space Probe)가 있었고, 저장 파일을 읽어 같은 날 앞선 시험의 흔적으로 판단했다. 전환 4줄의 발사에서 회수되었다.</li>
+    <li>남긴 것: 게임은 우주센터. 발사대에 시험 기체 <code>ComSat Lx</code>(<code>PRELAUNCH</code>), 저장 <code>sdd-wait-ready</code>. <code>persistent</code> 저장은 발사와 우주센터 복귀로 갱신되었다.</li>
+    <li>검증하는 쪽은 코드(<code>src/</code>, <code>tests/</code>, <code>ReadMe.md</code>)를 고치지 않았고 커밋하지 않았다.</li>
+    <li>차수 3 전에 <code>src/KspBridge.Server.Modules.Core/WaitReadyTools.cs</code>의 클래스 주석 한 줄이 지워졌다. 주석만 바뀌어 다시 게시하지 않았고 게임도 부르지 않았다. 위의 배포와 게임 확인은 지우기 전 파일로 한 것이다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>차수 1(2026-12-08): 통과 5, 미확인 3. <code>R01-A18</code>~<code>A20</code>은 연결된 세션에 옛 설명이 남아 미확인이었고, 차수 2에서 별도 세션이 받은 설명으로 통과했다.</li>
+  <li>차수 2(2026-12-08): 통과 8. <code>R01-A21</code>의 <code>poll get_status</code> 검색 결과 "한 줄뿐"은 틀린 기록이었다. 차수 1에서 돌린 검색을 그대로 둔 것인데, 그때 <code>WaitReadyTools.cs</code>는 git에 올라가기 전의 새 파일이라 <code>git grep</code>이 검색하지 않았고, 실제로는 그 파일의 클래스 주석까지 두 줄이었다. 구현 후 검토에서 드러나 주석을 지웠고 차수 3에서 다시 실행해 통과했다.</li>
+</ul>
+
+</body>
+</html>

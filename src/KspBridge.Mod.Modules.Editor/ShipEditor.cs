@@ -259,7 +259,7 @@ namespace KspBridge.Mod.Modules.Editor
             {
                 // A craft without parts cannot be loaded (StartEditor reads ship.parts[0]); reopen an empty editor instead.
                 // The edit ends first, so the scene change it causes does not drop it.
-                End(edit, null, BridgeException.BadRequest(reason + "; the editor was reopened empty (a scene load): poll get_status until ready=true"));
+                End(edit, null, BridgeException.BadRequest(reason + "; the editor was reopened empty (a scene load): call wait_ready"));
                 StartClean(edit.Facility);
                 return Finished.ReopeningEmpty;
             }

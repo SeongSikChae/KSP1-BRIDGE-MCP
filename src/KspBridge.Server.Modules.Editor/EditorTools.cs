@@ -25,7 +25,7 @@ namespace KspBridge.Server.Modules.Editor
 
         [McpServerTool(Name = "editor_enter", Destructive = true)]
         [Description("Open the VAB or SPH editor from the space center, or switch facility while in the editor (reloads the editor scene). " +
-                     "Check get_status first: someone else's flight may be running. Poll get_status until scene=EDITOR and ready=true. " +
+                     "Check get_status first: someone else's flight may be running. Then call wait_ready; it answers with scene=EDITOR once ready. " +
                      Discards)]
         public Task<string> EditorEnter(
             [Description("VAB or SPH")] string facility,
@@ -33,7 +33,7 @@ namespace KspBridge.Server.Modules.Editor
             => Call("enter", new JsonObject { ["facility"] = facility }, cancellationToken);
 
         [McpServerTool(Name = "editor_leave", Destructive = true)]
-        [Description("Leave the editor for the space center. Poll get_status until scene=SPACECENTER and ready=true. " + Discards)]
+        [Description("Leave the editor for the space center. Then call wait_ready; it answers with scene=SPACECENTER once ready. " + Discards)]
         public Task<string> EditorLeave(CancellationToken cancellationToken = default)
             => Call("leave", null, cancellationToken);
 
@@ -98,7 +98,7 @@ namespace KspBridge.Server.Modules.Editor
         }
 
         [McpServerTool(Name = "editor_new", Destructive = true)]
-        [Description("Start a new empty ship in the current editor (reloads the editor scene; poll get_status until ready=true). " + Discards)]
+        [Description("Start a new empty ship in the current editor (reloads the editor scene; then call wait_ready). " + Discards)]
         public Task<string> EditorNew(CancellationToken cancellationToken = default)
             => Call("new", null, cancellationToken);
 

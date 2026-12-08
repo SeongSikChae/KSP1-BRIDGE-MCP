@@ -26,7 +26,7 @@ namespace KspBridge.Mod.Core
         public string BlockReason()
         {
             if (Loading)
-                return "scene " + RequestedScene + " is loading; poll get_status until ready=true";
+                return "scene " + RequestedScene + " is loading; call wait_ready";
             if (HighLogic.LoadedScene == GameScenes.LOADING || HighLogic.LoadedScene == GameScenes.LOADINGBUFFER)
                 return "game is loading";
             if (InFlight && (!FlightGlobals.ready || FlightGlobals.ActiveVessel == null))
