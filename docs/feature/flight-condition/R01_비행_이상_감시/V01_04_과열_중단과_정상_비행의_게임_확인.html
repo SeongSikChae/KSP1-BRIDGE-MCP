@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_04 과열 중단과 정상 비행의 게임 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_04 과열 중단과 정상 비행의 게임 확인</h1>
+
+<div class="summary warn">
+  <p><strong>정상 상승·궤도 자세 비행 확인(<code>R01-A38</code>)은 통과했다. 과열 폭발 확인(<code>R01-A11</code>)은 폭발이 나는 비행체가 따로 없어 하지 못했고, 사용자가 이를 미확인으로 두고 <code>T01_04</code>를 닫기로 정했다. 미달은 없다.</strong></p>
+  <p class="counts"><span class="pass">통과 1</span><span class="fail">미달 0</span><span class="skip">미확인 1</span></p>
+  <p>정해야 할 것: 없음.</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_04</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-10</td></tr>
+  <tr><th>확인한 커밋</th><td>ce5d8eb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A11</td><td>같은 기체·같은 비행 조건으로 <code>abort_on.overheat</code>를 거짓으로 준 계획이 과열 폭발에 이를 때, 참으로 준 계획은 폭발 전에 <code>overheat</code>로 끝난다.</td><td class="skip">미확인</td><td>과열 폭발이 나는 비행의 저장 파일과 방법이 없어(<code>D01_09</code>) 하지 않았다. 게임에서 날린 것이 없다. 사용자가 미확인으로 두고 닫기로 정했다.</td></tr>
+  <tr><td>R01-A38</td><td>발사대에서 궤도 진입까지의 정상 상승 비행과, 궤도에서 자세를 바꾸고 유지하는 비행에서 감시 이벤트가 하나도 남지 않고 감시 사유로 끝나는 계획이 없다.</td><td class="pass">통과</td><td>실제 MCP 호출. 발사대에서 낸 계획 A(계획 21: <code>ascend</code>·<code>warp</code>·<code>circularize</code>)와 궤도에서 낸 계획 B(계획 22: <code>attitude</code>·<code>wait</code>·<code>attitude</code>·<code>wait</code>)가 둘 다 <code>end_reason</code> <code>completed</code>로 끝났다. 이벤트 seq 469~496에 <code>overheat_warning</code>·<code>overheat_critical</code>·<code>tumble_warning</code>·<code>flip_warning</code>이 하나도 없다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음. 과열 중단 확인(<code>R01-A11</code>)에 쓸 폭발 비행체가 따로 없어, 사용자가 2026-12-10에 "폭발 관련 비행체가 따로 없음 그냥 닫음"이라고 정했다(<code>D01_09</code> 결정 다섯째 줄). <code>R01-A11</code>은 미확인인 채로 두고 <code>T01_04</code>를 끝낸 채 닫는다.</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R01-A38</b> 정상 상승(계획 A)과 궤도 자세 비행(계획 B) — 실제 MCP 호출</summary>
+  <p>준비: <code>get_status</code>로 Mod 응답 <code>ok</code> 참, 서버·Mod의 <code>last_error</code> <code>null</code>, 모듈 <code>monitor</code>·<code>condition</code> 등록, <code>editor_list_crafts</code>에 <code>sdd-hammer-orbiter-80</code> 있음을 확인했다. 앞 차수에서 낮은 고도에 떨어져 있던 기체는 <code>debug_launch</code>가 같은 기체로 대체했다. 계획을 내기 전 이벤트 기록의 <code>last_seq</code>는 468이었다(마지막 이벤트는 앞 차수 계획 20의 <code>plan_aborted</code>).</p>
+  <p>계획 A(태스크 문장 그대로: <code>ascend</code> <code>apoapsis_m</code> 80000, <code>heading</code> 90, <code>max_q_kpa</code> 12, <code>max_aoa_deg</code> 2, <code>auto_stage</code> 참 → <code>warp</code> <code>to</code> <code>apoapsis</code>, <code>lead_s</code> 60 → <code>circularize</code> <code>auto_stage</code> 참, <code>abort_on</code> 생략)은 계획 21로 제출되어 <code>get_plan</code>의 <code>abort_on</code>이 <code>part_loss</code> 참, <code>no_thrust</code> 거짓, <code>overheat</code> 참, <code>tumble</code> 거짓, <code>flip</code> 거짓이었다. 결과: <code>state</code> <code>completed</code>, <code>end_reason</code> <code>completed</code>, 제출 <code>ut</code> 126439.30, 끝 <code>ut</code> 126681.76. 단계 <code>ascend</code> 126439.32~126600.90, <code>warp</code> 126600.92(시작과 끝이 같다. <code>warp_completed</code>의 목표 <code>ut</code> 126592.25가 이미 지난 뒤여서 감김 없이 끝났다), <code>circularize</code> 126600.94~126681.76.</p>
+  <p>계획 A의 이벤트: <code>ascend_completed</code>의 <code>max_q_kpa</code> 11.58(한도 12 kPa 아래), <code>max_aoa_deg</code> 13.57(고도 약 33.9 km, 동압 1.12 kPa), 받음각 한도(2°) 초과량의 최대 <code>max_aoa_excess_deg</code> 0.05(<code>ut</code> 126504.08, 동압 10.7 kPa). 단계 분리 <code>stage_activated</code> 3건(단계 2 <code>no_running_engine</code>, 단계 1 <code>boosters_out</code>, 단계 0 <code>no_running_engine</code>). <code>circularize_completed</code>: 근지점 78,029.3 m, 원지점 78,499.6 m, 이심률 0.00035, 경사 0.287°, <code>remaining_dv_mps</code> 0.49.</p>
+  <p>계획 B(태스크 문장 그대로: <code>attitude</code> <code>direction</code> <code>prograde</code> → <code>wait</code> 60 s → <code>attitude</code> <code>pitch</code> 60, <code>heading</code> 0 → <code>wait</code> 60 s)는 궤도에 오른 뒤 계획 22로 제출되었다. 결과: <code>state</code> <code>completed</code>, <code>end_reason</code> <code>completed</code>, 제출 <code>ut</code> 126688.94, 끝 <code>ut</code> 126822.28. 단계 4개가 모두 <code>done</code>이다(첫 <code>attitude</code> 126688.96~126694.58, <code>wait</code> 126694.60~126754.60, 두 번째 <code>attitude</code> 126754.62~126762.26으로 시간 제한 240 s 안, 마지막 <code>wait</code> 126762.28~126822.28). 마지막 <code>wait</code> 동안 읽은 자세는 피치 약 59.997°, 방위 약 359.39°, 각속도 약 0.15°/s였다.</p>
+  <p>이벤트 기록(<code>get_flight_events</code>, <code>since</code> 467): 읽은 첫 계획 이벤트가 seq 469로 계획 제출 직전 <code>last_seq</code> 468 바로 다음이므로 빠진 것이 없고, 마지막 <code>last_seq</code>는 496이다. seq 469~484가 계획 21, 485~496이 계획 22의 이벤트다. 두 계획 어디에도 <code>overheat_warning</code>·<code>overheat_critical</code>·<code>tumble_warning</code>·<code>flip_warning</code>이 없고 <code>plan_aborted</code>도 없다.</p>
+  <p>이 비행은 위 계획 두 개만으로 이루어졌다. 기체를 따로 조종하지 않았고, 같은 계획을 인자를 바꿔 다시 날리지 않았다.</p>
+</details>
+<details>
+  <summary><b>비행 중간 관찰</b> <code>get_flight</code>·<code>get_plan</code> 읽기 — 실제 MCP 호출</summary>
+  <p>계획 A 동안 <code>get_flight</code>를 약 2 game s 간격으로 계속 읽었고, 앞 차수에서 조종 상실로 끝난 발사 후 약 56 s 부근을 지나 상승이 이어졌다. 이 읽기에서 기수가 흔들리거나 구르는 모습은 보이지 않았다.</p>
+  <p>계획 B의 마지막 <code>wait</code> 동안 <code>condition</code>은 최고 온도 비율 약 0.157(<code>liquidEngine3.v2</code>), 각속도 약 0.15°/s, 스로틀 0이었다. 궤도는 원지점 약 78,492 m, 근지점 약 78,031 m로 유지되었다.</p>
+  <p>이 읽기의 시각별 값은 보고서에 옮기지 않았고, 판정은 계획의 <code>end_reason</code>과 이벤트 기록으로 했다.</p>
+</details>
+<details>
+  <summary><b>R01-A11</b> 과열 폭발 비행 — 하지 않음</summary>
+  <p>사용자는 정상 기체 이름(<code>sdd-hammer-orbiter-80</code>)만 알려 주었고 폭발 저장 파일과 폭발을 만드는 방법은 없었다. 알려 주지 않은 것이 필요한 기준만 미확인으로 두고 까닭을 적는다는 태스크의 정함에 따라, <code>debug_load</code>와 과열 폭발 비교 비행은 부르지 않았다. 이후 사용자가 폭발 비행체가 따로 없다며 이 기준을 미확인으로 두고 닫기로 정했다(<code>D01_09</code> 결정 다섯째 줄).</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>과열 폭발 앞에서 <code>overheat</code>로 끝나는지(<code>R01-A11</code>): 폭발 비행체가 따로 없어 하지 않았고, 사용자가 미확인으로 두고 닫기로 정했다.</li>
+  <li>매 물리 프레임 판정 비용이 비행을 방해하지 않는지(<code>R01</code> "전제" 마지막 줄): 판정 비용을 재지 않았다. 두 계획이 끝까지 정상으로 돈 것만 보았고 기준도 없어 판정하지 않는다. 스펙의 그 전제는 "미확인" 그대로다.</li>
+  <li>이 비행에서 읽은 최고 온도 비율은 약 0.16 수준이어서, 과열 경고·중단 문턱(0.8·0.95)을 넘는 동작은 이 비행으로 보지 못했다. 그것은 <code>V01_02</code>와 <code>R01-A11</code>의 몫이다.</li>
+  <li>시험 기체의 승무원 수는 확인하지 않았다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>이미 떠 있던 KSP, Mod 세대 7(<code>mod_logic</code> 0.1.342.27187), 서버 세대 6, <code>last_error</code> <code>null</code>. 코드는 바꾸지 않았고 게시하지 않았다.</li>
+    <li>게임 확인은 모두 실제 <code>mcp__kspbridge__*</code> 호출이다(<code>get_status</code>, <code>editor_list_crafts</code>, <code>debug_launch</code>, <code>wait_ready</code>, <code>get_flight</code>, <code>get_flight_events</code>, <code>submit_plan</code>, <code>get_plan</code>). 직접 호출(MCP 우회)은 없다. 화면 캡처와 키 입력은 쓰지 않았다.</li>
+    <li>만든 저장 파일: 없음. 끝난 뒤: 비행 장면, 기체 <code>sdd-hammer-orbiter-80</code>이 고도 약 78.4 km 원궤도(<code>ORBITING</code>)에 계획 B의 자세(피치 60°, 방위 약 359°)로 남아 있다. 실행 중인 계획 없음, 마지막 계획 22 <code>completed</code>, 이벤트 기록의 <code>last_seq</code> 496.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>차수 1(2026-12-10): 둘 다 미확인. 기본 인자로 낸 계획 A(계획 20)가 <code>ascend</code>에서 <code>step_failed</code>로 끝났다(<code>plan_aborted</code>의 <code>detail</code>: 대기 중 기수가 목표에서 49.1° 벗어난 상태가 3 s 이어짐, 동압 11.05 kPa, 추력 364 kN). 그래서 정상 상승 확인과 자세 확인을 못 했고, 폭발 저장 파일이 없어 <code>R01-A11</code>도 하지 않았다. 이번 차수는 태스크가 정한 상승 인자(<code>max_q_kpa</code> 12, <code>max_aoa_deg</code> 2)로 다시 날렸고, 두 차수의 결과가 갈린 원인은 이 확인으로 알 수 없다.</li>
+</ul>
+
+</body>
+</html>
