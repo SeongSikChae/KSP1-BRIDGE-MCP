@@ -109,6 +109,7 @@ namespace KspBridge.Mod.Modules.Flight
                 ["time_warp"] = TimeWarp(d.Warp),
                 ["mass_t"] = d.Mass,
                 ["thrust_kn"] = d.Thrust,
+                ["condition"] = Condition(d),
                 ["twr"] = Twr(d.Thrust, d.Mass, d.Gravity),
                 ["stage"] = StageSummary(d),
                 ["delta_v_ready"] = d.DeltaVReady,
@@ -133,6 +134,20 @@ namespace KspBridge.Mod.Modules.Flight
             ["mode"] = !(warp.Rate > 1) ? "none" : warp.Physics ? "physics" : "rails",
             ["on_rails"] = warp.OnRails,
         };
+
+        /// <summary>The condition part of the answer: all five values are null on rails (not measured there).</summary>
+        private static Dictionary<string, object> Condition(FlightData d)
+        {
+            bool rails = d.Warp.OnRails;
+            return new Dictionary<string, object>
+            {
+                ["max_temp_ratio"] = rails ? null : (object)d.MaxTempRatio,
+                ["max_temp_part"] = rails || !d.MaxTempRatio.HasValue ? null : d.MaxTempPart,
+                ["angular_rate_dps"] = rails ? null : (object)d.AngularRateDps,
+                ["aoa_deg"] = rails ? null : (object)d.AoaDeg,
+                ["q_kpa"] = rails ? null : (object)d.QKpa,
+            };
+        }
 
         /// <summary>Current thrust over weight at the vessel's position; 0 when mass or gravity is 0.</summary>
         public static double Twr(double thrustKn, double massT, double gravity)

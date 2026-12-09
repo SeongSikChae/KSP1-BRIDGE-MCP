@@ -98,6 +98,21 @@ namespace KspBridge.Mod.Modules.Flight
         public double Mass;
         public double Thrust;
 
+        /// <summary>Size of the angular velocity (°/s).</summary>
+        public double AngularRateDps;
+
+        /// <summary>Angle between the nose and the surface velocity (°); null when the surface speed is below 1 m/s.</summary>
+        public double? AoaDeg;
+
+        /// <summary>Dynamic pressure (kPa).</summary>
+        public double QKpa;
+
+        /// <summary>Largest part temperature ratio; null when no part has one, and left null by <see cref="FlightSnapshot.TakeBasic"/>.</summary>
+        public double? MaxTempRatio;
+
+        /// <summary>Internal name of the part with <see cref="MaxTempRatio"/>; null together with it.</summary>
+        public string MaxTempPart;
+
         /// <summary>Gravity at the vessel's centre of mass (m/s²).</summary>
         public double Gravity;
 

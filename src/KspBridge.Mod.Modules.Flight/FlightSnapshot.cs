@@ -16,8 +16,35 @@ namespace KspBridge.Mod.Modules.Flight
         {
             FlightData d = TakeBasic(v);
             AddPartLists(v, d);
+            AddHottestPart(v, d);
             AddDeltaV(v, d);
             return d;
+        }
+
+        /// <summary>Fills <paramref name="into"/> (cleared first) with the temperatures of the vessel's parts. The caller owns the list so
+        /// a per-frame reader can reuse it.</summary>
+        public static void ReadTemperatures(Vessel v, List<PartTemperatures> into)
+        {
+            into.Clear();
+            foreach (Part p in v.parts)
+            {
+                if (p == null)
+                    continue;
+                into.Add(new PartTemperatures(p.persistentId, p.partInfo != null ? p.partInfo.name : null, p.temperature, p.maxTemp,
+                    p.skinTemperature, p.skinMaxTemp));
+            }
+        }
+
+        private static void AddHottestPart(Vessel v, FlightData d)
+        {
+            List<PartTemperatures> parts = new List<PartTemperatures>();
+            ReadTemperatures(v, parts);
+            PartTemperatures? hottest = VesselCondition.Hottest(parts);
+            if (hottest.HasValue)
+            {
+                d.MaxTempRatio = hottest.Value.Ratio.Value.Value;
+                d.MaxTempPart = hottest.Value.Name;
+            }
         }
 
         /// <summary>
@@ -29,6 +56,7 @@ namespace KspBridge.Mod.Modules.Flight
             CelestialBody body = v.mainBody;
             Orbit orbit = v.orbit;
             Transform reference = v.ReferenceTransform;
+            Vec nose = reference != null ? V(reference.up) : Vec.Zero;
 
             return new FlightData
             {
@@ -57,7 +85,7 @@ namespace KspBridge.Mod.Modules.Flight
                 Up = V(v.up),
                 North = V(v.north),
                 East = V(v.east),
-                Nose = reference != null ? V(reference.up) : Vec.Zero,
+                Nose = nose,
                 Top = reference != null ? -V(reference.forward) : Vec.Zero,
                 Warp = Warp(v),
                 Throttle = v.ctrlState != null ? v.ctrlState.mainThrottle : 0,
@@ -65,6 +93,9 @@ namespace KspBridge.Mod.Modules.Flight
                 Rcs = v.ActionGroups[KSPActionGroup.RCS],
                 Mass = v.GetTotalMass(),
                 Thrust = Thrust(v),
+                AngularRateDps = VesselCondition.AngularRateDps(V(v.angularVelocity)),
+                AoaDeg = VesselCondition.AngleOfAttackDeg(nose, V(v.srf_velocity)),
+                QKpa = v.dynamicPressurekPa,
                 Gravity = FlightGlobals.getGeeForceAtPosition(v.CoMD).magnitude,
                 CurrentStage = v.currentStage,
                 BodyInfo = new BodyData

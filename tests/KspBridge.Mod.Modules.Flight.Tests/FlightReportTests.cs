@@ -63,7 +63,7 @@ namespace KspBridge.Mod.Modules.Flight.Tests
         private static readonly string[] DefaultKeys =
         {
             "vessel", "situation", "body", "ut", "met_s", "position", "speed", "orbit", "attitude", "control", "time_warp", "mass_t", "thrust_kn",
-            "twr", "stage", "delta_v_ready", "delta_v_not_ready_reason",
+            "condition", "twr", "stage", "delta_v_ready", "delta_v_not_ready_reason",
         };
 
         [TestMethod]
@@ -71,6 +71,70 @@ namespace KspBridge.Mod.Modules.Flight.Tests
         {
             Dictionary<string, object> a = FlightReport.Build(Pad(), FlightInclude.None);
             CollectionAssert.AreEquivalent(DefaultKeys, a.Keys.ToArray());
+        }
+
+        private static FlightData Watched(bool onRails)
+        {
+            FlightData d = Pad();
+            d.MaxTempRatio = 0.62;
+            d.MaxTempPart = "b";
+            d.AngularRateDps = 12.5;
+            d.AoaDeg = 3.0;
+            d.QKpa = 1.5;
+            d.Warp = new WarpState { OnRails = onRails };
+            return d;
+        }
+
+        private static readonly string[] ConditionKeys = { "max_temp_ratio", "max_temp_part", "angular_rate_dps", "aoa_deg", "q_kpa" };
+
+        [TestMethod]
+        public void Condition_HasItsFiveFields()
+        {
+            Dictionary<string, object> c = Obj(FlightReport.Build(Watched(false), FlightInclude.None), "condition");
+
+            CollectionAssert.AreEquivalent(ConditionKeys, c.Keys.ToArray());
+            Assert.AreEqual(0.62, (double)c["max_temp_ratio"]);
+            Assert.AreEqual("b", c["max_temp_part"]);
+            Assert.AreEqual(12.5, (double)c["angular_rate_dps"]);
+            Assert.AreEqual(3.0, (double)c["aoa_deg"]);
+            Assert.AreEqual(1.5, (double)c["q_kpa"]);
+        }
+
+        [TestMethod]
+        public void Condition_IsAllNullOnRails()
+        {
+            Dictionary<string, object> c = Obj(FlightReport.Build(Watched(true), FlightInclude.None), "condition");
+
+            CollectionAssert.AreEquivalent(ConditionKeys, c.Keys.ToArray());
+            foreach (string key in ConditionKeys)
+                Assert.IsNull(c[key], key);
+        }
+
+        [TestMethod]
+        public void Condition_KeepsTheOtherValuesWithoutAngleOfAttack()
+        {
+            FlightData d = Watched(false);
+            d.AoaDeg = null;
+
+            Dictionary<string, object> c = Obj(FlightReport.Build(d, FlightInclude.None), "condition");
+
+            Assert.IsNull(c["aoa_deg"]);
+            Assert.AreEqual(0.62, (double)c["max_temp_ratio"]);
+            Assert.AreEqual("b", c["max_temp_part"]);
+            Assert.AreEqual(12.5, (double)c["angular_rate_dps"]);
+            Assert.AreEqual(1.5, (double)c["q_kpa"]);
+        }
+
+        [TestMethod]
+        public void Condition_PartIsNullWithoutARatio()
+        {
+            FlightData d = Watched(false);
+            d.MaxTempRatio = null;
+
+            Dictionary<string, object> c = Obj(FlightReport.Build(d, FlightInclude.None), "condition");
+
+            Assert.IsNull(c["max_temp_ratio"]);
+            Assert.IsNull(c["max_temp_part"]);
         }
 
         [TestMethod]
