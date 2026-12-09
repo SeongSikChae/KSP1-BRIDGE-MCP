@@ -12,6 +12,15 @@ namespace KspBridge.Server.Modules.Core
         private const string NoAoaFrame = "null when no frame counted the angle of attack.";
         private const string NoExcessFrame = "null when no frame had both the angle of attack and the angle of attack limit.";
         private const string NoPlanId = "This event has no plan_id.";
+        private const string Monitor = "Field of overheat_warning, overheat_critical, tumble_warning and flip_warning: ";
+        private const string OverheatMonitor = "Field of overheat_warning and overheat_critical: ";
+        private const string NoExit =
+            "An enter may have no matching exit: when the plan ends, the active vessel goes on rails or the part leaves the " +
+            "active vessel, the state is cleared without an exit event.";
+        private const string NoExitVessel =
+            "An enter may have no matching exit: when the plan ends or the active vessel goes on rails, the state is cleared " +
+            "without an exit event.";
+        private const string OverheatFields = "phase, part, part_id, ratio, side";
 
         public static IReadOnlyList<ListItem> All { get; } =
         [
@@ -35,7 +44,8 @@ namespace KspBridge.Server.Modules.Core
             new("throttle_cut",
                 Event + "from control steps. The throttle was set to 0 because a plan that had set up the throttle (with a " +
                 "throttle step, ascend, circularize or execute_node) ended by planner_abort, step_failed, timeout, reload, " +
-                "part_loss or no_thrust while its vessel was still the active one. " + NoPlanId + " Its field from is the " +
+                "part_loss, no_thrust, overheat, tumble or flip while its vessel was still the active one. " + NoPlanId +
+                " Its field from is the " +
                 "throttle value just before the throttle was set to 0; that throttle is the same one the field throttle of " +
                 "get_flight shows."),
             new("stage_activated",
@@ -55,6 +65,38 @@ namespace KspBridge.Server.Modules.Core
                 Event + "from execute_node, the burn of the first maneuver node finished and the step completed."),
             new("parts_lost",
                 Event + "the vessel lost parts; recorded whenever that happens while a plan runs."),
+            new("overheat_warning",
+                Event + "from the plan monitor, a part of the active vessel entered or left the overheat warning state; one event " +
+                "per part, recorded only while a plan runs and not while the active vessel is on rails. The part's temperature " +
+                "ratio is the larger of its internal ratio (temperature / maxTemp) and its skin ratio (skinTemperature / " +
+                "skinMaxTemp), leaving out a side whose limit is 0 or less; a part with no such limit has no ratio and gives no " +
+                "event. The part enters the state, with phase enter, on the frame its ratio is 0.8 or more, and leaves it, with " +
+                "phase exit, on the frame its ratio is below 0.78. An enter is recorded once when the state is entered, not on " +
+                "every frame. " + NoExit + " Fields: " + OverheatFields + "."),
+            new("overheat_critical",
+                Event + "from the plan monitor, a part of the active vessel entered or left the overheat critical state; one " +
+                "event per part, recorded only while a plan runs and not while the active vessel is on rails, whatever " +
+                "abort_on.overheat is. The part's temperature ratio is the one of overheat_warning. The part enters the state, " +
+                "with phase enter, on the frame its ratio is 0.95 or more, and leaves it, with phase exit, on the frame its " +
+                "ratio is below 0.93. An enter is recorded once when the state is entered, not on every frame. If " +
+                "abort_on.overheat is on, the plan ends with the end reason overheat on the frame of an enter. " + NoExit +
+                " Fields: " + OverheatFields + "."),
+            new("tumble_warning",
+                Event + "from the plan monitor, the active vessel entered or left the tumbling state; recorded only while a plan " +
+                "runs and not while the vessel is on rails. The vessel enters the state, with phase enter, when the magnitude of " +
+                "its angular velocity has been 90 deg/s or more for 0.5 s of game time, and leaves it, with phase exit, when it " +
+                "has been below 90 deg/s for 0.5 s of game time. An enter is recorded once when the state is entered, not on " +
+                "every frame. If abort_on.tumble is on, the plan ends with the end reason tumble on the frame of an enter. " +
+                NoExitVessel + " Fields: phase, angular_rate_dps."),
+            new("flip_warning",
+                Event + "from the plan monitor, the active vessel entered or left the flipping state, the nose far from the " +
+                "direction of travel; recorded only while a plan runs and not while the vessel is on rails. A frame counts for " +
+                "the angle of attack only when the thrust is above 0, the dynamic pressure is 2 kPa or more and the angle of " +
+                "attack exists; any other frame counts as an angle of attack below 30 deg. The vessel enters the state, with " +
+                "phase enter, when the counted angle of attack has been 30 deg or more for 1 s of game time, and leaves it, with " +
+                "phase exit, when it has been below 30 deg for 1 s of game time. An enter is recorded once when the state is " +
+                "entered, not on every frame. If abort_on.flip is on, the plan ends with the end reason flip on the frame of " +
+                "an enter. " + NoExitVessel + " Fields: phase, aoa_deg, q_kpa, thrust_kn."),
 
             new("conditions",
                 "Field of condition_met: every condition of the wait_until step, one entry each, with the compared value's " +
@@ -150,6 +192,23 @@ namespace KspBridge.Server.Modules.Core
             new("cause",
                 EachPart + "what the game said destroyed it: crash, collision, crash_splashdown, overheat, over_g, " +
                 "over_pressure, or null when it said nothing."),
+
+            new("phase", Monitor + "enter when the part or the vessel entered the state, exit when it left the state."),
+            new("part", OverheatMonitor + "the internal name of the part."),
+            new("part_id",
+                OverheatMonitor + "the game's id of the part, which tells apart parts of the same name, such as symmetric " +
+                "parts."),
+            new("ratio", OverheatMonitor + "the part's temperature ratio (no unit) on the frame of the event."),
+            new("side",
+                OverheatMonitor + "which side set the temperature ratio, internal or skin; internal when both ratios are " +
+                "equal."),
+            new("angular_rate_dps",
+                "Field of tumble_warning: the magnitude of the vessel's angular velocity (deg/s) on the frame of the event."),
+            new("aoa_deg",
+                "Field of flip_warning: the angle of attack (deg) on the frame of the event; null when that frame had no angle " +
+                "of attack."),
+            new("q_kpa", "Field of flip_warning: the dynamic pressure (kPa) on the frame of the event."),
+            new("thrust_kn", "Field of flip_warning: the vessel's thrust (kN) on the frame of the event."),
         ];
     }
 }

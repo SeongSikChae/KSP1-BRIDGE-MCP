@@ -46,6 +46,23 @@ namespace KspBridge.Server.Modules.Core
                 "Appears in two places. End reason: the throttle was up and every engine that ran was out. abort_on key: " +
                 "whether that ends the plan; off by default so a plan can wait for burnout and stage, turn it on with " +
                 "abort_on={\"no_thrust\":true}."),
+            new("overheat",
+                "Appears in two places. End reason: a part of the active vessel entered the overheat critical state (its " +
+                "temperature ratio reached 0.95 or more), so the plan ended on the frame of that overheat_critical enter event; " +
+                "end_detail names the part, with its part_id, its temperature ratio and whether that ratio is the internal or " +
+                "the skin one, for the part with the highest ratio among those that entered on that frame. abort_on key: " +
+                "whether that ends the plan; on by default, turn it off with abort_on={\"overheat\":false}."),
+            new("tumble",
+                "Appears in two places. End reason: the vessel entered the tumbling state (its angular velocity stayed at 90 " +
+                "deg/s or more for 0.5 s), so the plan ended on the frame of that tumble_warning enter event; end_detail has " +
+                "the magnitude of the angular velocity. abort_on key: whether that ends the plan; off by default, turn it on " +
+                "with abort_on={\"tumble\":true}."),
+            new("flip",
+                "Appears in two places. End reason: the vessel entered the flipping state (its angle of attack stayed at 30 " +
+                "deg or more for 1 s while the thrust was above 0 and the dynamic pressure was 2 kPa or more), so the plan " +
+                "ended on the frame of that flip_warning enter event; end_detail has the angle of attack, the dynamic " +
+                "pressure and the thrust. abort_on " +
+                "key: whether that ends the plan; off by default, turn it on with abort_on={\"flip\":true}."),
 
             new("elapsed_s", Progress + "game seconds since the plan was submitted."),
             new("step_elapsed_s", Progress + "game seconds since the current step began; " + BeforeStep),

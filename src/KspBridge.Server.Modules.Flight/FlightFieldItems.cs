@@ -9,6 +9,7 @@ namespace KspBridge.Server.Modules.Flight
         private const string Attitude = "Field of attitude (navball angles): ";
         private const string Control = "Field of control: ";
         private const string TimeWarp = "Field of time_warp: ";
+        private const string Condition = "Field of condition: ";
         private const string Stage = "Field of stage: ";
         private const string StageEntry = "Field of each entry of stages: ";
         private const string Resource = "Field of each entry of resources: ";
@@ -71,6 +72,24 @@ namespace KspBridge.Server.Modules.Flight
             new("mode", TimeWarp + "the kind of warp in effect: none, rails or physics."),
             new("on_rails",
                 TimeWarp + "whether the vessel is out of the physics, which is also so for a moment after rails warp."),
+
+            new("condition",
+                "Group of fields with values for watching the active vessel for trouble: heat, spin and angle of attack. It " +
+                "is in the default answer whether or not a plan runs; every value in it is null while the vessel is on rails."),
+            new("max_temp_ratio",
+                Condition + "the largest temperature ratio (no unit) among the active vessel's parts. A part's ratio is the " +
+                "larger of its internal ratio (temperature / maxTemp) and its skin ratio (skinTemperature / skinMaxTemp), " +
+                "leaving out a side whose limit is 0 or less; a part with no such limit has no ratio. null on rails, or when " +
+                "no part has a ratio."),
+            new("max_temp_part",
+                Condition + "the internal name of the part that has max_temp_ratio; null when max_temp_ratio is null. Which " +
+                "part it is when several have the same ratio is not defined."),
+            new("angular_rate_dps",
+                Condition + "the magnitude of the vessel's angular velocity, in degrees per second; null on rails."),
+            new("aoa_deg",
+                Condition + "the angle of attack, in degrees; null on rails or when there is none (the surface speed is below " +
+                "1 m/s)."),
+            new("q_kpa", Condition + "the dynamic pressure, in kPa; null on rails."),
 
             new("mass_t", "The vessel's mass now, in tonnes (t)."),
             new("thrust_kn", "The vessel's current thrust, in kN."),
