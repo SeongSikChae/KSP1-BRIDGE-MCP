@@ -6,8 +6,9 @@ namespace KspBridge.Mod.Modules.Control
     internal static class ThrottleRule
     {
         /// <summary>
-        /// The plan did not complete and its vessel is still there: abort, step failure, timeout, reload, part loss or no thrust. A
-        /// scene change, a new flight, a vessel change and a destroyed vessel leave the throttle alone.
+        /// The plan did not complete and its vessel is still there: abort, step failure, timeout, reload, part loss, no thrust,
+        /// overheat, tumble or flip. A scene change, a new flight, a vessel change and a destroyed vessel leave the throttle alone.
+        /// The last three are reasons of the monitor module, not of the core, so they are written as text here.
         /// </summary>
         public static bool ShouldCut(string endReason, bool sameVessel)
         {
@@ -21,6 +22,9 @@ namespace KspBridge.Mod.Modules.Control
                 case EndReasons.Reload:
                 case EndReasons.PartLoss:
                 case EndReasons.NoThrust:
+                case "overheat":
+                case "tumble":
+                case "flip":
                     return true;
                 default:
                     return false;
