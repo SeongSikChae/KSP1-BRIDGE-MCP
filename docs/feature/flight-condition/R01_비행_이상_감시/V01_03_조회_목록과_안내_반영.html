@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_03 조회 목록·ReadMe·단계 설명 반영</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_03 조회 목록·ReadMe·단계 설명 반영</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 5건이 모두 통과했다. 2차에서 구현 후 검토 지적 1에 따라 바뀐 <code>flip</code> 항목의 뜻(추력과 동압의 문턱을 적음)을 다시 게시해 읽었고, 조회 도구 세 개의 이름 집합이 73·31·72개로 이름 목록과 같고 새 항목에 모두 뜻이 있으며, <code>list_step_types</code>의 <code>throttle</code> 설명과 <code>ReadMe.md</code>의 두 표(종료 사유 표, 단계 표 <code>throttle</code> 줄)에 <code>overheat</code>·<code>tumble</code>·<code>flip</code>이 들어 있다.</strong></p>
+  <p class="counts"><span class="pass">통과 5</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음.</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-10</td></tr>
+  <tr><th>확인한 커밋</th><td>92fd659 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A36</td><td><code>list_event_types</code>·<code>list_plan_fields</code>·<code>list_flight_fields</code>를 이름 없이 부른 답에 새 이름이 모두 있고 항목마다 뜻이 있으며, <code>throttle_cut</code>의 뜻에 <code>overheat</code>·<code>tumble</code>·<code>flip</code>이 들어 있다.</td><td class="pass">통과</td><td>실제 MCP 호출(2차에 다시 게시한 뒤 다시 읽음). 답의 이름이 각각 73개, 31개, 72개(중복 없음)이고 이름 목록과 하나씩 대조해 같았다(차이 0). 새 이름 22개(이벤트 종류 4, 이벤트 필드 9, 종료 사유 겸 키 3, 비행 필드 6)의 <code>description</code>이 모두 비어 있지 않았고, <code>throttle_cut</code>의 사유 목록 끝이 "…, part_loss, no_thrust, overheat, tumble or flip"이다.</td></tr>
+  <tr><td>R01-A37</td><td><code>ReadMe.md</code>의 종료 사유 표에 <code>overheat</code>·<code>tumble</code>·<code>flip</code> 줄과 각 <code>abort_on</code> 키·기본값이 있다.</td><td class="pass">통과</td><td>직접 실행(문서, 2차에 다시 실행). 태스크의 <code>Select-String</code> 명령이 세 줄을 냈다. <code>overheat</code> 줄은 "<code>overheat</code>, 기본 켜짐", <code>tumble</code> 줄은 "<code>tumble</code>, 기본 꺼짐", <code>flip</code> 줄은 "<code>flip</code>, 기본 꺼짐".</td></tr>
+  <tr><td>R01-A39</td><td>이벤트 종류 <code>overheat_warning</code>·<code>overheat_critical</code>·<code>tumble_warning</code>·<code>flip_warning</code>의 뜻에 짝인 <code>exit</code>가 남지 않을 수 있다는 것이 들어 있다.</td><td class="pass">통과</td><td>실제 MCP 호출(2차에 다시 읽음). <code>names</code>에 네 이름을 주어 네 항목을 받았고, 네 <code>description</code> 모두 "An enter may have no matching exit: when the plan ends, …, the state is cleared without an exit event."를 담았다.</td></tr>
+  <tr><td>R01-A40</td><td><code>ReadMe.md</code> 단계 표의 <code>throttle</code> 줄에 스로틀을 0으로 내리는 종료 사유로 <code>overheat</code>·<code>tumble</code>·<code>flip</code>이 이름 그대로 들어 있다.</td><td class="pass">통과</td><td>직접 실행(문서, 2차에 다시 실행). 태스크의 <code>Select-String</code> 명령이 한 줄을 냈고, "…부품 손실·추력 없음·<code>overheat</code>(과열)·<code>tumble</code>(구르기)·<code>flip</code>(뒤집힘)으로 끝나면 0으로 내린다"가 있다.</td></tr>
+  <tr><td>R01-A41</td><td><code>list_step_types</code>의 단계 <code>throttle</code> 설명에 스로틀을 0으로 내리는 종료 사유로 <code>overheat</code>·<code>tumble</code>·<code>flip</code>이 이름 그대로 들어 있다.</td><td class="pass">통과</td><td>실제 MCP 호출(게임이 떠 있고 비행 장면이 준비됨, 2차에 다시 읽음). <code>throttle</code> 항목이 "…by planner_abort, step_failed, timeout, reload, part_loss, no_thrust, overheat, tumble or flip the throttle is set to 0 (event throttle_cut)"를 담았다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R01-A36</b> 조회 도구 세 개의 이름 집합과 뜻</summary>
+  <p>경로: 실제 MCP 호출(<code>mcp__kspbridge__list_event_types</code>, <code>list_plan_fields</code>, <code>list_flight_fields</code>를 <code>names</code> 없이 호출). 호출은 아래 게시와 <code>get_status</code> 확인 뒤에 했다.</p>
+  <p>2차에서 더 본 것(실제 MCP 호출): <code>list_plan_fields</code>에 <code>names</code> <code>["flip","overheat","tumble"]</code>를 주어 세 항목을 받았다. <code>flip</code>의 뜻이 "…its angle of attack stayed at 30 deg or more for 1 s while the thrust was above 0 and the dynamic pressure was 2 kPa or more…"로 검토 지적 1이 정한 구절을 담는다. 같은 문턱이 <code>flip_warning</code> 항목("A frame counts for the angle of attack only when the thrust is above 0, the dynamic pressure is 2 kPa or more…")과 <code>ReadMe.md</code> 종료 사유 표 <code>flip</code> 줄(추력이 있고 동압이 2 kPa 이상인 프레임)에도 같게 적혀 있다. <code>overheat</code>(0.95 이상, <code>overheat_critical</code>의 <code>enter</code> 프레임에 끝남, <code>end_detail</code>에 부품·<code>part_id</code>·비율·측면)와 <code>tumble</code>(90°/s 이상 0.5초, <code>tumble_warning</code>의 <code>enter</code> 프레임에 끝남, <code>end_detail</code>에 각속도 크기)은 서로, 그리고 <code>abort_on</code> 기본값(<code>overheat</code> 켜짐, 나머지 꺼짐)과 모순이 없다. <code>list_plan_fields</code> 전체 31개의 이름 집합은 <code>names</code> 없는 호출에서도 이름 목록과 같았다.</p>
+  <p>이름 대조(진단용 계산, MCP 검증 아님): MCP 답에서 옮겨 적은 이름 목록을 PowerShell로 tool-guide <code>C01-I1</code>의 이름 목록과 비교했다. 세 목록 모두 중복 0, 차이 0이다. 항목 수는 소스의 항목 정의를 직접 센 값(<code>EventTypeItems.cs</code> 73, <code>PlanFieldItems.cs</code> 31, <code>FlightFieldItems.cs</code> 72)과도 같다.</p>
+  <p><code>list_event_types</code>: 이벤트 종류 23개(기존 19 + <code>overheat_warning</code>, <code>overheat_critical</code>, <code>tumble_warning</code>, <code>flip_warning</code>)와 이벤트 필드 50개(기존 41 + <code>phase</code>, <code>part</code>, <code>part_id</code>, <code>ratio</code>, <code>side</code>, <code>angular_rate_dps</code>, <code>aoa_deg</code>, <code>q_kpa</code>, <code>thrust_kn</code>)로 73개. 이름을 응답 순서대로 세어 계약의 이름 목록과 대조했다.</p>
+  <p><code>list_plan_fields</code>: 필드 17개 + 종료 사유 11개(기존) + <code>overheat</code>, <code>tumble</code>, <code>flip</code> = 31개. 이 세 이름은 종료 사유이면서 <code>abort_on</code> 키라서 한 항목씩이고, 뜻에 "Appears in two places"로 두 자리(종료 사유, <code>abort_on</code> 키와 기본값)를 적었다.</p>
+  <p><code>list_flight_fields</code>: 기존 66개 + <code>condition</code>, <code>max_temp_ratio</code>, <code>max_temp_part</code>, <code>angular_rate_dps</code>, <code>aoa_deg</code>, <code>q_kpa</code> = 72개. 새 필드의 뜻은 "Field of condition: …" 머리말을 쓴다. <code>angular_rate_dps</code>·<code>aoa_deg</code>·<code>q_kpa</code>는 이벤트 필드와 비행 필드 양쪽에 있고 도구마다 한 항목씩이다(태스크 단계 1의 4번).</p>
+  <p>참고(판정 기준 밖): 새 항목의 뜻을 <code>R01-R2</code>~<code>R01-R17</code>, <code>C01-I1</code>~<code>C01-I5</code>와 읽어 대조했다. 문턱(0.8/0.78, 0.95/0.93, 90°/s·0.5 s, 30°·1 s·2 kPa), <code>end_detail</code>이 담는 값, 기본값(<code>overheat</code> 켜짐, 나머지 꺼짐), 레일 위의 <code>null</code>, 받음각이 없을 때의 <code>null</code>이 모두 문서와 같았고 승인 문서에 없는 동작을 적은 곳은 찾지 못했다.</p>
+</details>
+<details>
+  <summary><b>R01-A37, R01-A40</b> <code>ReadMe.md</code> 두 표</summary>
+  <p>경로: 직접 실행(문서). 1차와 2차에 같은 명령을 실행했고 결과가 같았다. <code>Select-String -Path ReadMe.md -Pattern '^\| `(overheat|tumble|flip)` \|'</code>가 세 줄을 냈다(<code>overheat</code>: 활성 기체 부품의 온도 비율이 0.95 이상이 됨 / <code>tumble</code>: 각속도 크기가 90°/s 이상인 상태가 0.5초 이어짐 / <code>flip</code>: 추력이 있고 동압이 2 kPa 이상인 프레임에서 받음각이 30° 이상인 상태가 1초 이어짐). <code>Select-String -Path ReadMe.md -Pattern '^\| `throttle` \|'</code>가 한 줄을 냈다. 모두 MCP 검증 대상이 아니다.</p>
+</details>
+<details>
+  <summary><b>R01-A39</b> 네 이벤트의 <code>exit</code> 문장</summary>
+  <p>경로: 실제 MCP 호출(<code>list_event_types</code>, <code>names</code> <code>["overheat_warning","overheat_critical","tumble_warning","flip_warning"]</code>). 1차와 2차 모두 같은 문장이 나왔다. 과열 둘은 "when the plan ends, the active vessel goes on rails or the part leaves the active vessel", 구르기·뒤집힘은 "when the plan ends or the active vessel goes on rails"가 이 문장에 이어서 나온다(<code>R01-R21</code>과 같은 사유).</p>
+</details>
+<details>
+  <summary><b>R01-A41</b> <code>list_step_types</code>의 <code>throttle</code></summary>
+  <p>경로: 실제 MCP 호출(<code>list_step_types</code>). 이 응답은 조회 도구가 아니라 Mod가 돌려주므로 게시한 Mod 세대(아래)가 만든 문자열이다. 이 검증은 이전 조회 답을 본 적 없는 새 검증 역할이 직접 읽었고, 읽은 것은 도구 설명이 아니라 도구가 돌려준 응답 본문이다. 2차에도 다시 게시한 Mod 세대에서 읽었고 <code>throttle</code> 항목의 같은 구절("…part_loss, no_thrust, overheat, tumble or flip the throttle is set to 0 (event throttle_cut)")이 나왔다.</p>
+</details>
+<details>
+  <summary><b>빌드·시험·게시</b> 직접 실행과 실제 MCP 호출</summary>
+  <p>1차의 빌드·시험·게시 기록이다. 2차는 이 아래 "2차(2026-12-10)" 문단이 이어서 적는다.</p>
+  <p>빌드(직접 실행): <code>dotnet build KspBridge.slnx</code> → 경고 0, 오류 0. 시험(직접 실행): <code>dotnet test KspBridge.slnx</code> → 끝 코드 0, 모든 프로젝트 통과 / 실패 0(Check 86, Server.Core 1, Debug 48, Flight 50, Monitor 25, Mod.Core 76, Measure 46, Condition 79, Control 133, Editor 114, Ascent 82, Maneuver 49, Warp 175, Server 45). 항목 수(직접 셈): <code>EventTypeItems.cs</code> 73, <code>PlanFieldItems.cs</code> 31, <code>FlightFieldItems.cs</code> 72.</p>
+  <p>게시 전 <code>get_status</code>(실제 MCP 호출): <code>mod.ok</code> 참, <code>ready</code> 참, 장면 FLIGHT, 계획 19는 <code>aborted</code>(<code>end_reason</code> <code>overheat</code>)로 실행 중인 계획 없음, <code>controller.attached</code> 거짓. 활성 기체는 앞 검증이 남긴 <code>sdd-reentry-probe</code>(<code>get_flight</code>: 고도 -0.84 m, <code>mass_t</code> 0, 스로틀 0, 감시 값은 <code>max_temp_ratio</code> <code>null</code>)라서 누군가 진행 중인 비행이 아니라고 보고 게시했다. 서버 세대 2, Mod 세대 5, <code>mod_logic</code> 0.1.342.23777.</p>
+  <p>게시(직접 실행): <code>dotnet publish src/KspBridge.Mod.Core</code>, <code>src/KspBridge.Server.Modules.Core</code>, <code>src/KspBridge.Server.Modules.Flight</code>, 모두 끝 코드 0. 게시 뒤 <code>get_status</code>(실제 MCP 호출): 서버 세대 2 → 4, Mod 세대 5 → 6, <code>mod_logic</code> 0.1.342.23777 → 0.1.342.26757, 두 쪽 <code>last_error</code> <code>null</code>, <code>ready</code> 참, 모듈 목록에 <code>monitor</code> 포함. 장면 로드 직후 실패는 없었다(장면·기체를 바꾸지 않았다).</p>
+  <p><b>2차(2026-12-10)</b> 변경 사유: 구현 후 검토 지적 1에 따라 <code>PlanFieldItems.cs</code>의 <code>flip</code> 항목 뜻의 한 구절이 "while thrust and dynamic pressure were there"에서 "while the thrust was above 0 and the dynamic pressure was 2 kPa or more"로 바뀌었다(사용자 답 "문턱을 적음"). 지적 2에 따라 <code>R01-R24</code> 괄호의 "바뀔 것"이 "이름 목록"으로, tool-guide <code>C01-I1</code>에 문장 하나가 고쳐졌다(뜻 변화 없음, 문서만). 서버 모듈 코드가 바뀌어 다시 게시하고 영향받는 기준을 다시 확인했다.</p>
+  <p>빌드(직접 실행): <code>dotnet build KspBridge.slnx</code> → 경고 0, 오류 0. 시험(직접 실행): <code>dotnet test KspBridge.slnx</code> → 끝 코드 0, 모든 프로젝트 통과 / 실패 0(Server.Core 1, Flight 50, Ascent 82, Maneuver 49, Measure 46, Monitor 25, Debug 48, Check 86, Condition 79, Mod.Core 76, Control 133, Editor 114, Warp 175, Server 45; 1차와 같은 수).</p>
+  <p>게시 전 <code>get_status</code>(실제 MCP 호출): <code>mod.ok</code> 참, <code>ready</code> 참, 장면 FLIGHT, 계획 19는 <code>aborted</code>(<code>end_reason</code> <code>overheat</code>)로 실행 중인 계획 없음, <code>controller.attached</code> 거짓. 활성 기체는 앞 검증이 남긴 <code>sdd-reentry-probe</code>(고도 -0.8 m)이고 1차와 같은 상태라서 누군가 진행 중인 비행이 아니라고 보고 게시했다. 서버 세대 4, Mod 세대 6, <code>mod_logic</code> 0.1.342.26757.</p>
+  <p>게시(직접 실행): <code>dotnet publish src/KspBridge.Mod.Core</code>, <code>src/KspBridge.Server.Modules.Core</code>, <code>src/KspBridge.Server.Modules.Flight</code>, 모두 끝 코드 0. 게시 뒤 <code>get_status</code>(실제 MCP 호출): 서버 세대 4 → 6, Mod 세대 6 → 7, <code>mod_logic</code> 0.1.342.26757 → 0.1.342.27187, 두 쪽 <code>last_error</code> <code>null</code>, <code>ready</code> 참, 모듈 목록에 <code>monitor</code> 포함, 계획·기체는 그대로. 장면 로드 직후 실패는 없었다(장면·기체를 바꾸지 않았다).</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 참고로 조회 항목의 내용을 비교하는 서버 시험은 없어서(태스크 "고칠 파일") 위 이름·뜻 확인은 MCP 응답을 읽은 것이 전부다. 이 보고서가 판정하지 않은 tool-guide의 전체 조회 이름 집합 기준(tool-guide/<code>R01-A26</code>)은 이제 이름 집합이 이름 목록과 같으므로 다시 맞는다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, PowerShell. 이미 떠 있는 KSP(비행 장면). 이 검증은 장면·기체를 바꾸지 않았고 계획도 내지 않았다. 코드는 고치지 않았다.</li>
+    <li>게시는 되돌리지 않았다(2차 뒤 서버 세대 6, Mod 세대 7). 게임에는 앞 검증이 남긴 기체가 그대로 있다.</li>
+    <li>1차에 고친 문서: 이 보고서, <code>R01</code>(요구사항 <code>R01-R24</code>~<code>R01-R28</code> 상태, <code>R01-A36</code>·<code>A37</code>·<code>A39</code>~<code>A41</code>의 최신 검증, "파일", "의존", 번호 대장), <code>C01_계약.md</code>(<code>C01-I5</code> 상태와 "코드" 칸), 태스크 <code>T01_03</code> 상태, tool-guide <code>C01_계약.md</code>(이름 목록과 "바뀔 것").</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-09, 커밋 92fd659 + 작업 트리): 통과 5 / 미달 0 / 미확인 0(<code>R01-A36</code>·<code>A37</code>·<code>A39</code>·<code>A40</code>·<code>A41</code>). 2차에서 바뀐 것: 구현 후 검토 지적 1에 따라 <code>flip</code> 항목의 뜻 한 구절이 바뀌어 다시 게시하고 다섯 기준을 모두 다시 확인했다. 결과는 모두 통과 그대로다.</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 감시 모듈과 안전 중단</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 감시 모듈과 안전 중단</h1>
+
+<div class="summary warn">
+  <p><strong>수용 기준 31건 가운데 29건이 통과했고 2건은 확인하지 못했다. 미달은 없다. 2차에서 과열 중단 비행((나))을 한 번 날려 <code>R01-A10</code>·<code>A25</code>·<code>A26</code>이 통과했다. 확인하지 못한 것은 과열 폭발이 게임에서 나지 않아 판정하지 못한 <code>R01-A11</code>과, 정상 상승 비행이 완료되지 않아 판정하지 못한 <code>R01-A38</code>이다. 이 둘은 미확인으로 두고 새 태스크 <code>T01_04</code>가 게임 확인을 이어받는다(<code>T01_02</code>는 이어받음 → <code>T01_04</code>).</strong></p>
+  <p class="counts"><span class="pass">통과 29</span><span class="fail">미달 0</span><span class="skip">미확인 2</span></p>
+  <p>정해야 할 것: 없음. 사용자가 답한 5건은 아래 "결정된 것"에 적었다.</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-09</td></tr>
+  <tr><th>확인한 커밋</th><td>92fd659 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A11</td><td>같은 비행에서 <code>abort_on.overheat</code>를 거짓으로 준 계획이 과열 폭발에 이를 때, 참으로 준 계획은 폭발 전에 <code>overheat</code>로 끝난다.</td><td class="skip">미확인</td><td>(가) 비행 두 번 모두 <code>parts_lost</code>가 하나도 나지 않았다. 최대 온도 비율은 0.993과 0.980이다. 기준의 (가) 쪽이 성립하지 않아 판정하지 못한다. 2차의 (나) 비행에서는 <code>end_reason</code>이 <code>overheat</code>이고 <code>plan_aborted</code>(seq 459)보다 앞선 <code>parts_lost</code>가 없었으나(기준의 (나) 쪽에 맞다), 기준은 (가)와 (나)를 함께 요구하므로 통과로 세지 않는다. 미확인으로 두고 게임 확인은 <code>T01_04</code>가 이어받는다(<code>D01_09</code>).</td></tr>
+  <tr><td>R01-A38</td><td>정상 상승과 궤도에서 자세 바꾸기·유지 비행에서 감시 이벤트가 하나도 없다.</td><td class="skip">미확인</td><td>계획 A(<code>ascend</code>)가 <code>completed</code>가 아니라 조종 상실 <code>step_failed</code>로 끝나 정상 상승 비행이 아니다(태스크 위험 절). 계획 B는 날리지 않았다. 그 비행에서 <code>flip_warning</code> <code>enter</code> 하나가 났다(값은 자세히). 미확인으로 두고 게임 확인은 <code>T01_04</code>가 이어받는다(<code>D01_11</code>).</td></tr>
+  <tr><td>R01-A3</td><td>두 한계가 0 이하인 부품에는 과열 이벤트가 없고 <code>condition</code>의 최고 비율에 들지 않는다.</td><td class="pass">통과</td><td>단위 테스트(직접 실행). <code>PartWithoutLimits_NeverRaisesOverheat</code>, Flight <code>Hottest_SkipsPartsWithoutARatio</code>, <code>Ratio_IsMissingWhenNoLimitIsAboveZero</code> 통과.</td></tr>
+  <tr><td>R01-A4</td><td>비율이 0.8 이상이 된 첫 프레임에 <code>overheat_warning</code> <code>enter</code>가 하나 남는다.</td><td class="pass">통과</td><td>단위 테스트. <code>OverheatWarning_EntersOnceAtThreshold</code>, <code>SameFrameTwice_RecordsOnce</code> 통과. 게임에서도 <code>ratio</code> 0.80293(seq 154)에서 <code>enter</code>가 났다.</td></tr>
+  <tr><td>R01-A5</td><td>경고 상태 부품은 0.78 이상인 동안 <code>enter</code>가 다시 남지 않는다.</td><td class="pass">통과</td><td>단위 테스트 <code>OverheatWarning_EntersOnceAtThreshold</code> 통과.</td></tr>
+  <tr><td>R01-A6</td><td>같은 프레임에 여러 부품이 0.8 이상이 되면 부품마다 <code>enter</code>가 하나씩 남는다.</td><td class="pass">통과</td><td>단위 테스트 <code>OverheatWarning_EachPartOnTheSameFrame</code> 통과. 게임에서도 같은 <code>ut</code> 124056.84의 <code>enter</code> 둘(seq 329 <code>HECS2.ProbeCore</code>, seq 330 <code>fuelTankSmall</code>)이 있었다.</td></tr>
+  <tr><td>R01-A7</td><td>0.78보다 작아진 첫 프레임에 <code>exit</code> 하나가 남는다.</td><td class="pass">통과</td><td>단위 테스트 <code>OverheatWarning_ExitsBelowItsExitValue</code> 통과.</td></tr>
+  <tr><td>R01-A8</td><td><code>abort_on.overheat</code>가 거짓인 계획에서 0.95 이상이 된 프레임에 <code>overheat_critical</code> <code>enter</code>가 남고 계획은 <code>overheat</code>로 끝나지 않는다.</td><td class="pass">통과</td><td>단위 테스트 <code>OverheatCritical_IsRecordedWithAbortOff</code> 통과. 게임(실제 MCP 호출): 계획 16(<code>abort_on</code> <code>overheat</code> 거짓)에서 seq 155 <code>overheat_critical</code> <code>enter</code>(<code>noseCone</code>, <code>ratio</code> 0.95118), 계획의 <code>end_reason</code> <code>completed</code>. 계획 18에서도 seq 378(0.95005), seq 385(0.95025)가 같은 결과였다.</td></tr>
+  <tr><td>R01-A9</td><td>0.93보다 작아진 첫 프레임에 <code>overheat_critical</code> <code>exit</code>가 남는다.</td><td class="pass">통과</td><td>단위 테스트 <code>OverheatCritical_ExitsBelowItsExitValue</code> 통과. 게임에서도 <code>exit</code> <code>ratio</code> 0.92898(seq 157), 0.92984(seq 294) 등 모두 0.93 미만에서 났다.</td></tr>
+  <tr><td>R01-A10</td><td><code>abort_on.overheat</code>를 생략하거나 참으로 준 계획은 부품 온도 비율이 0.95 이상이 된 프레임에 <code>overheat</code>로 끝난다.</td><td class="pass">통과</td><td>단위 테스트 <code>OverheatAbort_TripsOnTheEnterFrame</code> 통과 + 실제 MCP 호출(G4 (나), 2차). 계획 19(<code>abort_on</code> <code>{"part_loss":false}</code>, <code>overheat</code>는 기본 참)의 <code>end_reason</code>이 <code>overheat</code>이고, seq 458 <code>overheat_critical</code> <code>enter</code>(<code>liquidEngine3.v2</code>, <code>ratio</code> 0.950005242605114)의 <code>ut</code> 124068.6399979511이 seq 459 <code>plan_aborted</code>의 <code>ut</code>와 같다.</td></tr>
+  <tr><td>R01-A12</td><td>치트 <code>IgnoreMaxTemperature</code>가 켜져도 <code>R01-A4</code>·<code>A8</code>·<code>A10</code>이 성립한다(판정이 치트를 읽지 않는다).</td><td class="pass">통과</td><td>단위 테스트(<code>A4</code>·<code>A8</code>·<code>A10</code>의 시험) 통과 + 코드 검색(직접 실행). 태스크 문서에 적힌 명령(<code>--untracked</code> 포함) 그대로 실행해 0줄, 끝 코드 1이었다(자세히). 치트를 켠 게임 비행은 하지 않았다(태스크대로).</td></tr>
+  <tr><td>R01-A13</td><td>각속도 90°/s 이상이 게임 시간 0.5 s 이어지면 <code>tumble_warning</code> <code>enter</code>가 하나 남는다.</td><td class="pass">통과</td><td>단위 테스트 <code>Tumble_EntersAfterHalfASecond</code>, <code>NoVesselFrame_RestartsTheTimers</code>, <code>SameFrameTwice_RecordsOnce</code> 통과.</td></tr>
+  <tr><td>R01-A14</td><td>물리 가속 중에도 0.5 s가 게임 시간으로 세어진다.</td><td class="pass">통과</td><td>단위 테스트 <code>Tumble_CountsGameTimeNotFrames</code> 통과.</td></tr>
+  <tr><td>R01-A15</td><td>이륙 뒤 계속 도는 기체의 비행에서 <code>tumble_warning</code> <code>enter</code>가 남는다.</td><td class="pass">통과</td><td>실제 MCP 호출(G1). 계획 12에서 seq 121 <code>tumble_warning</code> <code>enter</code>가 하나, <code>angular_rate_dps</code> 550.25370979613, <code>ut</code> 57410.279997846112.</td></tr>
+  <tr><td>R01-A16</td><td>각속도가 90°/s보다 작은 상태가 0.5 s 이어진 첫 프레임에 <code>exit</code>가 남는다.</td><td class="pass">통과</td><td>단위 테스트 <code>Tumble_ExitsAfterHalfASecondBelow</code> 통과.</td></tr>
+  <tr><td>R01-A17</td><td><code>abort_on.tumble</code>을 참으로 준 계획은 <code>tumble</code>로 끝나고 생략하면 끝나지 않는다.</td><td class="pass">통과</td><td>단위 테스트 <code>TumbleAbort_FollowsTheKey</code> 통과 + 실제 MCP 호출. G1(<code>tumble</code> 켬): <code>end_reason</code> <code>tumble</code>, <code>tumble_warning</code> <code>enter</code>와 <code>plan_aborted</code>의 <code>ut</code>가 같다(57410.2799978461). G2(생략): 계획 13에서 seq 128 <code>tumble_warning</code> <code>enter</code>가 있는데 <code>end_reason</code>은 <code>step_failed</code>다.</td></tr>
+  <tr><td>R01-A18</td><td>받음각 30° 이상이 1 s 이어지면 <code>flip_warning</code> <code>enter</code>가 남는다.</td><td class="pass">통과</td><td>단위 테스트 <code>Flip_EntersAfterOneSecond</code> 통과.</td></tr>
+  <tr><td>R01-A19</td><td>추력 0·동압 2 kPa 미만·받음각 없음인 프레임이 끼면 센 시간이 이어지지 않는다.</td><td class="pass">통과</td><td>단위 테스트 <code>Flip_RestartsOnAnUnjudgedFrame</code> 통과(세 경우 모두).</td></tr>
+  <tr><td>R01-A20</td><td>받음각이 작거나 판정 프레임이 아닌 프레임이 1 s 이어지면 <code>flip_warning</code> <code>exit</code>가 남는다.</td><td class="pass">통과</td><td>단위 테스트 <code>Flip_ExitsAfterOneSecondOfLowOrUnjudgedFrames</code> 통과.</td></tr>
+  <tr><td>R01-A21</td><td><code>abort_on.flip</code>을 참으로 준 계획은 <code>flip</code>으로 끝나고 생략하면 끝나지 않는다.</td><td class="pass">통과</td><td>단위 테스트 <code>FlipAbort_FollowsTheKey</code> 통과.</td></tr>
+  <tr><td>R01-A22</td><td><code>abort_on</code>을 생략하면 <code>overheat</code> 참, <code>tumble</code> 거짓, <code>flip</code> 거짓이 나오고 준 값이 그대로 나온다.</td><td class="pass">통과</td><td>단위 테스트 <code>Options_AndPriority</code> 통과 + 실제 MCP 호출(G0). 계획 10(생략) 답의 <code>abort_on</code>이 <code>part_loss</code> 참, <code>no_thrust</code> 거짓, <code>overheat</code> 참, <code>tumble</code> 거짓, <code>flip</code> 거짓. 계획 11(<code>{"overheat":false,"tumble":true,"flip":true}</code>)은 <code>overheat</code> 거짓, <code>tumble</code> 참, <code>flip</code> 참.</td></tr>
+  <tr><td>R01-A23</td><td>세 키에 참·거짓이 아닌 값을 주면 <code>bad_request</code>로 거절된다.</td><td class="pass">통과</td><td>실제 MCP 호출(G0). <code>{"tumble":"yes"}</code>, <code>{"flip":1}</code>, <code>{"overheat":null}</code> 셋 모두 <code>bad_request</code>, 메시지 "abort_on.&lt;키&gt; must be a boolean". 이어 <code>get_status</code>의 <code>plan</code>이 앞 계획 11 그대로였다.</td></tr>
+  <tr><td>R01-A24</td><td>한 프레임에 사유가 여럿이면 <code>R01-R15</code> 순서에서 앞선 사유로 끝난다.</td><td class="pass">통과</td><td>단위 테스트 <code>SameFrameTrips_FollowTheOrder</code>, <code>Options_AndPriority</code> 통과 + 실제 MCP 호출. 게시 뒤 <code>get_status</code>의 <code>mod.data.versions.modules</code>에서 <code>KspBridge.Mod.Modules.Condition</code>이 <code>KspBridge.Mod.Modules.Monitor</code>보다 앞이다.</td></tr>
+  <tr><td>R01-A25</td><td>감시 상태에 들어가 끝난 계획에서 그 프레임의 감시 이벤트가 <code>plan_aborted</code>보다 앞선 순서로 기록된다.</td><td class="pass">통과</td><td>단위 테스트 <code>Check_RecordsEventsWithThePlanId_BeforeReturningTheTrip</code> 통과 + 실제 MCP 호출. G1: <code>tumble_warning</code> seq 121 &lt; <code>plan_aborted</code> seq 124. G4 (나)(2차): <code>plan_aborted</code>(seq 459)와 같은 <code>ut</code> 124068.6399979511의 감시 이벤트는 seq 458 <code>overheat_critical</code> 하나이고 458 &lt; 459다.</td></tr>
+  <tr><td>R01-A26</td><td><code>overheat</code>·<code>tumble</code>·<code>flip</code>으로 끝난 계획의 <code>end_detail</code>과 <code>plan_aborted</code>의 <code>detail</code>에 그 사유의 값이 들어 있다.</td><td class="pass">통과</td><td>단위 테스트 셋(<code>OverheatAbort_DetailHasTheHottestEnteringPart</code>, <code>TumbleAbort_FollowsTheKey</code>, <code>FlipAbort_FollowsTheKey</code>) 통과 + 실제 MCP 호출. G1: <code>tumble</code>의 값이 글자 그대로 들어 있다. G4 (나)(2차): <code>get_plan</code> <code>last.end_detail</code>과 seq 459 <code>plan_aborted</code>의 <code>detail</code>이 둘 다 "part liquidEngine3.v2 (part_id 2386833756) temperature ratio 0.950005242605114 (skin)"로 같고, 같은 <code>ut</code>의 <code>overheat_critical</code> <code>enter</code>가 이 하나뿐이어서 가장 큰 <code>ratio</code>이며 그 <code>part</code>·<code>part_id</code>·<code>ratio</code>·<code>side</code>와 일치한다.</td></tr>
+  <tr><td>R01-A27</td><td>스로틀을 바꾼 계획이 그 사유로 끝나면 스로틀이 0이 되고 <code>throttle_cut</code>이 남는다.</td><td class="pass">통과</td><td>단위 테스트 <code>ThrottleRuleTests</code>(필터 실행 14건 통과, 끝 코드 0, 새 <code>DataRow</code> 세 줄 포함) + 실제 MCP 호출(G1). seq 123 <code>throttle_cut</code>(<code>reason</code> <code>tumble</code>, <code>from</code> 1). 끝난 뒤 <code>get_flight</code>(V1, <code>ut</code> 57415.32)의 <code>control.throttle</code>이 0이었다.</td></tr>
+  <tr><td>R01-A28</td><td>계획이 실행되지 않는 동안에는 문턱을 넘어도 감시 이벤트가 남지 않는다.</td><td class="pass">통과</td><td>실제 MCP 호출(G1 7번). V1에서 <code>angular_rate_dps</code> 401.398, V2(<code>ut</code> 57427.54)에서 112.93으로 모두 90 이상인데, <code>plan_aborted</code>(seq 124) 뒤 이벤트가 하나도 없었다.</td></tr>
+  <tr><td>R01-A29</td><td>레일 위인 동안 감시 이벤트가 남지 않는다.</td><td class="pass">통과</td><td>단위 테스트 <code>Rails_ForgetsStatesWithoutExit</code> 통과.</td></tr>
+  <tr><td>R01-A30</td><td>계획이 끝나거나 레일에 오르거나 부품이 떨어지면 <code>exit</code>가 남지 않는다.</td><td class="pass">통과</td><td>단위 테스트 <code>Rails_ForgetsStatesWithoutExit</code>, <code>DetachedPart_ForgetsItsStateWithoutExit</code>, <code>Reset_ForgetsEverythingWithoutExit</code>, <code>Stop_ForgetsStates</code> 통과.</td></tr>
+  <tr><td>R01-A31</td><td>레일에서 내려온 뒤 문턱 조건이 맞으면 <code>enter</code>가 새로 남는다.</td><td class="pass">통과</td><td>단위 테스트 <code>Rails_ForgetsStatesWithoutExit</code> 통과.</td></tr>
+  <tr><td>R01-A32</td><td><code>ascend</code> 중 구르기 상태에 들어가면 <code>tumble_warning</code> <code>enter</code>가 남는다.</td><td class="pass">통과</td><td>실제 MCP 호출(G2). 계획 13: seq 126 <code>step_started</code>(<code>ascend</code>), seq 128 <code>tumble_warning</code> <code>enter</code>(<code>ut</code> 57444.06, <code>angular_rate_dps</code> 553.332369659999), seq 131 <code>plan_aborted</code>(<code>ut</code> 57453.82). <code>end_reason</code> <code>step_failed</code>, <code>end_detail</code> "step 0 (ascend): control lost: the nose was 86.1° off the target for 3 s in the atmosphere (0.19 kPa, thrust 199 kN)".</td></tr>
+</table>
+
+<h2>결정된 것</h2>
+<p>앞서 "정해야 할 것"으로 올렸던 5건에 사용자가 모두 답했다. 남은 질문은 없다.</p>
+<ul>
+  <li><b>1. 과열로 끝나는 계획을 게임에서 못 본 것(<code>R01-A11</code>).</b> 사용자 답 "B: 과열 중단 비행만". 처리: 과열 중단 비행((나))만 한 번 날려 <code>R01-A10</code>·<code>A25</code>·<code>A26</code>이 통과했고(2차), 과열 폭발이 나지 않아 <code>R01-A11</code>은 미확인으로 남았다. 결정 문서 <code>D01_09</code>.</li>
+  <li><b>2. 정상 상승 비행을 얻지 못한 것(<code>R01-A38</code>).</b> <code>sdd-hammer-orbiter-80</code>의 <code>ascend</code>가 약 56 s 만에 조종 상실로 끝났고, 감시가 생기기 전 계측(<code>D01_10</code>)에서도 같은 기체가 약 55.6 s에 같은 방식으로 실패했다. 사용자 답 "A: 미확인으로 둠". 처리: <code>R01-A38</code>을 미확인으로 두고 기체와 인자를 바꿔 다시 날리지 않았다. 결정 문서 <code>D01_11</code>.</li>
+  <li><b>3. 코드 검색 명령이 추적되지 않은 새 폴더를 보지 못하던 것(<code>R01-A12</code>).</b> 사용자 답 "B: 명령에 --untracked". 처리: 태스크 문서의 검증 방법 명령에 <code>--untracked</code>가 들어갔고, 이 보고서는 그 명령을 적힌 그대로 실행한 결과(0줄, 끝 코드 1)로 판정했다. 별도 결정 문서 없음(태스크 문서의 명령을 고침).</li>
+  <li><b>4. 스로틀 시험 줄 수(<code>R01-A27</code> 단위 부분).</b> 사용자 답 "B: 괄호를 세 줄로 고침". 처리: 태스크 문서 단계 4의 괄호가 "<code>DataRow</code> 세 줄(줄마다 같은 기체·다른 기체 둘 다 확인)"로 고쳐졌다. 새 줄 셋(<code>overheat</code>·<code>tumble</code>·<code>flip</code>)이 적힌 대로이므로 이 보고서는 그대로 통과로 두었다. 별도 결정 문서 없음(태스크 문서를 고침).</li>
+  <li><b>5. 경고 이벤트가 많이 쌓이는 것(관찰, 기준 아님).</b> 재진입 중 부품 온도 비율이 0.8 가까이에서 오르내려 <code>overheat_warning</code> <code>enter</code>와 <code>exit</code>가 0.1 s 안팎으로 번갈아 났다(<code>fuelTankSmall</code>은 0.80 → 0.67 → 0.80). 계획 16은 약 144개(seq 154~297), 계획 18은 약 77개(seq 316~392)였고, 이벤트 기록 상한 500개의 상당 부분이 이 이벤트다. 사용자 답 "A: 그대로 둠". 처리: 스펙이 정한 대로 두고 코드·문서를 바꾸지 않는다. 결정 문서 <code>D01_06</code>.</li>
+  <li><b>남은 미확인 둘(<code>R01-A11</code>, <code>R01-A38</code>)의 마무리.</b> 사용자 답 "B: 새 태스크로 이어받음". 처리: <code>T01_02</code>는 이어받음 → <code>T01_04</code>로 닫고, <code>T01_04</code>가 두 기준의 게임 확인을 이어받는다. 두 기준의 판정은 이 보고서에서 미확인 그대로다. 결정 문서 <code>D01_09</code>(<code>R01-A11</code>), <code>D01_11</code>(<code>R01-A38</code>).</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>단위 테스트와 빌드</b> 직접 실행</summary>
+  <p>경로: 직접 실행(단위 테스트). <code>dotnet test tests/KspBridge.Mod.Modules.Monitor.Tests</code> → 끝 코드 0, 통과 25 / 실패 0(<code>MonitorLogicTests</code> 22, <code>MonitorGuardTests</code> 3). <code>dotnet test tests/KspBridge.Mod.Modules.Flight.Tests --filter "FullyQualifiedName~VesselConditionTests"</code> → 7건 통과. <code>dotnet test tests/KspBridge.Mod.Modules.Control.Tests --filter "FullyQualifiedName~ThrottleRuleTests"</code> → 14건 통과(문서 맞춤 때 다시 실행해도 끝 코드 0, 통과 14 / 실패 0).</p>
+  <p>전체 <code>dotnet test KspBridge.slnx</code> → 끝 코드 0, 14개 프로젝트 합계 1009건 통과 / 실패 0. 프로젝트별: Server.Core 1, Debug 48, Check 86, Editor 114, Flight 50, Monitor 25, Mod.Core 76, Measure 46, Condition 79, Control 133, Ascent 82, Maneuver 49, Server 45, Warp 175.</p>
+  <p><code>ThrottleRuleTests</code>의 새 줄은 <code>("overheat", true)</code>, <code>("tumble", true)</code>, <code>("flip", true)</code> 셋이며, 시험 본문이 줄마다 같은 기체이면 <code>ShouldCut</code>이 기대값이고 다른 기체이면 거짓임을 함께 확인한다.</p>
+</details>
+<details>
+  <summary><b>R01-A12</b> 코드 검색 명령과 결과</summary>
+  <p>경로: 직접 실행(쉘). 태스크 문서에 적힌 명령 그대로 <code>git grep -n --untracked -E "IgnoreMaxTemperature|CheatOptions" -- src/KspBridge.Mod.Modules.Monitor src/KspBridge.Mod.Modules.Flight</code> → 0줄, 끝 코드 1. 태스크의 기대(출력 0줄, 끝 코드 1)와 같아 적힌 대로 통과로 판정했다. 이 명령이 추적되지 않은 새 폴더를 보는지 보려고 같은 형태(<code>--untracked</code> 포함)로 대조 <code>git grep -n --untracked AddGuard -- src/KspBridge.Mod.Modules.Monitor</code>를 부르니 <code>MonitorModule.cs:15</code>를 찾았다(끝 코드 0). 새 폴더를 본다. 대조는 진단용 직접 호출이다. 둘 다 MCP 검증이 아니다(코드 검색은 MCP 검증 대상이 아니다).</p>
+</details>
+<details>
+  <summary><b>게시와 세대</b> (실제 MCP 호출 + 직접 실행)</summary>
+  <p><code>get_status</code>(실행 중인 계획 없음) → <code>dotnet publish src/KspBridge.Mod.Core</code>(끝 코드 0), <code>dotnet publish src/KspBridge.Server.Modules.Monitor</code>(끝 코드 0) → <code>get_status</code>: Mod 세대 4 → 5, <code>last_error</code> <code>null</code>, <code>ready</code> 참, <code>mod_logic</code> 0.1.342.23223 → 0.1.342.23777, <code>mod.data.versions.modules</code>에서 <code>KspBridge.Mod.Modules.Condition</code> 다음에 <code>KspBridge.Mod.Modules.Monitor</code>, 서버 <code>modules</code>에 <code>monitor</code>(서버 세대 2).</p>
+</details>
+<details>
+  <summary><b>G0 키와 기본값</b> R01-A22, R01-A23 (실제 MCP 호출)</summary>
+  <p>시험 기체 <code>Ascent Flip Test</code>(<code>debug_launch</code> → <code>wait_ready</code> 뒤 발사대 위). 계획 10(<code>{"steps":[wait 1 s]}</code>, <code>abort_on</code> 생략): 답의 <code>abort_on</code> = <code>{part_loss:true, no_thrust:false, overheat:true, tumble:false, flip:false}</code>. 계획 11(<code>abort_on</code> <code>{"overheat":false,"tumble":true,"flip":true}</code>): 답이 <code>overheat</code> 거짓, <code>tumble</code> 참, <code>flip</code> 참. 이어 <code>{"tumble":"yes"}</code>, <code>{"flip":1}</code>, <code>{"overheat":null}</code>인 같은 계획을 하나씩 냈고 셋 모두 <code>bad_request</code>(메시지 "abort_on.&lt;키&gt; must be a boolean")였다. 그 뒤 <code>get_status</code>의 <code>plan</code>은 계획 11 그대로였다.</p>
+</details>
+<details>
+  <summary><b>G1 구르기 중단</b> R01-A15, A17, A25, A26, A27, A28 (실제 MCP 호출)</summary>
+  <p>같은 기체, 제출 직전 <code>last_seq</code> S1 = 111, 계획 12(<code>attitude</code> pitch 90 heading 90 → <code>throttle</code> 1 → <code>stage</code> → <code>wait_until</code>, <code>abort_on</code> <code>{"tumble":true}</code>). <code>get_plan</code> <code>last</code>: <code>end_reason</code> <code>tumble</code>, <code>end_detail</code> "angular rate 550.25370979613 deg/s", <code>ended_ut</code> 57410.2799978461.</p>
+  <p>이벤트(<code>since</code> 111): seq 121 <code>tumble_warning</code> <code>enter</code>(<code>angular_rate_dps</code> 550.25370979613, <code>ut</code> 57410.279997846112), seq 122 <code>hold_released</code>, seq 123 <code>throttle_cut</code>(<code>reason</code> <code>tumble</code>, <code>from</code> 1), seq 124 <code>plan_aborted</code>(<code>end_reason</code> <code>tumble</code>, <code>detail</code>이 <code>end_detail</code>과 같다). <code>tumble_warning</code>의 seq가 <code>plan_aborted</code>보다 작고 <code>ut</code>가 같다. 값 550.25370979613이 <code>detail</code>에 글자 그대로 들어 있다.</p>
+  <p>V1(<code>ut</code> 57415.32, 중단 약 5 s 뒤): <code>control.throttle</code> 0, <code>condition.angular_rate_dps</code> 401.398. V2(<code>ut</code> 57427.54, 약 17 s 뒤): <code>angular_rate_dps</code> 112.929, 상태 <code>LANDED</code>, 질량 0.1 t(부품 대부분 잃음). <code>since</code> 124 이벤트는 없었다.</p>
+</details>
+<details>
+  <summary><b>G2 ascend 중 구르기</b> R01-A32, R01-A17(끔 쪽) (실제 MCP 호출)</summary>
+  <p>S2 = 124, 계획 13(<code>ascend</code> <code>apoapsis_m</code> 80000, <code>abort_on</code> 생략). seq 126 <code>step_started</code>(<code>ascend</code>), seq 127 <code>stage_activated</code>, seq 128 <code>tumble_warning</code> <code>enter</code>(<code>ut</code> 57444.06, <code>angular_rate_dps</code> 553.332369659999), seq 131 <code>plan_aborted</code>(<code>end_reason</code> <code>step_failed</code>, <code>ut</code> 57453.82). <code>end_detail</code>: "step 0 (ascend): control lost: the nose was 86.1° off the target for 3 s in the atmosphere (0.19 kPa, thrust 199 kN)". <code>tumble_warning</code>이 단계 시작 뒤, 계획 종료 앞에 있다.</p>
+</details>
+<details>
+  <summary><b>G3 정상 비행</b> R01-A38 (실제 MCP 호출)</summary>
+  <p>기체 <code>sdd-hammer-orbiter-80</code>, S3 = 131, 계획 14(계획 A: <code>ascend</code> <code>apoapsis_m</code> 80000 <code>auto_stage</code> 참 → <code>warp</code> → <code>circularize</code>). 계획 14는 <code>ascend</code> 약 55.9 s 만에 <code>step_failed</code>(<code>ut</code> 57526.42)로 끝났다: "control lost: the nose was 49.4° off the target for 3 s in the atmosphere (11.03 kPa, thrust 364 kN)". 조종 상실 직전 값: <code>ut</code> 57523.36에 받음각 29.9°·각속도 28.9°/s, <code>ut</code> 57526.98에 받음각 62°·피치 −24°.</p>
+  <p>이벤트: seq 135 <code>flip_warning</code> <code>enter</code>(<code>ut</code> 57524.419997827841, <code>aoa_deg</code> 66.075356233292325, <code>q_kpa</code> 13.484519819552386, <code>thrust_kn</code> 362.97840881347656)가 <code>ascend</code> 실패 선언(seq 138 <code>plan_aborted</code>)보다 약 2 s 앞이었다. 계획 A가 완료되지 않아 계획 B는 날리지 않았다(태스크 위험 절). 이 <code>flip_warning</code>은 실제로 기체가 통제를 잃은 비행에서 났으므로 정상 비행의 오경보로 볼 수는 없으나, 정상 상승이 아니어서 <code>R01-A38</code>의 판정에는 쓰지 않았다.</p>
+  <p>태스크가 "판정하지 않고 적기만" 하라고 한 측정(계획 B의 <code>wait</code> 60 s 동안 <code>ut</code> 차이와 실제 경과 시간)은 계획 B를 날리지 않아 재지 못했다.</p>
+</details>
+<details>
+  <summary><b>G4 과열</b> R01-A8, A10, A11, A25, A26 (실제 MCP 호출)</summary>
+  <p>기체 <code>sdd-reentry-probe</code>. 첫 번째: <code>debug_set_orbit</code> 8000000 / 75000(적용됨, 경사 0), <code>create_node</code>(<code>at</code> <code>apoapsis</code>, <code>goal</code> <code>{"periapsis_m":20000}</code>, 노드 <code>ut</code> 74253.38, 델타브이 −9.474 m/s), 계획 15(<code>warp</code> → <code>execute_node</code>) <code>completed</code>, <code>debug_save</code> <code>sdd-overheat-entry</code>. (가) S4a = 148, 계획 16(<code>warp</code> 근지점 앞 180 s → <code>wait_until</code> 고도 ≤ 5000, <code>abort_on</code> <code>{"overheat":false,"part_loss":false}</code>). 진입 근지점은 22,692.6 m(<code>warp_completed</code>의 <code>orbit_end</code>)였다. 계획 16은 <code>completed</code>(<code>ended_ut</code> 90877.8). 이벤트 seq 149~300 가운데 <code>parts_lost</code>는 없었고, 질량은 1.85007 t로 시작과 같았다.</p>
+  <p><code>overheat_critical</code> <code>enter</code>: seq 155 <code>noseCone</code> 0.95118(<code>ut</code> 90711.74), seq 255 <code>liquidEngine3.v2</code> 0.95004, seq 293 <code>HECS2.ProbeCore</code> 0.95023. <code>exit</code>: seq 157 0.92898, seq 294 0.92984, seq 295 0.92999. 비행 중 최대 <code>max_temp_ratio</code>는 0.993(<code>noseCone</code>, <code>ut</code> 90712.26)이었다. 이 계획에는 자세 유지가 없어 기체가 대기에서 구르며 내려왔다(각속도 최대 약 94°/s, 받음각 최대 174°).</p>
+  <p>두 번째(태스크 8번): 같은 기체를 새로 올리고 <code>create_node</code> <code>goal</code> <code>{"periapsis_m":10000}</code>, 계획 17(<code>warp</code> → <code>execute_node</code>) <code>completed</code>. 연소 뒤 남은 델타브이가 0.4819 m/s여서 실제 근지점은 12,702.7 m였다(<code>node_executed</code>의 <code>actual.periapsis_m</code>). <code>debug_save</code> <code>sdd-overheat-entry-10</code>. S = 310, 계획 18(계획 16과 같은 단계와 <code>abort_on</code>) <code>completed</code>(<code>ended_ut</code> 124164.18). 이벤트 seq 311~392에 <code>parts_lost</code>가 없었고 질량은 1.84911 t 그대로였다. <code>overheat_critical</code> <code>enter</code> seq 378(<code>liquidEngine3.v2</code> 0.95005), seq 385(<code>HECS2.ProbeCore</code> 0.95025), <code>exit</code> seq 386(0.92987), seq 387(0.93000). 비행 중 최대 <code>max_temp_ratio</code> 0.9803(<code>liquidEngine3.v2</code>). 이 비행의 <code>tumble_warning</code>·<code>flip_warning</code>은 없었다(각속도가 91.5°/s까지 오른 순간이 있었으나 0.5 s 이어지지 않은 것으로 보인다).</p>
+  <p>(1차에서는 (나)를 하지 않았다. (가)에서 과열 폭발이 나오지 않아 태스크대로 멈추고 물었고, 사용자가 "과열 중단 비행만" 날리기로 답해 2차에서 (나)를 한 번 날렸다. 아래 (나)가 그 비행이다.)</p>
+  <p><b>(나) 과열 중단(2차, 실제 MCP 호출).</b> <code>get_status</code>로 실행 중인 계획이 없고(마지막 계획 18 <code>completed</code>) 다른 사람의 비행이 없음을 보고 <code>debug_load</code> <code>sdd-overheat-entry-10</code>(<code>accepted</code> 참) → <code>wait_ready</code>(<code>ready</code> 참, 0.026 s). S4b = 392(<code>last_seq</code>). 계획 19: <code>warp</code> 근지점 앞 180 s → <code>wait_until</code> 고도 ≤ 5000 또는 <code>elapsed_s</code> ≥ 900, <code>abort_on</code> <code>{"part_loss":false}</code>(제출 답: <code>part_loss</code> 거짓, <code>no_thrust</code> 거짓, <code>overheat</code> 참, <code>tumble</code> 거짓, <code>flip</code> 거짓). 기체·인자·진입 조건은 바꾸지 않았고 다시 날리지 않았다. 진입 근지점은 12,702.7 m(<code>get_flight</code>의 <code>orbit.periapsis_m</code> 12702.72).</p>
+  <p>결과(<code>get_plan</code> <code>last</code>): <code>state</code> <code>aborted</code>, <code>end_reason</code> <code>overheat</code>, <code>step_index</code> 1(<code>wait_until</code>), <code>ended_ut</code> 124068.6399979511, <code>end_detail</code> "part liquidEngine3.v2 (part_id 2386833756) temperature ratio 0.950005242605114 (skin)". 이벤트(<code>since</code> 392): seq 393 <code>plan_submitted</code>, 394 <code>step_started</code>(<code>warp</code>), 395 <code>warp_completed</code>(<code>error_s</code> 0.0044, <code>orbit_check</code> <code>kept</code>), 396 <code>step_completed</code>, 397 <code>step_started</code>(<code>wait_until</code>), 398~457 <code>overheat_warning</code> <code>enter</code>·<code>exit</code>(<code>fuelTankSmall</code>·<code>HECS2.ProbeCore</code>·<code>liquidEngine3.v2</code>, 0.1 s 안팎으로 번갈아 남), seq 458 <code>overheat_critical</code> <code>enter</code>(<code>liquidEngine3.v2</code>, <code>ratio</code> 0.950005242605114, <code>side</code> <code>skin</code>, <code>ut</code> 124068.6399979511), seq 459 <code>plan_aborted</code>(<code>end_reason</code> <code>overheat</code>, <code>ut</code> 124068.6399979511, <code>detail</code>이 <code>end_detail</code>과 같다). seq 459 뒤 이벤트는 없었다(<code>last_seq</code> 459). 계획 19 동안 <code>parts_lost</code>가 하나도 없었다.</p>
+  <p>폴링 중 관찰: <code>get_flight</code>의 <code>max_temp_ratio</code>가 0.126(대기 밖) → 0.89(<code>ut</code> 124046) → 0.937(<code>ut</code> 124064) → 0.943(<code>ut</code> 124066.8)로 올랐다. 이 계획은 <code>attitude</code>가 없어 기체가 구르며 내려왔다(각속도 최대 약 97°/s, 받음각 최대 약 178°, <code>abort_on.tumble</code>·<code>flip</code> 거짓이라 끝나지 않음). 중단 뒤 마지막 <code>get_flight</code>(<code>ut</code> 124072.2): 고도 29.2 km, <code>max_temp_ratio</code> 0.963(<code>liquidEngine3.v2</code>), <code>mass_t</code> 1.84911, <code>thrust_kn</code> 0. 그 뒤 이벤트는 없었다. 기체를 따로 조종하지 않았으므로 이 중단 뒤 폭발 여부는 이 보고의 판정에 쓰지 않았다.</p>
+  <p>판정: <code>R01-A10</code> 통과(<code>end_reason</code> <code>overheat</code>, 0.95 이상의 <code>enter</code>와 <code>plan_aborted</code>의 <code>ut</code> 일치). <code>R01-A25</code> 통과(같은 <code>ut</code>의 감시 이벤트가 seq 458 하나, 458 &lt; 459). <code>R01-A26</code> 통과(<code>end_detail</code>과 <code>detail</code>이 같고 seq 458의 <code>part</code>·<code>part_id</code>·<code>ratio</code>·<code>side</code>를 담았다). <code>R01-A11</code>은 (가)에서 과열 폭발이 나오지 않아 통과로 세지 않았다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>과열 폭발 앞에서 <code>overheat</code>로 끝나는지(<code>R01-A11</code>): (가)에서 과열 폭발(<code>parts_lost</code>의 <code>cause</code> <code>overheat</code>)을 두 번 모두 재현하지 못했다. 최대 온도 비율은 0.993과 0.980이었다. 게임 확인은 <code>T01_04</code>가 이어받는다.</li>
+  <li>정상 상승·궤도 자세 비행에서 감시 이벤트가 없는지(<code>R01-A38</code>): <code>ascend</code> 조종 상실로 계획 A가 완료되지 않았고 계획 B는 날리지 않았다. 게임 확인은 <code>T01_04</code>가 이어받는다.</li>
+  <li>매 물리 프레임 판정 비용이 비행을 방해하지 않는지(<code>R01</code> "전제" 마지막 줄)는 재지 못했다. 기준도 없고 재려던 계획 B를 날리지 않았다. 판정은 하지 않는다.</li>
+  <li>치트 <code>IgnoreMaxTemperature</code>를 켠 게임 비행은 하지 않았다(켜는 도구가 없고 태스크가 단위 테스트와 코드 검색으로 보게 했다).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, PowerShell. 게임은 이미 떠 있는 KSP. 게시 전 Mod 세대 4, <code>mod_logic</code> 0.1.342.23223. 게시 뒤 세대 5, <code>mod_logic</code> 0.1.342.23777, <code>last_error</code> <code>null</code>, 서버 세대 2. 게시는 되돌리지 않았다. 코드는 바꾸지 않았다.</li>
+    <li>만든 저장 파일: <code>sdd-overheat-entry</code>(첫 진입 직전, 근지점 약 22.7 km), <code>sdd-overheat-entry-10</code>(두 번째 진입 직전, 근지점 약 12.7 km). 2차에서는 새 저장 파일을 만들지 않았고 <code>sdd-overheat-entry-10</code>을 불러 썼다.</li>
+    <li>끝난 뒤(2차): 비행 장면, 기체 <code>sdd-reentry-probe</code>(<code>sdd-overheat-entry-10</code>을 불러온 것)가 계획 19의 <code>overheat</code> 중단(<code>ut</code> 124068.64) 뒤 조종 없이 대기권을 내려오는 중이다(마지막 <code>get_flight</code>: <code>ut</code> 124072.2, 고도 29.2 km, 상태 <code>FLYING</code>, <code>mass_t</code> 1.84911, <code>max_temp_ratio</code> 0.963). 마지막 계획 19 <code>aborted</code>(<code>end_reason</code> <code>overheat</code>), 실행 중인 계획 없음. 이벤트 기록의 <code>last_seq</code> 459. 보고서를 쓰는 동안 <code>get_status</code>에서 고도 2,291 m(<code>FLYING</code>)까지 내려왔고 이벤트는 여전히 seq 459까지다. 이 기체는 따로 치우지 않았다. 1차 끝에는 계획 18이 끝난 뒤 바다에 부딪친 기체(고도 −0.84 m, <code>mass_t</code> 0)가 있었고, 2차의 <code>debug_load</code>가 이를 저장 시점의 기체로 바꿨다. 앞 비행의 <code>Ascent Flip Test</code>와 <code>sdd-hammer-orbiter-80</code>은 <code>debug_launch</code>가 비행을 바꿀 때마다 대체했고, 그 기체를 따로 남기거나 치우는 일은 하지 않았다.</li>
+    <li>게임 확인은 모두 실제 <code>mcp__kspbridge__*</code> 호출이다. 화면 캡처와 키 입력, 로그 파일은 쓰지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-09, 커밋 92fd659 + 작업 트리): 통과 26 / 미달 0 / 미확인 5(<code>R01-A10</code>·<code>A11</code>·<code>A25</code>·<code>A26</code>·<code>A38</code>). 2차에서 바뀐 것: 사용자가 "과열 중단 비행만"을 골라 과열 중단 (나)를 한 번 날려 <code>A10</code>·<code>A25</code>·<code>A26</code>이 통과로 바뀌었다. 코드는 바꾸지 않았다.</li>
+</ul>
+
+</body>
+</html>

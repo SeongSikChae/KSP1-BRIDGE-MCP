@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_01 get_flight의 감시 값</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_01 get_flight의 감시 값</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 5건이 모두 통과했다. 단위 테스트로 셈과 응답 모양을 보았고, 게임에서 <code>get_flight</code>의 <code>condition</code>이 레일 위·아래·계획 없음 세 경우에 기대대로 나왔다.</strong></p>
+  <p class="counts"><span class="pass">통과 5</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-09</td></tr>
+  <tr><th>확인한 커밋</th><td>92fd659 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>내부·표면 한계가 모두 0보다 큰 부품의 온도 비율은 둘 가운데 큰 값이다.</td><td class="pass">통과</td><td>단위 테스트(직접 실행). <code>VesselConditionTests</code> 필터 실행이 끝 코드 0, 7건 통과. <code>Ratio_IsTheLargerOfInternalAndSkin</code>이 그 가운데 하나다.</td></tr>
+  <tr><td>R01-A2</td><td>한쪽 한계만 0 이하인 부품의 온도 비율은 다른 쪽 비율이다.</td><td class="pass">통과</td><td>단위 테스트(직접 실행). 같은 7건 가운데 <code>Ratio_LeavesOutTheSideWithoutALimit</code>이 통과했다.</td></tr>
+  <tr><td>R01-A33</td><td><code>get_flight</code> 기본 응답에 <code>condition</code>이 다섯 필드로 나오고, 가장 높은 온도 비율과 그 부품의 내부 이름이 들어 있다.</td><td class="pass">통과</td><td>단위 테스트(Flight 시험 프로젝트 50건 통과) + 실제 MCP 호출. 궤도 기체(레일 아님)의 <code>get_flight</code> 응답 <code>condition</code>이 키 다섯뿐이고 <code>max_temp_ratio</code> 0.3208, <code>max_temp_part</code> <code>basicFin</code>, <code>angular_rate_dps</code> 0.01378, <code>aoa_deg</code> 95.14, <code>q_kpa</code> 0이었다.</td></tr>
+  <tr><td>R01-A34</td><td>레일 위이면 <code>condition</code> 다섯 필드가 모두 <code>null</code>이고, 지표 속도가 1 m/s보다 작으면 <code>aoa_deg</code>가 <code>null</code>이다.</td><td class="pass">통과</td><td>단위 테스트 + 실제 MCP 호출. <code>on_rails</code> 참인 응답(<code>debug_set_orbit</code> 직후, 가속 1000배 중)에서 다섯 값이 모두 <code>null</code>, 계획 <code>completed</code> 뒤 <code>on_rails</code> 거짓인 응답에서 다섯 값이 모두 값이었다. 지표 속도 1 m/s 미만의 <code>aoa_deg</code> <code>null</code>은 태스크대로 단위 테스트로만 보았다(<code>AngleOfAttack_IsMissingBelow1MetrePerSecond</code> 통과).</td></tr>
+  <tr><td>R01-A35</td><td>계획이 실행되지 않을 때도 <code>get_flight</code> 기본 응답에 <code>condition</code>이 나온다.</td><td class="pass">통과</td><td>실제 MCP 호출. <code>get_status</code>의 <code>plan.state</code>가 <code>completed</code>(실행 중 아님)인 상태에서 <code>get_flight</code>를 부르니 <code>condition</code> 다섯 키가 값과 함께 나왔다. 계획을 낸 적 없이 부른 첫 응답에도 있었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R01-A1, R01-A2</b> 온도 비율 셈</summary>
+  <p>경로: 직접 실행(단위 테스트). 명령: <code>dotnet test tests/KspBridge.Mod.Modules.Flight.Tests --filter "FullyQualifiedName~VesselConditionTests"</code> → 끝 코드 0, 통과 7 / 실패 0 / 전체 7. 통과한 시험은 <code>Ratio_IsTheLargerOfInternalAndSkin</code>, <code>Ratio_LeavesOutTheSideWithoutALimit</code>, <code>Ratio_IsMissingWhenNoLimitIsAboveZero</code>, <code>Hottest_PicksTheLargestRatio</code>, <code>Hottest_SkipsPartsWithoutARatio</code>, <code>AngularRate_IsTheMagnitudeInDegreesPerSecond</code>, <code>AngleOfAttack_IsMissingBelow1MetrePerSecond</code>(파일의 메서드 목록과 일치).</p>
+</details>
+<details>
+  <summary><b>R01-A33</b> 기본 응답의 condition</summary>
+  <p>단위 테스트: <code>dotnet test tests/KspBridge.Mod.Modules.Flight.Tests</code> → 끝 코드 0, 통과 50 / 전체 50(<code>FlightReportTests</code>의 <code>DefaultAnswer_HasTheSummaryKeysOnly</code>, <code>Condition_HasItsFiveFields</code> 포함). 전체 <code>dotnet test KspBridge.slnx</code>도 끝 코드 0, 13개 프로젝트 합계 981건 통과 / 실패 0.</p>
+  <p>게임(실제 MCP 호출). 순서: <code>get_status</code>(계획 <code>aborted</code>, 실행 중 아님) → <code>dotnet publish src/KspBridge.Mod.Core</code>(끝 코드 0) → <code>wait_ready</code> → <code>get_status</code>(세대 3 → 4, <code>last_error</code> <code>null</code>, <code>ready</code> 참) → <code>debug_launch</code>(<code>craft</code> <code>sdd-hammer-orbiter-80</code>, <code>facility</code> <code>VAB</code>) → <code>wait_ready</code>(4.68 s 기다린 뒤 <code>ready</code> 참) → <code>debug_set_orbit</code>(<code>apoapsis_m</code> 120000, <code>periapsis_m</code> 90000, <code>applied</code> 참) → <code>get_flight</code> 두 번.</p>
+  <p>첫 응답은 <code>on_rails</code> 참(<code>condition</code> 전부 <code>null</code>), 두 번째 응답(<code>on_rails</code> 거짓)의 <code>condition</code>: <code>max_temp_ratio</code> 0.32084926533743924, <code>max_temp_part</code> <code>"basicFin"</code>, <code>angular_rate_dps</code> 0.013780376561536483, <code>aoa_deg</code> 95.142519237779823(지표 속력 2085 m/s이므로 1 m/s 이상), <code>q_kpa</code> 0. 키는 다섯뿐이다. 기대 결과(0보다 큰 수, 빈 문자열이 아닌 문자열, 0 이상의 수, 수, 0)와 모두 맞다.</p>
+</details>
+<details>
+  <summary><b>R01-A34</b> 레일 위 null</summary>
+  <p>단위 테스트: 위와 같은 <code>dotnet test</code>에서 <code>Condition_IsAllNullOnRails</code>, <code>Condition_KeepsTheOtherValuesWithoutAngleOfAttack</code>, <code>AngleOfAttack_IsMissingBelow1MetrePerSecond</code> 통과.</p>
+  <p>게임(실제 MCP 호출): <code>submit_plan</code> <code>{"steps":[{"type":"warp","params":{"seconds":3000}}]}</code>(계획 9, <code>pending</code>). 바로 부른 <code>get_flight</code>가 <code>time_warp</code> 속도 1000, <code>mode</code> <code>rails</code>, <code>on_rails</code> 참이었고 <code>condition</code> 다섯 값이 모두 <code>null</code>이었다(태스크는 10~20초 간격 호출을 적었으나 이 응답은 첫 호출에서 얻었다. 가속이 바로 시작돼 <code>on_rails</code> 참이 이미 나왔으므로 판정에는 영향이 없다). <code>get_plan</code>을 두 번 불러 <code>running</code>(<code>remaining_s</code> 71 → 2.2)을 본 뒤, 세 번째에 계획 9가 <code>completed</code>(<code>end_reason</code> <code>completed</code>)임을 확인하고 <code>get_flight</code>를 부르니 <code>on_rails</code> 거짓이고 <code>condition</code>이 <code>max_temp_ratio</code> 0.2166 <code>basicFin</code>, <code>angular_rate_dps</code> 0.000114, <code>aoa_deg</code> 72.81, <code>q_kpa</code> 0으로 다섯 값 모두 <code>null</code>이 아니었다.</p>
+</details>
+<details>
+  <summary><b>R01-A35</b> 계획이 없을 때</summary>
+  <p>실제 MCP 호출. <code>get_status</code>가 <code>plan.state</code> <code>completed</code>(<code>running</code>·<code>pending</code> 아님)를 돌려준 뒤 <code>get_flight</code>: <code>on_rails</code> 거짓, <code>condition</code> 다섯 키 모두 있음(<code>max_temp_ratio</code> 0.21668, <code>max_temp_part</code> <code>basicFin</code>, <code>angular_rate_dps</code> 0.000407, <code>aoa_deg</code> 73.82, <code>q_kpa</code> 0). 게임 확인의 첫 <code>get_flight</code>도 계획이 없는 시점(새로 올린 기체, 앞 계획은 <code>aborted</code>)이었고 <code>condition</code>이 있었다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 단, 이 확인에서 <code>submit_plan</code> 응답의 <code>abort_on</code>에는 <code>overheat</code> 키가 아직 없다(<code>part_loss</code>, <code>no_thrust</code>만). 이는 <code>T01_02</code>의 일이며 이 태스크의 기준이 아니다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, PowerShell. 게임은 이미 떠 있는 KSP(비행 장면). 게시 전 <code>mod_logic</code> 0.1.342.17352, 세대 3. 게시 뒤 <code>mod_logic</code> 0.1.342.23223, 세대 4, <code>last_error</code> <code>null</code>.</li>
+    <li>게시 전 장면은 비행, 기체 <code>Ascent Flip Test</code>(착륙 상태), 마지막 계획 8은 <code>aborted</code>(<code>part_loss</code>)로 끝나 실행 중이 아니었다. <code>debug_launch</code>로 이 기체를 대신하는 새 기체를 올렸다.</li>
+    <li>끝난 뒤: 비행 장면, 기체 <code>sdd-hammer-orbiter-80</code>, 케르빈 궤도(원지점 약 120 km, 근지점 약 90 km, 경사 0°), 계획 9 <code>completed</code>, 실행 중인 계획 없음. 게시는 되돌리지 않았다. 코드는 바꾸지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
