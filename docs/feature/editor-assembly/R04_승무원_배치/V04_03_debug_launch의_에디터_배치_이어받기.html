@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V04_03 debug_launch의 에디터 배치 이어받기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V04_03 debug_launch의 에디터 배치 이어받기</h1>
+
+<div class="summary">
+  <p><strong>이 태스크의 수용 기준 7건이 모두 통과했다. 에디터에서 정한 승무원 배치(앉히기·내리기로 정한 것, 모든 자리를 비운 것, 편집 뒤 저장한 것)가 발사된 기체에 부품·자리 그대로 이어졌고, 맞지 않는 부품은 게임 기본 채우기를 받았으며, 한 승무원이 두 자리에 나타난 경우는 없었다. `debug_launch` 도구 설명은 MCP 클라이언트의 도구 목록에서 에디터 장면의 이어받기와 다른 장면의 게임 기본 채우기 문장이 모두 읽히고 옛 문장은 남아 있지 않다.</strong></p>
+  <p class="counts"><span class="pass">통과 7</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 아래 "정해야 할 것" 2건</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T04_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-13</td></tr>
+  <tr><th>확인한 커밋</th><td>3016bc5 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>3</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R04-A23</td><td>`debug_launch` 도구 설명에 "에디터 장면에서는 에디터 배치를 이어받고 그 밖의 장면에서는 게임 기본 채우기"라는 내용이 있다</td><td class="pass">통과</td><td>실제 MCP 호출(3차: 이 판정을 맡은 에이전트가 자기 컨텍스트에서 `ToolSearch select:mcp__kspbridge__debug_launch`로 도구 목록의 설명을 읽음). 에디터 장면 문장("in the editor scene it takes over the editor crew assignment")과 다른 장면 문장("in every other scene the default crew fill is used")이 모두 있고, "with default crew"만 있던 옛 문장은 없다. 게임은 호출하지 않았다.</td></tr>
+  <tr><td>R04-A16</td><td>craft를 불러온 뒤 배치를 바꾸지 않고 발사하면 부품마다 탄 승무원과 자리가 발사 전 `editor_get_crew`와 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 세이브 파일 직접 읽기. 발사 기체 부품 cid 100001·100002·100003이 Cpre의 id와 이름(`mk1-3pod`·`crewCabin`·`fuelTank`)과 같고, P의 `crew` 줄이 제베디아·빌·밥이며 `idx` 0·1·2로 Cpre의 자리 0·1·2와 같다. 객실 K·탱크 T는 `crew` 없음(Cpre와 같음). 이 배치는 게임 기본 채우기와 같은 모양이라 새 경로와 기본 경로를 가르지는 못한다(태스크 순서대로 한 확인).</td></tr>
+  <tr><td>R04-A18</td><td>앉히기·내리기로 바꾼 배치를 저장해 발사하면 부품마다 탄 승무원과 자리가 발사 전 `editor_get_crew`와 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 세이브 파일 직접 읽기 + 단위 테스트. P의 2번 자리에만 제베디아를 앉혔을 때 P의 `crew` 줄은 제베디아 하나, 제베디아 `idx`=2였다(`crew` 줄 순서로는 0번, `idx`로는 2번이므로 위험 3의 두 가지를 가른다). K는 `crew` 줄이 빌·밥, `idx` 0·3. T에 `crew` 없음. 모두 Cpre와 같다. 단위 `Split_MatchesPartsWithSameIdAndName` 통과.</td></tr>
+  <tr><td>R04-A19</td><td>조종 부품의 자리를 모두 비운 배치로 발사하면 그 부품에 아무도 타지 않는다</td><td class="pass">통과</td><td>실제 MCP 호출 + 세이브 파일 직접 읽기. P의 자리 3칸을 모두 비우고 K 1번에 빌만 앉힌 배치로 발사했더니 P에 `crew` 줄이 없고, K의 `crew`는 빌 하나에 `idx`=1이다. 게임 기본 채우기가 P를 채우지 않았다.</td></tr>
+  <tr><td>R04-A20</td><td>에디터 기체에 같은 id가 없거나 이름이 다른 부품은 `R04-R16`이 정한 채우기의 결과가 된다</td><td class="pass">통과</td><td>2차: 고친 기대값(`T04_03` 표)을 1차의 실제 MCP 호출이 남긴 세이브 파일 직접 읽기로 다시 대조했고 모두 같다. 발사 기체(`activeVessel`=10, 이름 `r04-t03-a20-u`)의 U1(`mk1-3pod`, cid 100001)에 `crew` 줄이 빌(Y)·밥(Z)·발렌티나(Q) 순이고 `ROSTER`의 `idx`가 0·1·2이다. U3(`mk1-3pod`, cid 100003)에 `crew`가 없다. 제베디아(X)와 Nalie(R5)는 `state = Available`이고 어느 부품에도 `crew`로 나오지 않는다. 단위 `Split_SameIdDifferentNameAndMissingIdAreUnmatched`는 1차에 통과했다.</td></tr>
+  <tr><td>R04-A21</td><td>`R04-A18`·`R04-A20`으로 발사된 기체에서 한 승무원이 두 자리 이상에 있지 않다</td><td class="pass">통과</td><td>세이브 파일 직접 읽기. L4가 정한 `VESSEL`(`activeVessel`=10, 방금 발사한 기체)의 `crew` 줄: `r04-t03-a18`은 제베디아·빌·밥, `r04-t03-a20`은 빌·밥·발렌티나로 이름이 중복되지 않는다. 2차에 `r04-t03-a20.sfs`를 다시 읽어 같은 값을 확인했다.</td></tr>
+  <tr><td>R04-A32</td><td>편집 성공 뒤 저장 말고는 `editor_*`를 부르지 않고 발사하면, 편집 전에도 있던 부품의 승무원과 자리가 편집 바로 전 `editor_get_crew`와 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 세이브 파일 직접 읽기. Cb는 P 2번 제베디아, K 1번 빌. `editor_attach_surface`(탱크 100004 추가, 성공) 뒤 `editor_save`만 부르고(그 사이 `editor_*` 호출 없음, 편집 뒤 `editor_get_crew`도 부르지 않음) 발사했다. 발사 기체: P(cid 100001) `crew` 제베디아 `idx`=2, K(100002) `crew` 빌 `idx`=1, T(100003) `crew` 없음. 새 탱크(100004)는 판정하지 않으며 `crew` 없음.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li><b>`R04-R19`를 반영으로 올렸다.</b> 이 요구에 걸린 `R04-A24`·`R04-A25`·`R04-A32`가 모두 통과했기 때문이다. 다만 `R04-A25`의 통과는 `V04_02`가 사용자에게 남긴 질문(롤백 경로를 인게임으로 확인하지 못했는데 통과로 쳐도 되는지)이 아직 답을 받지 않은 채다. 사용자가 `R04-A25`를 미확인으로 되돌리면 `R04-R19`도 "승인"으로 되돌려야 한다.</li>
+  <li><b>기준 세이브를 이 검증이 직접 만들었다.</b> 태스크 위험 2는 기준 세이브를 사용자가 만든다고 적었지만 지정된 세이브가 없었다(`saves/Test`에 있던 비행 세이브 `exec-check-crew-01`은 승무원 3명이 `Assigned`이고 대기 중 `Crew`가 1명뿐, `quicksave`는 우주센터 세이브라 `debug_load`가 받지 않는다). 지금 게임의 대기 중 `Crew`가 5명이고 `AutoHireCrews = False`이며 발사대가 비어 있어, 무인 탐사 기체(`probeCoreOcto.v2` 한 부품)를 발사해 `debug_save`한 `r04-t03-base`를 기준 세이브로 썼다. 이 세이브를 앞으로의 기준으로 쓸지, 지울지 사용자가 정한다.</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details>
+  <summary><b>빌드·시험</b> 직접 돌린 결과</summary>
+  <p>`dotnet build KspBridge.slnx`: 경고 0개, 오류 0개. `dotnet test KspBridge.slnx`: 14개 시험 프로젝트 모두 통과, 실패 0(합계 1,055). 프로젝트별 통과 수는 Server.Core.Tests 1, Debug 54, Core 76, Check 86, Flight 50, Measure 46, Editor 154, Condition 79, Ascent 82, Control 133, Monitor 25, Maneuver 49, Warp 175, Server.Tests 45. Debug는 `V04_02` 때 48에서 6 늘었다(`LaunchCrewTests`: `Split_MatchesPartsWithSameIdAndName`, `Split_KeepsCraftOrderInBothLists`, `Split_SameIdDifferentNameAndMissingIdAreUnmatched`, `Split_NameIsComparedExactly`, `Split_NoEditorPartsMakesEveryPartUnmatched`, `Split_EmptyCraftGivesEmptyLists`). `dotnet test tests/KspBridge.Mod.Modules.Debug.Tests --filter FullyQualifiedName~LaunchCrewTests`: 6개 통과.</p>
+</details>
+
+<details>
+  <summary><b>게시</b> 새 세대가 올라왔는지</summary>
+  <p>게시 전 `get_status`: SPACECENTER, ready, 비행·계획 없음, Mod 모듈 세대 g346_22409, mod generation n=6, server generation 3. `dotnet publish src/KspBridge.Mod.Core`(Mod 모듈 전체)와 `dotnet publish src/KspBridge.Server.Modules.Debug`(서버 모듈 전체와 `manifest.json`을 `H:\KspBridge.Server.MCP\modules`에 둠)를 한 번씩 돌렸다. 게시 뒤 `wait_ready`(waited_s 0.042)와 `get_status`: Mod 모듈 세대 g346_24663(`mod_logic` 0.1.346.24663), mod generation n=7, server generation 4, `ready` true, `last_error` null(서버·Mod 둘 다).</p>
+</details>
+
+<details>
+  <summary><b>명단 자료와 시작 상태</b> (0단계)</summary>
+  <p>지정된 기준 세이브가 없어(정해야 할 것 2) 세이브 `Test`의 `persistent.sfs`(수정 시각 2026-12-13 22:36)를 읽었다. 대기 중(`Available`) `Crew` 5명, 명단 순서대로: X 제베디아 커맨(Pilot), Y 빌 커맨(Engineer), Z 밥 커맨(Scientist), Q 발렌티나 커맨(Pilot), R5 Nalie 커맨(Pilot). `Tourist` 없음, 모두 `inactive = False`. `DIFFICULTY`의 `AutoHireCrews = False`(84행). 발사대에 기체 없음(`vesselCount = 0`). 기준 세이브 만들기: `editor_enter` VAB → `editor_place_root` `probeCoreOcto.v2` → `editor_save` name=`r04-t03-base-probe` → `debug_launch`(발사된 기체는 승무원이 없는 탐사 기체) → `wait_ready` → `debug_save` name=`r04-t03-base`. 저장 파일에서 `FLIGHTSTATE/activeVessel`=10의 기체가 `r04-t03-base-probe`(`probeCoreOcto.v2`, `crew` 없음)이고 `KERBAL` 5명이 모두 `Available`이었다.</p>
+  <p>이후 매번(L5) `debug_load` name=`r04-t03-base` → `wait_ready`(scene=FLIGHT) → `debug_space_center` → `wait_ready`(scene=SPACECENTER) → `editor_enter` VAB → `wait_ready`(scene=EDITOR) → `editor_get_crew`를 했다. 매 시작에서 `parts` []이고 `available`이 5명(위 순서 그대로)이었다. `debug_load` 직후 `wait_ready`가 0.003~0.03초에 답해, 의심스러운 곳은 `get_status`·`get_flight`의 기체 이름(`r04-t03-base-probe`)으로 불러온 것을 확인했다.</p>
+</details>
+
+<details>
+  <summary><b>R04-A16</b> (순서 2단계)</summary>
+  <p>`editor_place_root` `mk1-3pod` → 100001(P), `editor_attach_node` bottom `crewCabin` → 100002(K), bottom `fuelTank` → 100003(T). `editor_save` name=`r04-t03-a16`, `editor_load` 같은 이름(`part_count` 3). `editor_get_crew` Cpre: P 0번 제베디아(Pilot/Crew), 1번 빌(Engineer/Crew), 2번 밥(Scientist/Crew). K 4칸 모두 null. `available` 발렌티나·Nalie.</p>
+  <p>`get_status` 확인(EDITOR, 비행·계획 없음) → `debug_launch` craft=`r04-t03-a16` facility=VAB(`accepted` true, site LaunchPad) → `wait_ready`(FLIGHT, waited_s 1.83) → `debug_save` name=`r04-t03-a16` → 파일 읽기. `activeVessel`=10, VESSEL 11개, 10번 VESSEL의 이름이 `r04-t03-a16`이다.</p>
+  <p>읽은 값: `mk1-3pod` cid 100001 crew [제베디아 커맨][빌 커맨][밥 커맨] / `crewCabin` cid 100002 crew 없음 / `fuelTank` cid 100003 crew 없음. `ROSTER`: 제베디아 Assigned idx 0, 빌 Assigned idx 1, 밥 Assigned idx 2, 발렌티나·Nalie Available.</p>
+</details>
+
+<details>
+  <summary><b>R04-A18, R04-A21</b> (순서 3단계)</summary>
+  <p>기체 B(P 100001·K 100002·T 100003)를 만들고 `editor_remove_crew`로 제베디아·빌·밥을 내렸다(`available` 5명으로 돌아감). `editor_assign_crew` id=100001 crew=제베디아 seat=2, id=100002 crew=빌 seat=0, id=100002 crew=밥 seat=3. `editor_get_crew` Cpre: P 2번 제베디아(0·1번 비움), K 0번 빌·3번 밥(1·2번 비움), `available` 발렌티나·Nalie. `editor_save` name=`r04-t03-a18` → `get_status`(EDITOR, 비행 없음) → `debug_launch` → `wait_ready`(FLIGHT, 1.70) → `debug_save` name=`r04-t03-a18`.</p>
+  <p>읽은 값(`activeVessel`=10, 이름 `r04-t03-a18`): `mk1-3pod` cid 100001 crew [제베디아 커맨] / `crewCabin` cid 100002 crew [빌 커맨][밥 커맨] / `fuelTank` cid 100003 crew 없음. `ROSTER`: 제베디아 Assigned idx 2, 빌 Assigned idx 0, 밥 Assigned idx 3. 위험 3의 판정: P의 `crew` 줄이 하나뿐이라 줄 순서로는 0번인데 `idx`는 2이고 Cpre의 자리도 2번이므로 `idx`가 앉은 자리 번호를 가리킨다.</p>
+</details>
+
+<details>
+  <summary><b>R04-A19</b> (순서 4단계)</summary>
+  <p>기체 B를 만들고 앉은 칸을 모두 내린 뒤 `editor_assign_crew` id=100002 crew=빌 seat=1만 했다. `editor_get_crew` Cpre: P 3칸 모두 null, K 1번 빌, `available` 제베디아·밥·발렌티나·Nalie. `editor_save` name=`r04-t03-a19` → 발사(`wait_ready` FLIGHT 1.67) → `debug_save`.</p>
+  <p>읽은 값(이름 `r04-t03-a19`): `mk1-3pod` cid 100001 crew 없음 / `crewCabin` cid 100002 crew [빌 커맨] / `fuelTank` crew 없음. `ROSTER`: 빌 Assigned idx 1, 제베디아·밥·발렌티나·Nalie Available.</p>
+</details>
+
+<details>
+  <summary><b>R04-A20, R04-A21</b> (순서 5~7단계)</summary>
+  <p>craft U: `editor_place_root` `mk1-3pod` → U1 100001, `editor_attach_node` bottom `fuelTank` → U2 100002, bottom `mk1-3pod` → U3 100003. `editor_save` name=`r04-t03-a20-u`. `editor_new`(`wait_ready` EDITOR, `editor_get_ship` `part_count` 0). 에디터 기체 E2: `editor_place_root` `fuelTank` → 100001, bottom `mk1-3pod` → 100002. `editor_get_crew`에서 100002의 3칸은 비어 있었고(새로 붙인 부품의 자리는 빈다, `R04-R20`) `available`은 5명이었다. `editor_assign_crew` id=100002 crew=제베디아 seat=0. Cpre: 100002 0번 제베디아, `available` 빌·밥·발렌티나·Nalie. 에디터 기체를 저장하지 않고 `debug_launch` craft=`r04-t03-a20-u` → `wait_ready`(FLIGHT 1.77) → `debug_save` name=`r04-t03-a20`.</p>
+  <p>읽은 값(이름 `r04-t03-a20-u`): `mk1-3pod` cid 100001 crew [빌 커맨][밥 커맨][발렌티나 커맨] / `fuelTank` cid 100002 crew 없음 / `mk1-3pod` cid 100003 crew 없음. `ROSTER`: 제베디아 Available(`idx` 0은 대기 중인 사람에게 남은 옛 값), 빌 Assigned idx 0, 밥 Assigned idx 1, 발렌티나 Assigned idx 2, Nalie Available. 이름 중복 없음(`R04-A21`).</p>
+  <p><b>2차 판정(2026-12-13).</b> 다시 발사하지 않고 1차가 남긴 세이브 파일 `saves\Test\r04-t03-a20.sfs`를 파일 읽기로 다시 읽어 `T04_03` 표의 고친 기대 결과와 한 값씩 대조했다(세이브 파일은 고치지 않았다). `AutoHireCrews = False`(84행). `FLIGHTSTATE/activeVessel = 10`(565행)이 가리키는 열한 번째 `VESSEL`(1800행~, `name = r04-t03-a20-u`, `sit = PRELAUNCH`)에는 `PART`가 셋(`mk1-3pod` cid 100001, `fuelTank` cid 100002, `mk1-3pod` cid 100003)이고 `crew` 줄은 U1에만 셋(`crew = 빌 커맨`, `crew = 밥 커맨`, `crew = 발렌티나 커맨`)이다. 기준 세이브 `r04-t03-base.sfs`의 `ROSTER`는 `KERBAL` 14개이고 그 가운데 `Crew` 5명이 명단 순서로 제베디아 커맨(X), 빌 커맨(Y), 밥 커맨(Z), 발렌티나 커맨(Q), Nalie 커맨(R5)이며(Nalie는 명단 맨 끝 14번째 노드) 모두 `Available`, `AutoHireCrews = False`(84행)이다.</p>
+  <table>
+    <tr><th>확인할 값</th><th>기대(`T04_03` 표)</th><th>실제(`r04-t03-a20.sfs`)</th><th>같은가</th></tr>
+    <tr><td>U1(`mk1-3pod`, cid 100001)의 `crew` 줄과 `idx`</td><td>Y·Z·Q가 `idx` 0·1·2</td><td>빌 `idx` 0, 밥 `idx` 1, 발렌티나 `idx` 2(모두 `state = Assigned`)</td><td>같음</td></tr>
+    <tr><td>U3(`mk1-3pod`, cid 100003)의 `crew`</td><td>없음</td><td>`crew` 줄 없음</td><td>같음</td></tr>
+    <tr><td>X 제베디아</td><td>어느 부품에도 안 탐, `Available`</td><td>어느 `PART`의 `crew`에도 없고 `state = Available`(`idx = 0`은 대기 중인 사람에게 남은 옛 값)</td><td>같음</td></tr>
+    <tr><td>R5 Nalie</td><td>어느 부품에도 안 탐, `Available`</td><td>어느 `PART`의 `crew`에도 없고 `state = Available`, `idx = -1`</td><td>같음</td></tr>
+    <tr><td>자동 고용 없음</td><td>`AutoHireCrews = False`이므로 고용 없음</td><td>`KERBAL` 14개(기준 세이브도 14개)</td><td>같음</td></tr>
+  </table>
+  <p>1차에 기록한 값(U1 빌·밥·발렌티나 `idx` 0·1·2, U3 비어 있음, 제베디아 `Available`, Nalie `Available`, 발사 전후 `KERBAL` 14명)과 이번에 읽은 값이 같다. 1차가 "계산과 다르다"고 본 U3(Nalie가 앉는다는 옛 계산)은 `T04_03`·`D04_01`이 고쳐져 더는 기대값이 아니다. 아래는 고친 기대값의 근거로 1차에 한 것이다.</p>
+  <ul>
+    <li>게임 코드 읽기(진단용): 게임 `Assembly-CSharp.dll`에서 `KerbalRoster.DefaultCrewForVessel`을 `ilspycmd -t KerbalRoster`로 디컴파일해 읽었다. 부품을 돌며 조종 부품(`isControlSource`가 NONE이 아니고 `CrewCapacity` > 0)을 만나면 그 부품의 자리를 채운 뒤, 그 부품을 처리하는 블록의 끝(디컴파일 1959행 `break;`, 바깥 `while (true)`를 빠져나옴)에서 부품 순회를 끝내고 결과를 돌려준다. 곧 게임 기본 채우기는 조종 부품 하나만 채운다.</li>
+    <li>진단용 실행(에디터 장면이 아닌 곳): 기준 세이브 → `debug_space_center` → 우주센터에서 `debug_launch` craft=`r04-t03-a20-u`(코드의 장면 분기상 에디터 배치를 쓰지 않고 지금까지와 같은 게임 기본 채우기) → `debug_save` name=`r04-t03-a20-diag`. 읽은 값: `mk1-3pod` 100001 crew [제베디아 커맨][빌 커맨][밥 커맨] / `fuelTank` 100002 crew 없음 / `mk1-3pod` 100003 crew 없음, 발렌티나·Nalie는 `Available`. 같은 기체의 두 번째 조종 부품은 대기 중인 승무원이 있어도 게임이 채우지 않는다.</li>
+  </ul>
+  <p>그래서 실제 값이 게임 기본 채우기의 결과이고, 에디터 배치에 든 제베디아를 뺀 첫 세 명(명단 순서)이 첫 맞지 않는 조종 부품에 앉았으므로 `R04-A20`의 기준("`R04-R16`이 정한 채우기의 결과와 같다")은 채워졌다.</p>
+  <p>`R04-A21`(2차 재확인): 같은 `r04-t03-a20.sfs`의 `activeVessel` 기체에서 `crew` 줄은 빌·밥·발렌티나 셋뿐이고 같은 이름이 두 번 나오지 않는다.</p>
+</details>
+
+<details>
+  <summary><b>R04-A32</b> (순서 8단계)</summary>
+  <p>기체 B를 만들고 앉은 칸을 모두 내린 뒤 `editor_assign_crew` id=100001 crew=제베디아 seat=2, id=100002 crew=빌 seat=1. 편집 바로 전 `editor_get_crew` Cb: P 2번 제베디아, K 1번 빌, `available` 밥·발렌티나·Nalie. `editor_attach_surface` target=100003 part=`fuelTank` height 0 angle 270 symmetry 1 → 성공(`changed` [100004], `part_count` 4). 그 뒤 `editor_save` name=`r04-t03-a32`만 부르고(순서 기록: 편집과 저장 사이에도, 저장 뒤에도 다른 `editor_*` 도구와 `editor_get_crew`를 부르지 않음) `get_status`(EDITOR, 비행 없음) → `debug_launch`(`wait_ready` FLIGHT 1.71) → `debug_save` name=`r04-t03-a32`.</p>
+  <p>읽은 값(이름 `r04-t03-a32`): `mk1-3pod` cid 100001 crew [제베디아 커맨] / `crewCabin` cid 100002 crew [빌 커맨] / `fuelTank` cid 100003 crew 없음 / `fuelTank` cid 100004 crew 없음. `ROSTER`: 제베디아 Assigned idx 2, 빌 Assigned idx 1, 밥(Available, `idx` 2는 옛 값)·발렌티나·Nalie Available.</p>
+</details>
+
+<details>
+  <summary><b>R04-A23</b> (순서 9단계)</summary>
+  <p><b>3차 판정(2026-12-13).</b> 게임을 호출하지 않고, 이 판정을 맡은 에이전트가 자기 컨텍스트에서 `ToolSearch select:mcp__kspbridge__debug_launch`로 도구 목록의 `debug_launch` 설명을 읽었다(실제 MCP 클라이언트의 도구 목록 읽기). 돌아온 설명은 다음과 같다.</p>
+  <pre>Launch a saved or stock craft (Ships/VAB or Ships/SPH) to the launch site. Crew: in the editor scene it takes over the editor crew assignment (set with editor_assign_crew): a part of the launched craft whose id and name both match a part of the current editor ship gets that part's seats from the assignment, and the other parts get the game's default crew fill; in every other scene the default crew fill is used. Loads the flight scene; then call wait_ready; it answers with scene=FLIGHT once ready. Check get_status first: this replaces the current flight.</pre>
+  <p>에디터 장면의 이어받기 문장("in the editor scene it takes over the editor crew assignment …")과 다른 장면의 기본 채우기 문장("in every other scene the default crew fill is used")이 모두 있고, "with default crew"만 있던 옛 문장은 없다. 그래서 통과다. 아래는 앞 차수(1·2차)의 기록이다.</p>
+  <p>이 검증을 맡은 에이전트가 게시 전에 불러 둔 `debug_launch` 도구 정의는 옛 설명이었다. 새 서브에이전트(모델 haiku)에 `ToolSearch select:mcp__kspbridge__debug_launch`로 설명을 그대로 옮기게 했더니 돌아온 설명은 "Launch a saved or stock craft (Ships/VAB or Ships/SPH) to the launch site with default crew. Loads the flight scene; then call wait_ready; it answers with scene=FLIGHT once ready. Check get_status first: this replaces the current flight."로 "with default crew"만 있는 옛 문장이었다(실제 MCP 호출). 진단용 직접 호출(MCP 검증 아님): 서버 `http://127.0.0.1:65531/mcp`에 `tools/list`를 보내 받은 `debug_launch` 설명은 "Launch a saved or stock craft (Ships/VAB or Ships/SPH) to the launch site. Crew: in the editor scene it takes over the editor crew assignment (set with editor_assign_crew): a part of the launched craft whose id and name both match a part of the current editor ship gets that part's seats from the assignment, and the other parts get the game's default crew fill; in every other scene the default crew fill is used. Loads the flight scene; …"였다. 서버 쪽은 갱신됐지만 MCP 클라이언트의 도구 목록은 갱신되지 않았다. 태스크 위험 8대로 미확인으로 두었다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>에디터가 아닌 장면의 `debug_launch` 승무원이 바뀌지 않았다는 것은 코드의 장면 분기로만 본다(위험 11, 인게임 시험 없음). 위 진단 실행(우주센터에서 발사)은 이 분기의 결과가 지금까지의 기본 채우기와 같은 모양(첫 조종 부품에 명단 순서대로 3명)임을 보였으나 판정 기준은 아니다.</li>
+  <li>대칭·같은 이름의 부품이 여럿인 기체에서 `cid`가 겹치는지(위험 7)는 이 태스크의 시험 기체가 모두 대칭이 없어 보지 않았다.</li>
+  <li>자동 고용이 일어나는 입력(위험 5): `AutoHireCrews = False`라 시험하지 않았다. 발사 전후 `KERBAL` 수는 모두 14명으로 같았다.</li>
+  <li>에디터 배치에 발사하는 기체에 없는 부품이 남아 있는 경우(편집 뒤 발사 시험에서 드러나는지): 이번 시험(A32 포함)에서는 드러나지 않았다. `R04-A20`에서 에디터 100002(`mk1-3pod`)는 craft의 100002(`fuelTank`)와 이름이 달라 맞지 않는 부품으로 갈렸고 그 부품의 제베디아는 어디에도 타지 않았다. 에디터 쪽에만 있는 부품은 코드가 `Split`의 맞는 부품만 에디터 배치에서 읽어 무시된다.</li>
+  <li>`T04_01`의 미확인 4건(`R04-A5`·`A15`·`A17`·`A30`)은 판정을 바꾸지 않았다. 이 시험 중 우연히 본 값만 사실로 적는다: `editor_get_crew`의 `available` 이름 집합이 세이브 `ROSTER`의 대기 중 `Crew` 5명과 시험마다 같았고, 앉은 자리의 직업·종류(제베디아 Pilot/Crew, 빌 Engineer/Crew, 밥 Scientist/Crew)가 세이브 `ROSTER`의 `trait`·`type`과 같았다. `R04-A5`(명단에 없는 이름 등 거절)는 건드리지 않았다.</li>
+  <li>세이브 `ROSTER`의 `idx`는 대기 중인 사람에게 옛 자리 번호가 남는다(제베디아·빌·밥이 `Available`인데 `idx` 0·1·2). 이 검증은 `Assigned`인 사람의 `idx`만 자리 번호로 읽었다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 문서와 다르게 한 곳, 끝난 뒤의 상태, 만든 파일</summary>
+  <ul>
+    <li>세이브 `Test`(명단 이름이 한국어인 게임), 실제 `mcp__kspbridge__*` 호출. 세이브 파일은 읽기만 했다. 장면을 바꾸는 호출 앞에는 `get_status`로 다른 비행·계획이 없는 것을 확인했고 뒤에는 `wait_ready`를 거쳤다. 게임 강제 종료·재시작은 하지 않았다. 판정 지표는 모두 MCP 응답과 `debug_save`가 쓴 세이브 파일이다.</li>
+    <li>문서와 다르게 한 곳 1: 기준 세이브를 사용자가 아니라 이 검증이 만들었다(정해야 할 것 2).</li>
+    <li>문서와 다르게 한 곳 2(1차): `R04-A20` 뒤에 진단용 발사 한 번(`r04-t03-a20-diag`, 우주센터 장면에서 같은 craft 발사)을 더했다. 위험 6의 옛 계산과 실제가 달라 원인을 가르기 위해서다. 2차에는 발사·게임 호출 없이 세이브 파일 읽기만 했고 파일을 고치지 않았다.</li>
+    <li>3차(2026-12-13)는 `R04-A23`의 도구 목록 읽기만 했다. 게임은 `get_status`를 포함해 어떤 호출도 하지 않았고 파일도 고치지 않았다.</li>
+    <li>문서와 다르게 한 곳 3: 시험마다 `debug_load` 뒤 `wait_ready`가 0.003~0.03초에 끝나(불러오기 전 장면이 이미 준비된 상태로 읽힘) `get_status`·`get_flight`의 기체 이름으로 불러오기가 끝났는지를 한 번 더 확인했다.</li>
+    <li>끝난 뒤 `get_status`: SPACECENTER, ready true, 비행·계획 없음. 마지막 `debug_load` name=`r04-t03-base` → `debug_space_center`로 기준 상태(대기 중 `Crew` 5명, 발사대에 승무원 없는 `r04-t03-base-probe`)로 돌아가 `persistent.sfs`가 그 상태로 덮어써졌다(`ROSTER` 확인: 5명 모두 `Available`). 발사된 승무원 기체는 남지 않았다. Mod 모듈 세대 g346_24663, server generation 4.</li>
+    <li>이 확인이 만든 파일(모두 지우지 않았다. 지우는 MCP 도구가 없다):
+      <br>`F:\SteamLibrary\steamapps\common\Kerbal Space Program\saves\Test\Ships\VAB\`에 craft 6개: `r04-t03-base-probe.craft`(3,764 B), `r04-t03-a16.craft`(9,907 B), `r04-t03-a18.craft`(9,906 B), `r04-t03-a19.craft`(9,905 B), `r04-t03-a20-u.craft`(12,664 B), `r04-t03-a32.craft`(11,767 B).
+      <br>`F:\SteamLibrary\steamapps\common\Kerbal Space Program\saves\Test\`에 세이브(각각 `.sfs`와 `.loadmeta` 한 쌍) 7개: `r04-t03-base`(기준 세이브, 109,708 B), `r04-t03-a16`, `r04-t03-a18`, `r04-t03-a19`, `r04-t03-a20`, `r04-t03-a20-diag`, `r04-t03-a32`. 기존 `persistent.sfs`/`.loadmeta`가 덮어써졌다.
+      <br>게시: `GameData/KspBridge/PluginData/modules/`의 Mod 모듈이 새 세대(g346_24663)로 바뀌고 이전 세대는 지워졌다. 서버 모듈은 `H:\KspBridge.Server.MCP\modules`에 새로 게시됐다.
+      <br>저장소 밖 진단 자료(스크래치): `C:\Users\css58\AppData\Local\Temp\claude\s\014663194605\scratchpad\`의 `sfs.sh`(세이브 읽기 스크립트), `KerbalRoster.cs`·`PartCrewManifest.cs`·`VesselCrewManifest.cs`(게임 디컴파일 일부), `toolslist.txt`(서버 `tools/list` 응답). 이 보고서와 문서 맞춤 말고 저장소에 만든 파일은 없다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-13): 통과 6(`R04-A20`은 기대값 계산이 틀렸다고 보고 통과로 침), 미확인 1(`R04-A23`).</li>
+  <li>2차(2026-12-13): 통과 6, 미확인 1(`R04-A23`). 1차에서 달라진 것: 사용자가 `T04_03`·`D04_01`의 `R04-A20` 기대값을 바로잡았고(게임 기본 채우기는 채울 대상 부품 하나만 채움), `R04-A20`을 고친 기대값으로 같은 세이브 파일에서 다시 판정해 통과. 판정 개수는 그대로(통과 6, 미확인 1).</li>
+  <li>3차(이 차수): 통과 7, 미확인 0. 2차에서 달라진 것: `R04-A23`을 MCP 클라이언트의 도구 목록에서 `debug_launch` 설명을 읽어 판정해 통과(게임 호출 없음). 나머지 판정은 2차 그대로다.</li>
+</ul>
+
+</body>
+</html>

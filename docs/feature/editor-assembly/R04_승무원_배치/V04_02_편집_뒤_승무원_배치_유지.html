@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V04_02 편집 뒤 승무원 배치 유지</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V04_02 편집 뒤 승무원 배치 유지</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 4건이 모두 통과했다. 앉히기·내리기로 정한 배치가 구조 편집 열 가지(`editor_set_part_settings` 포함)를 거친 뒤에도 남은 부품에 그대로 이어졌고, 새로 생긴 부품(교체한 객실, id를 다시 쓴 새 조종 부품 포함)의 자리는 모두 비었으며, 빈 기체에 놓은 루트는 게임이 만든 배치와 같았다. 다만 롤백 경로(편집 검사 불일치, `editor_set_root`의 `catch`)는 호출로 만들 수 없어 단위 시험과 코드 읽기까지만 확인했다.</strong></p>
+  <p class="counts"><span class="pass">통과 4</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 아래 "정해야 할 것" 2건</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T04_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-13</td></tr>
+  <tr><th>확인한 커밋</th><td>3016bc5 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R04-A24</td><td>앉히기·내리기로 정한 배치가 있을 때 편집 도구가 성공하면, 바로 뒤 `editor_get_crew`에서 편집 전에도 같은 부품 id로 있던 부품의 자리 승무원이 편집 바로 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. `editor_attach_surface`·`editor_set_stage`·`editor_swap_stages`·`editor_move`·`editor_set_part_settings`·`editor_replace`·`editor_attach_node`·`editor_remove`·`editor_set_root`·`editor_attach_link` 성공 10건 모두 바로 뒤 조회에서 남은 부품의 자리가 편집 전과 같았다. 편집 뒤 다른 호출들을 마친 뒤 부른 조회도 같았다. 단위 `Carry_KeepsSeatsOfPartsInBothShips` 통과.</td></tr>
+  <tr><td>R04-A25</td><td>앉히기·내리기로 정한 배치가 있을 때 편집 도구가 거절되면, 바로 뒤 `editor_get_crew`가 요청 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. `editor_attach_link`(레이가 객실에 막힘), `editor_remove`(없는 id), `editor_attach_node`(`noSuchPart`), `editor_set_root`(이미 루트) 4건이 모두 `bad_request`였고 바로 뒤 조회가 호출 전과 같았다. 이 거절은 모두 다시 불러오기 앞에서 일어난다. 다시 불러오는 롤백 경로는 호출로 만들 수 없어 단위 `Carry_RestoringOriginalShipGivesBackTheBeforeLayout` 통과까지만 확인했다(아래 "확인하지 못한 것").</td></tr>
+  <tr><td>R04-A26</td><td>빈 기체가 아닌 기체에 탑승 부품을 새로 붙이거나 교체하는 편집이 성공하면, 새로 생긴 부품의 자리가 모두 비어 있다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 교체한 객실 K2(100007)의 자리 4칸, 새로 붙인 `mk1-3pod` P2(100008)의 3칸, P2를 떼고 같은 id 100008을 다시 받은 P3의 3칸이 모두 `crew`·`trait`·`type` null이었다. 단위 `Carry_NewPartsAreEmpty` 통과.</td></tr>
+  <tr><td>R04-A27</td><td>빈 기체에 조종 부품을 `editor_place_root`로 놓으면, 그 부품의 배치가 그 craft를 에디터에 불러올 때 게임이 만드는 배치와 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. `editor_new` 뒤 `mk1-3pod`를 놓은 직후(C_place)와 저장한 craft를 `editor_load`한 뒤(C_load) 모두 0번 제베디아, 1번 빌, 2번 밥으로 같았다. 단위 `Apply_EmptyOriginal_DoesNotRestore` 통과.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li><b>`R04-A25`를 통과로 쳤다.</b> 기준 문장(거절되면 바로 뒤 배치가 요청 전과 같다)은 거절 네 건에서 충족됐다. 그러나 태스크 위험 4는 롤백 경로를 인게임에서 미확인으로 보고하라고 적었고, 이번에 본 거절은 모두 다시 불러오기 앞에서 일어났다. 즉 이 판정은 롤백 복원이 아니라 "거절 때 배치를 건드리지 않음"을 본 것이다. 롤백까지 인게임에서 확인된 것으로 칠지, 이 기준을 미확인으로 되돌릴지 사용자가 정한다.</li>
+  <li><b>`R04-R19`은 반영으로 올리지 않았다.</b> 이 요구에 걸린 수용 기준 `R04-A32`(편집 뒤 저장해 발사한 기체의 승무원)가 `T04_03`의 몫이라 아직 통과 전이다. `R04-R20`만 `반영. 승인(ChaeSeongSik 2026-12-13)`으로 올렸다.</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details>
+  <summary><b>빌드·시험</b> 직접 돌린 결과</summary>
+  <p>`dotnet build KspBridge.slnx`: 경고 0개, 오류 0개. `dotnet test KspBridge.slnx`: 14개 시험 프로젝트 모두 통과, 실패 0(합계 1,049). 프로젝트별 통과 수는 Server.Core.Tests 1, Debug 48, Core 76, Check 86, Flight 50, Measure 46, Editor 154, Condition 79, Ascent 82, Control 133, Monitor 25, Maneuver 49, Warp 175, Server.Tests 45. Editor는 `V04_01` 때 150에서 4 늘었다. `dotnet test tests/KspBridge.Mod.Modules.Editor.Tests --filter FullyQualifiedName~CrewCarryTests`: 4개 통과(`Carry_KeepsSeatsOfPartsInBothShips`, `Carry_RestoringOriginalShipGivesBackTheBeforeLayout`, `Carry_NewPartsAreEmpty`, `Apply_EmptyOriginal_DoesNotRestore`).</p>
+</details>
+
+<details>
+  <summary><b>게시</b> 새 세대가 올라왔는지</summary>
+  <p>게시 전 `get_status`: SPACECENTER, ready, 비행·계획 없음, Mod 모듈 세대 g346_20625, mod generation n=5, server generation 3. `dotnet publish src/KspBridge.Mod.Core`를 한 번 돌려 Mod 모듈 전체를 게시했다(서버 모듈은 이 태스크가 바꾸지 않아 게시하지 않았다). 게시 뒤 `wait_ready`(waited_s 0.035)와 `get_status`: Mod 모듈 세대 g346_22409(`mod_logic` 0.1.346.22409), mod generation n=6, server generation 3(그대로), `ready` true, `last_error` null. 새 세대에서 에디터 모듈(`KspBridge.Mod.Modules.Editor.g346_22409`)이 올라온 것을 확인했다.</p>
+</details>
+
+<details>
+  <summary><b>명단 자료와 시작 상태</b></summary>
+  <p>세이브 `Test`의 `persistent.sfs`(수정 시각 2026-12-13 20:23:31)를 읽었다. 대기 중(`Available`) `Crew` 5명: 제베디아 커맨(Pilot), 빌 커맨(Engineer), 밥 커맨(Scientist), 발렌티나 커맨(Pilot), Nalie 커맨(Pilot). 필요한 3명(태스크 위험 8)을 채운다. `editor_enter` VAB 뒤 `wait_ready`·`get_status`(EDITOR, ready, session 33)와 `editor_get_ship`(part_count 0), `editor_get_crew`(`parts` [], `available` 5명)로 빈 에디터를 확인했다.</p>
+</details>
+
+<details>
+  <summary><b>기체 B2 만들기와 기준 배치 C_base</b> (순서 2~3단계)</summary>
+  <p>`editor_place_root` `mk1-3pod` → P 100001. `editor_attach_node`(bottom)로 `crewCabin` → K 100002, `fuelTank` → T 100003. 엔진 `liquidEngine`은 `bad_request`("cannot be built in this game (hidden or not researched)")여서 `editor_list_parts`로 찾아 `LiquidEngineRK-7`(코디악)을 붙였다 → E 100004. `editor_attach_surface` target=T, `radialDecoupler`, height 0, angle 90, symmetry 1 → D 100005. `editor_get_ship`로 id 확인.</p>
+  <p>`editor_get_crew`: 게임이 만든 기본 채우기로 P가 제베디아·빌·밥으로 차 있었다(`editor_place_root`가 빈 기체에 놓은 배치가 이후 `editor_attach_node` 두 번의 복원을 거쳐 그대로 남은 것). 세 명을 `editor_remove_crew`로 내린 뒤 `editor_assign_crew`로 P 2번 제베디아(X), K 1번 빌(Y), K 3번 밥(Z)을 앉혔다. 조회한 C_base: P 2번 제베디아, K 1번 빌·3번 밥, 나머지 빔, `available` 발렌티나·Nalie.</p>
+</details>
+
+<details>
+  <summary><b>R04-A24·A26 편집별 결과</b> (순서 4~13단계, 편집 전 조회 Cb와 편집 직후 조회 Ca 비교)</summary>
+  <table>
+    <tr><th>단계</th><th>호출</th><th>새 부품</th><th>Ca 판정</th></tr>
+    <tr><td>E1</td><td>`editor_attach_surface` target=100003, `fuelTank`, height 0, angle 270, symmetry 1</td><td>F 100006</td><td>P·K 자리 C_base와 같음. 통과</td></tr>
+    <tr><td>E2</td><td>`editor_set_stage` id=100004 stage=2(엔진이 스테이지 0에서 1로, 분리기가 1에서 0으로 바뀜)</td><td>없음</td><td>같음. 통과</td></tr>
+    <tr><td>E3</td><td>`editor_swap_stages` a=0 b=1(엔진 0, 분리기 1로 원래대로)</td><td>없음</td><td>같음. 통과</td></tr>
+    <tr><td>E4</td><td>`editor_move` id=100005 offset=[0, 0.2, 0] (성공: D의 y가 11.565에서 11.765)</td><td>없음</td><td>같음. 통과</td></tr>
+    <tr><td>E5</td><td>`editor_get_part_settings` id=100003 읽은 뒤 `editor_set_part_settings` LiquidFuel 180에서 100(다시 불러오지 않는 도구)</td><td>없음</td><td>같음. 통과</td></tr>
+    <tr><td>E7</td><td>`editor_replace` id=100002 part=`crewCabin`</td><td>K2 100007(removed 100002)</td><td>P 2번 제베디아 그대로(같음). K2의 4칸 모두 빔(A26). 빌·밥이 `available`에 있음. 통과</td></tr>
+    <tr><td>E6</td><td>`editor_attach_node` target=100006 bottom `mk1-3pod`</td><td>P2 100008(K2 100007보다 큼)</td><td>P 2번 제베디아, K2 빔 그대로. P2의 3칸 모두 빔(A26). 통과</td></tr>
+    <tr><td>E8</td><td>`editor_remove` id=100008(앞서 P2 0번에 제베디아를 앉힘)</td><td>없음(removed 100008)</td><td>P·K2 빔(바로 전과 같음). 제베디아가 `available`에 있음. 통과</td></tr>
+    <tr><td>E9</td><td>`editor_attach_node` target=100006 bottom `mk1-3pod`</td><td>P3 100008(P2와 같은 id)</td><td>`editor_get_ship`로 id 100008이 P2와 같음을 확인. P3의 3칸 모두 빔(A26, 위험 7). 통과</td></tr>
+    <tr><td>E10</td><td>`editor_set_root` id=100007 (성공, 루트가 K2로 바뀌고 `changed` [100001, 100007])</td><td>없음</td><td>K2 1번 빌, P 0번 밥, P3 2번 제베디아 모두 편집 전과 같음. 통과</td></tr>
+    <tr><td>E11</td><td>`editor_attach_link` start=100003 `strutConnector` end=100004 height 0.8 angle 90 (성공)</td><td>스트럿 100009(`link_end` 100004)</td><td>같음. 통과(아래 "문서와 다르게 한 곳" 참고)</td></tr>
+  </table>
+  <p>편집 응답 뒤 다른 호출들을 마친 뒤 한 번 더 부른 `editor_get_crew`: E11 성공 뒤 거절 호출 세 건을 모두 마치고 부른 조회도 E11 직후와 같았다.</p>
+</details>
+
+<details>
+  <summary><b>R04-A25 거절 호출</b> (순서 15단계와 E11의 첫 시도)</summary>
+  <p>모두 `bad_request`였고, 바로 뒤 `editor_get_crew`가 호출 전(P 0번 밥, K2 1번 빌, P3 2번 제베디아, `available` 발렌티나·Nalie)과 같았다.</p>
+  <ul>
+    <li>`editor_attach_link` start=100003 end=100001 height 0.8 angle 90: "the joining ray from the spot toward part 100001 first hits part 100007 (crewCabin) (0.2552186 m)"</li>
+    <li>`editor_remove` id=99999999: "no part with id 99999999 in the ship; see editor_get_ship"</li>
+    <li>`editor_attach_node` target=100001 bottom `noSuchPart`: "part 'noSuchPart' is not installed; see editor_list_parts"</li>
+    <li>`editor_set_root` id=100007(현재 루트): "part 100007 is already the root part"</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>R04-A27 빈 기체에 루트</b> (순서 16단계)</summary>
+  <p>`editor_new` 뒤 `wait_ready`(EDITOR, ready)와 `get_status`(EDITOR, ready, session 34)를 확인했다. `editor_place_root` `mk1-3pod` → 100001. `editor_get_crew` C_place: 0번 제베디아 Pilot/Crew, 1번 빌 Engineer/Crew, 2번 밥 Scientist/Crew, `available` 발렌티나·Nalie. `editor_save` name=`zz-t0402-crew-carry` → `F:\SteamLibrary\steamapps\common\Kerbal Space Program\saves\Test\Ships\VAB\zz-t0402-crew-carry.craft`(`overwritten` false). `editor_load` 같은 이름(`part_count` 1) 뒤 `editor_get_crew` C_load: C_place와 줄마다 같음.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>롤백 경로(`Finish`의 `Reload(edit.Original, edit.CrewBefore)`, `SetRoot`의 `catch` 안 `Reload(original, crewBefore)`)의 인게임 동작. 게임이 편집과 다른 기체를 불러오게 하는 입력이 없어 호출로 만들 수 없다(태스크 위험 4). 단위 `Carry_RestoringOriginalShipGivesBackTheBeforeLayout`와 코드 읽기(`ShipEditor.cs` 274행, 553행이 `CrewBefore`를 넘김)까지만 확인했다.</li>
+  <li>`editor_attach_link`·`editor_set_root` 외의 도구에서 편집이 거절되는 경우는 모두 다시 불러오기 앞에서 거절됐다. 다시 불러온 뒤에야 거절되는 경로는 만들지 못했다.</li>
+  <li>`R04-A32`(편집 뒤 저장해 발사한 기체의 승무원)는 `T04_03`의 몫이라 이번에 보지 않았다. `T04_01`의 미확인 4건(`R04-A5`·`A15`·`A17`·`A30`)은 이번 범위가 아니라 그대로 두었다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 문서와 다르게 한 곳, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>세이브 `Test`(명단 이름이 한국어인 게임), 실제 `mcp__kspbridge__*` 호출. 세이브 파일은 읽기만 했고 게임 강제 종료·재시작·발사는 하지 않았다. 장면을 바꾸는 호출(`editor_enter`·`editor_new`·`editor_leave`) 앞에는 `get_status`로 비행·계획이 없는 것을 확인했고 뒤에는 `wait_ready`와 `get_status`를 거쳤다.</li>
+    <li>문서와 다르게 한 곳 1: 엔진 `liquidEngine`은 이 게임에서 연구되지 않아 거절되어 `LiquidEngineRK-7`로 바꿨다(태스크 위험 11이 예견). E 부품 이름만 다르고 판정에는 영향이 없다.</li>
+    <li>문서와 다르게 한 곳 2: 순서 12단계 뒤에는 앉은 승무원이 하나도 없어(P2·P3 앞에서 모두 내림) `editor_set_root` 시험이 빈자리끼리 비교하게 된다. 그래서 E10 앞에 `editor_assign_crew`로 P 0번 밥, K2 1번 빌, P3 2번 제베디아를 앉힌 뒤(P3은 새 부품이라 이 앉히기는 시험 대상이 아니라 준비다) 그 배치를 Cb로 삼았다.</li>
+    <li>문서와 다르게 한 곳 3: E11의 첫 호출(end=P 100001)은 엔진 쪽이 아니라 객실이 가려 `bad_request`였다. 이것은 `R04-A25` 근거로 쓰고, 같은 도구가 성공하는 경우를 `R04-A24`로 보려고 end를 엔진 E(100004)로 바꿔 한 번 더 불러 성공했다.</li>
+    <li>끝난 뒤 `get_status`: SPACECENTER, ready true, 비행·계획 없음, Mod 모듈 세대 g346_22409, server generation 3. 기체 B2와 승무원 배치는 `editor_leave`로 버려졌고 따로 저장하지 않았다.</li>
+    <li>이 확인이 만든 파일: `F:\SteamLibrary\steamapps\common\Kerbal Space Program\saves\Test\Ships\VAB\zz-t0402-crew-carry.craft`(5,591 바이트, `R04-A27` 때 `editor_save`가 만든 시험용 craft). 지우는 MCP 도구가 없어 남겼다(태스크 위험 9). 이 보고서와 문서 맞춤 말고 만든 파일은 없다. 게시로 `GameData/KspBridge`의 Mod 모듈 파일이 새 세대로 바뀌었다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

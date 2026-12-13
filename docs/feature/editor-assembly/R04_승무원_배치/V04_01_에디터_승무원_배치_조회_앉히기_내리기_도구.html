@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V04_01 에디터 승무원 배치 조회·앉히기·내리기 도구</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V04_01 에디터 승무원 배치 조회·앉히기·내리기 도구</h1>
+
+<div class="summary warn">
+  <p><strong>수용 기준 18건 가운데 14건이 통과했다. 4건은 이 세이브 명단에 관광객과 대기 중이 아닌 사람이 없어 그 값만 확인하지 못했다(미확인). 미달은 없다. 다만 `seat=1.5`를 주면 `bad_request`가 아니라 MCP 호출 오류가 돌아와 계약 `C04-I2`와 어긋난다(수용 기준 줄은 없음).</strong></p>
+  <p class="counts"><span class="pass">통과 14</span><span class="fail">미달 0</span><span class="skip">미확인 4</span></p>
+  <p>정해야 할 것: 아래 "정해야 할 것" 3건</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T04_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-13</td></tr>
+  <tr><th>확인한 커밋</th><td>3016bc5 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R04-A5</td><td>명단에 없는 이름, 종류가 승무원·관광객이 아닌 사람, 상태가 대기 중이 아닌 사람을 앉히는 요청은 `bad_request`</td><td class="skip">미확인</td><td>실제 MCP 호출로 없는 이름·공백이 붙은 이름·종류가 `Applicant`인 사람(`Suvan 커맨`)은 모두 `bad_request`였다. 상태가 대기 중이 아닌 사람이 명단에 없어 그 줄을 게임에서 확인하지 못했다(위험 2가 예견). 단위 시험 `CheckCandidate_RefusesUnknownNonCrewAndNotAvailable`은 `Assigned`·`Dead`·`Missing`을 거절해 통과.</td></tr>
+  <tr><td>R04-A15</td><td>앉은 자리의 직업·종류가 명단 값과 같다</td><td class="skip">미확인</td><td>실제 MCP 호출 + 세이브 파일 읽기. 앉은 세 명 모두 `trait`(Pilot·Engineer·Scientist)·`type`(Crew)이 `persistent.sfs`와 같고, 게임 언어가 한국어인데도 번역 이름이 아니라 내부 값이다. 종류가 `Tourist`인 사람이 명단에 없어 그 값은 확인하지 못했다(위험 2가 예견).</td></tr>
+  <tr><td>R04-A17</td><td>배치할 수 있는 승무원 목록이 대기 중 `Crew`·`Tourist` 가운데 배치에 들지 않은 사람 전부와 같다</td><td class="skip">미확인</td><td>실제 MCP 호출 + 세이브 파일 읽기. 빈 에디터, 기본 채우기 뒤, 비운 뒤, 앉힌 뒤 다섯 시점의 `available` 이름 집합이 모두 R(대기 중 `Crew` 5명)에서 그때 앉은 이름을 뺀 것과 같았다. 대기 중 `Tourist`가 명단에 없어 `Tourist`를 목록에 넣는 경우는 확인하지 못했다.</td></tr>
+  <tr><td>R04-A30</td><td>배치할 수 있는 승무원마다 직업·종류가 명단 값과 같다</td><td class="skip">미확인</td><td>실제 MCP 호출 + 세이브 파일 읽기. `available` 5명 모두 `trait`·`type`이 `persistent.sfs`와 같다. `Tourist`가 명단에 없어 그 값은 확인하지 못했다.</td></tr>
+  <tr><td>R04-A22</td><td>`editor_assign_crew` 설명에 "에디터 배치는 craft에 저장되지 않아 불러오면 게임 기본 채우기로 돌아간다"가 있다</td><td class="pass">통과</td><td>실제 MCP 클라이언트 도구 목록 읽기(메인 대화, 2026-12-13, 게시 뒤 ToolSearch `select:mcp__kspbridge__editor_assign_crew`). 설명 끝에 "The editor crew assignment is not stored in the craft file, so loading a craft returns it to the game's default crew fill."가 있다. 이 검증 세션은 판정하지 않고 메인 대화가 판정했다.</td></tr>
+  <tr><td>R04-A1</td><td>앉힌 응답과 바로 뒤 `editor_get_crew`가 그 부품의 그 자리에 그 승무원을 보인다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 제베디아를 mk1-3pod 1번 자리에 앉힌 응답과 바로 뒤 조회가 같고 `available`에서 빠졌다. 단위 `Assign_WithSeat_SeatsCrewAndLeavesInputUnchanged` 통과.</td></tr>
+  <tr><td>R04-A2</td><td>조종 부품이 아닌 탑승 부품에도 앉혀진다</td><td class="pass">통과</td><td>실제 MCP 호출. 빌을 `crewCabin` 2번 자리에 앉힌 응답과 바로 뒤 조회에서 그 자리가 빌.</td></tr>
+  <tr><td>R04-A3</td><td>자리 번호 없이 앉히면 가장 작은 빈자리에 앉는다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 1번이 찬 mk1-3pod에 밥을 번호 없이 앉히자 0번에 앉았다(응답·뒤 조회 모두). 단위 `Assign_NoSeat_TakesSmallestEmptySeat` 통과.</td></tr>
+  <tr><td>R04-A4</td><td>내리면 그 자리가 비고 `available`에 있다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 제베디아를 내린 응답과 뒤 조회에서 1번 자리의 `crew`·`trait`·`type`이 null이고 `available`에 있다. 기본 채우기로 앉은 세 명을 내린 6단계도 같다. 단위 `Remove_SeatedCrew_EmptiesItsSeat` 통과.</td></tr>
+  <tr><td>R04-A6</td><td>기체에 없는 부품 id·탑승 부품이 아닌 부품 id는 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 빈 에디터의 id 99999999, 기체 B의 99999999, 탱크 100003 모두 `bad_request`(`not_ready` 아님). 단위 `Assign_UnknownPart_BadRequest` 통과.</td></tr>
+  <tr><td>R04-A7</td><td>범위 밖 자리 번호는 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. mk1-3pod에 3과 -1, crewCabin에 4가 모두 `bad_request`("seat 3 does not exist; part 100001 has seats 0 to 2" 등). 단위 `Assign_SeatOutOfRange_BadRequest` 통과.</td></tr>
+  <tr><td>R04-A8</td><td>찬 자리 지정, 빈자리 없는 부품에 번호 없이 앉히기는 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. crewCabin 2번(빌이 앉음)에 제베디아가 "is taken by 빌 커맨"으로, 세 자리가 찬 mk1-3pod에 발렌티나를 번호 없이 앉히자 "has no empty seat"로 모두 `bad_request`. 단위 `Assign_OccupiedSeatOrNoEmptySeat_BadRequest` 통과.</td></tr>
+  <tr><td>R04-A9</td><td>이미 앉은 승무원을 다른 자리·번호 없이 앉히면 `bad_request`이고 이유에 `editor_remove_crew` 안내</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 밥을 K 0번, P 2번, K 번호 없이 앉히는 세 호출이 모두 `bad_request`이고 메시지에 "call editor_remove_crew first"가 있다. 단위 `Assign_AlreadySeatedElsewhere_RefusalTellsToRemoveFirst` 통과.</td></tr>
+  <tr><td>R04-A10</td><td>앉지 않은 이름을 내리면 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 내려 있는 제베디아, 없는 이름, 빈 에디터의 제베디아 모두 `bad_request`. 단위 `Remove_NotSeated_BadRequest` 통과.</td></tr>
+  <tr><td>R04-A11</td><td>거절 뒤 에디터 배치가 요청 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출. 거절 묶음 뒤마다 `editor_get_crew`가 C3(밥 mk1-3pod 0번, 빌 crewCabin 2번)와 같았고, 빈 에디터 거절 뒤와 13단계 마지막 거절 뒤(C4)도 같았다. 호출마다가 아니라 묶음마다 확인했다(아래 "자세히").</td></tr>
+  <tr><td>R04-A12</td><td>에디터가 아닌 장면에서 세 도구가 `not_ready`</td><td class="pass">통과</td><td>실제 MCP 호출. `editor_leave` 뒤 `wait_ready`와 `get_status`가 SPACECENTER·ready(session 32)를 준 다음, 세 도구가 모두 `not_ready`("editor tools need the editor scene (now SPACECENTER)").</td></tr>
+  <tr><td>R04-A14</td><td>`editor_get_crew`가 탑승 부품마다 한 줄, 자리 수만큼 자리를 주고 탑승 부품이 아닌 부품은 없다</td><td class="pass">통과</td><td>실제 MCP 호출. 기체 B(100001 mk1-3pod, 100002 crewCabin, 100003 fuelTank)에서 `parts`가 100001(자리 0~2)·100002(자리 0~3) 두 줄이고 탱크 줄이 없다. `id`·`name`이 `editor_place_root`·`editor_attach_node` 응답의 부품과 같다. 빈 에디터는 `parts` []. 단, 이 확인은 `editor_get_ship` 호출 대신 같은 부품 id를 돌려준 편집 응답의 `ship`과 견주었다.</td></tr>
+  <tr><td>R04-A28</td><td>이미 앉은 자리에 같은 승무원을 앉히면 성공이고 배치가 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 제베디아를 이미 앉은 mk1-3pod 1번에 다시 앉히자 성공했고, 응답·요청 전 조회(R_9)·뒤 조회가 모두 같았다. 단위 `Assign_SameSeatAgain_ReturnsSameLayout` 통과.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li><b>미확인 4건(R04-A5, A15, A17, A30)을 어떻게 닫을지.</b> 이 세이브(`Test`) 명단 14명은 대기 중 `Crew` 5명, `Applicant` 9명뿐이고 `Tourist`와 대기 중이 아닌 사람이 없다. 확인하지 못한 부분은 대기 중이 아닌 사람의 거절(A5)과 `Tourist`의 직업·종류 값·목록 포함(A15·A17·A30)이다. 나머지 부분은 모두 통과했다. 선택: (가) 사용자가 게임에서 관광객이나 대기 중이 아닌 승무원(비행 중·사망 등)을 만든 뒤 이 4건만 다시 확인(2차). (나) 이 부분을 미확인인 채 두고 사용자가 통과로 칠지 정한다(위험 2 문구대로면 미확인으로 보고하는 부분이다). 이 보고서는 4건을 통과로 치지 않았다.</li>
+  <li><b>`seat`에 정수가 아닌 값(1.5)을 주면 `bad_request`가 아니다.</b> `editor_assign_crew` id=100001, crew=제베디아 커맨, seat=1.5의 실제 응답은 오류 코드 없이 MCP 호출 오류 한 줄 `An error occurred invoking 'editor_assign_crew'.`였다(`ok:false`·`error.code` 봉투가 아니다). 계약 `C04-I2`는 "필수 입력이 없거나 형이 틀린 경우도 `bad_request`"라고 적는다. 진단용 코드 읽기(검증 아님): 서버 도구 `EditorTools.cs`의 `seat`가 `int?`라 MCP SDK의 인자 바인딩이 모드에 닿기 전에 실패하는 것으로 보이고, 모드의 `EditorModule.Seat()`는 정수가 아니면 `bad_request`를 던지게 되어 있으나 이 경로에서는 닿지 않는다. 이 요구를 잡는 수용 기준 줄이 없어 판정 표에는 넣지 않았다. 3절 3번대로 하면 승인된 계약과 구현이 다른 것이므로 구현 결함이다. 선택: (가) 서버 도구가 `seat`(와 `id`)를 실수로 받아 모드의 정수 검사로 넘기게 코드를 고친다. (나) 계약의 "형이 틀린 경우도"를 MCP 클라이언트·SDK가 거르는 경우를 빼도록 의도 변경으로 고친다. 이 세션은 코드를 고치지 않았다. `id`에 소수를 준 경우와 필수 입력(`crew`·`id`)을 빼고 부른 경우는 확인하지 않았다. 이 때문에 계약 `C04-E1`·`C04-I1`~`C04-I3`은 모두 "승인"으로 두었다(`C04-I3`은 그것을 쓰는 요구사항의 수용 기준이 모두 통과했지만, 같은 "필수 입력이 없거나 형이 틀린 경우도 `bad_request`" 문장이 확인되지 않았다).</li>
+  <li><b>태스크 상태.</b> 미확인 4건이 남아 이 세션은 태스크 머리말을 `끝남`으로 바꾸지 않고 `진행`으로 두었다(끝난 태스크 문서는 고치지 않는 규정 때문에 되돌릴 수 없다).</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details>
+  <summary><b>빌드·시험</b> 직접 돌린 결과</summary>
+  <p>`dotnet build KspBridge.slnx`: 경고 0개, 오류 0개. `dotnet test KspBridge.slnx`: 14개 시험 프로젝트 모두 통과, 실패 0. 프로젝트별 통과 수는 Server.Core.Tests 1, Debug 48, Editor 150, Condition 79, Flight 50, Control 133, Warp 175, Core 76, Monitor 25, Maneuver 49, Ascent 82, Measure 46, Check 86, Server.Tests 45(합계 1,045). `dotnet test tests/KspBridge.Mod.Modules.Editor.Tests --filter FullyQualifiedName~CrewSeatingTests`: 11개 통과(검증 방법 표의 시험 10개 이름이 모두 있고 `SameAs_ComparesPartsAndSeats`가 하나 더 있다).</p>
+</details>
+
+<details>
+  <summary><b>명단 자료 R</b> 게시 전 세이브 읽기(파일 읽기)</summary>
+  <p>`F:/SteamLibrary/steamapps/common/Kerbal Space Program/saves/Test/persistent.sfs`를 읽었다. 수정 시각 2026-12-13 20:23:31(읽은 시각 20:25, 확인을 끝낸 20:32에도 같은 시각). `ROSTER`의 `KERBAL` 14명이다. 대기 중 `Crew` 5명: 제베디아 커맨(Pilot), 빌 커맨(Engineer), 밥 커맨(Scientist), 발렌티나 커맨(Pilot), Nalie 커맨(Pilot). 종류 `Applicant`이고 상태 `Available`인 9명: Suvan·Gilbus·Matney·Lubur·Misby·Theobro·Lenwell·Hanbrett·Franfal(모두 "… 커맨"). `Tourist` 0명, 상태가 `Available`이 아닌 사람 0명. `AutoHireCrews = False`. `FLIGHTSTATE`는 소행성 9개와 혜성 1개(`SpaceObject`)뿐이고 발사대 기체(`exec-check-crew-01` 등)는 없다. 앞 시도에서 발사대에 있던 시험 기체가 회수되어 있다. 에디터 `Ships/VAB` 폴더에는 이 확인 전부터 있던 craft 세 개(`exec-check-crew-01`, `zz-t03-broken`, `zz-t03-linked`)가 있고 이 확인이 만들거나 바꾼 것이 아니다.</p>
+</details>
+
+<details>
+  <summary><b>게시</b> 새 세대가 올라왔는지</summary>
+  <p>게시 전 `get_status`: Mod 모듈 세대 g346_18044, mod generation n=4, server generation 2(장면 SPACECENTER, 비행·계획 없음). `dotnet publish src/KspBridge.Mod.Core`, `dotnet publish src/KspBridge.Server.Modules.Editor` 둘 다 오류 없이 끝났다(서버 모듈은 `H:\KspBridge.Server.MCP\modules`로 배포). 게시 뒤: Mod 모듈 세대 g346_20625(`mod_logic` 0.1.346.20625), mod generation n=5, server generation 3(`loaded_at` 2026-12-13T20:27:46+09:00), `ready` true, `last_error` null. 새 도구 셋(`editor_get_crew`·`editor_assign_crew`·`editor_remove_crew`)이 `ToolSearch select:`로 불러졌다(처음 "editor_get_crew" 키워드 검색은 게시 전이라 결과가 없었다). 도구 설명은 영어 원문이 코드와 맞는다. `editor_assign_crew` 설명의 마지막 문장: "The editor crew assignment is not stored in the craft file, so loading a craft returns it to the game's default crew fill."</p>
+</details>
+
+<details>
+  <summary><b>게임 확인 순서 0~3단계</b> 장면·빈 에디터</summary>
+  <p>0단계 `get_status`: SPACECENTER, 비행·계획 없음. `editor_enter` VAB 뒤 `wait_ready`(waited_s 0.02)가 EDITOR·ready를 주었고, `get_status`가 session 30에서 31로 바뀐 EDITOR·ready를, `editor_get_ship`이 part_count 0을 보였다(에디터에 버릴 부품이 없었다). 3단계: 빈 에디터의 `editor_get_crew`는 성공했고 `parts` []이며 `available`이 R의 대기 중 `Crew` 5명과 같다(명단 순서 제베디아, 빌, 밥, 발렌티나, Nalie). `editor_assign_crew` id=99999999와 `editor_remove_crew`는 둘 다 `bad_request`이고 바로 뒤 `editor_get_crew`가 앞과 같다.</p>
+</details>
+
+<details>
+  <summary><b>4~6단계</b> 기체 B와 기본 채우기</summary>
+  <p>`editor_place_root` mk1-3pod → 100001, `editor_attach_node`(bottom)로 crewCabin → 100002, fuelTank → 100003. 5단계 조회에서 게임 기본 채우기가 mk1-3pod의 세 자리를 제베디아(0)·빌(1)·밥(2)으로 채웠고 crewCabin 네 자리는 비어 있었다. `available`은 발렌티나·Nalie. 6단계로 세 명을 차례로 내리고 조회한 C1은 모든 칸이 null이고 `available`이 5명 전부였다.</p>
+</details>
+
+<details>
+  <summary><b>7~11단계</b> 앉히기·같은 자리·내리기(요지)</summary>
+  <p>X=제베디아 커맨, Y=빌 커맨, Z=밥 커맨, Q=발렌티나 커맨. 7단계 P 1번 X 성공 → 8단계 K 2번 Y 성공 → 9단계 P Z(번호 생략) 성공해 Z가 0번 → 10단계 P 1번 X 다시 앉히기 성공(응답=앞 조회=뒤 조회) → 11단계 X 내리기 성공. 단계마다 바로 뒤에 `editor_get_crew`를 불러 응답과 견주었다(10단계는 앞 조회가 9단계 뒤 조회). 앉은 칸의 `trait`·`type`이 R과 같았다.</p>
+</details>
+
+<details>
+  <summary><b>12단계 거절 호출</b> 호출·응답과 확인 방법</summary>
+  <p>모두 `bad_request`였다: 없는 이름 `존재하지않는이름XYZ`("is not in the crew roster"), `제베디아 커맨 `(뒤에 공백, 같은 문구), V=`Suvan 커맨`("is of kind Applicant; only Crew and Tourist can be seated"), id 99999999와 id 100003("is not a crewable part of the ship"), P 자리 3·-1과 K 자리 4("seat N does not exist; part … has seats 0 to …"), K 2번 X("seat 2 of part 100002 is taken by 빌 커맨"), 밥을 K 0번·P 2번·K 번호 없이("밥 커맨 already sits in part 100001 seat 0; call editor_remove_crew first"), `editor_remove_crew` 제베디아(내려 있음)와 없는 이름("is not seated in the ship"). W(대기 중이 아닌 사람)는 명단에 없어 부르지 않았다.</p>
+  <p>적힌 방법과 다른 곳: 거절 호출마다 `editor_get_crew`를 부른다고 되어 있으나 묶음마다 불렀다. 확인 시점은 (가) 이름 세 건과 부품·자리 여섯 건(seat=1.5 포함)을 부른 뒤, (나) K·밥 4건과 내리기 2건을 부른 뒤, (다) 13단계 마지막 거절 뒤 C4다. 거절이 배치를 일부라도 바꿨다면 뒤 조회가 달랐을 것이다. 세 시점 모두 앞 배치와 같았다.</p>
+  <p>W 줄은 명단에 없어 부르지 못했다. `seat=1.5`는 위 "정해야 할 것" 2번.</p>
+</details>
+
+<details>
+  <summary><b>13~15단계</b> 가득 찬 부품, 값 대조, 에디터 밖</summary>
+  <p>13단계: 빌을 내린 뒤 P에 X(1번)·Y(2번)를 앉히자 P가 밥·제베디아·빌로 찼고, 발렌티나를 번호 없이 앉히자 `bad_request`("part 100001 has no empty seat")이며 바로 뒤 조회가 직전과 같다. 14단계 C4: 앉은 세 명 밥 Scientist/Crew, 제베디아 Pilot/Crew, 빌 Engineer/Crew와 `available`의 발렌티나 Pilot/Crew, Nalie Pilot/Crew가 `persistent.sfs`의 `trait`·`type`과 같고, `available` 집합이 R(5명)에서 앉은 3명을 뺀 것과 같다. 15단계: `get_status`(EDITOR) → `editor_leave` → `wait_ready`(SPACECENTER·ready) → `get_status`(SPACECENTER·ready, session 32) → 세 도구가 모두 `not_ready`.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>대기 중이 아닌 사람을 앉히려는 요청과 `Tourist`의 값·목록 포함(이 세이브에 그런 사람이 없다). 위 "정해야 할 것" 1번.</li>
+  <li>`seat`·`id`에 정수가 아닌 값을 준 경우의 오류 코드는 `seat=1.5`에서만 확인했고 `bad_request`가 아니었다("정해야 할 것" 2번). `id=1.5`는 부르지 않았다.</li>
+  <li>구조 편집 뒤 배치(`T04_02`)와 `debug_launch` 이어받기(`T04_03`)는 이 태스크가 아니다.</li>
+  <li>`wait_ready`가 `editor_enter`·`editor_leave` 직후 0.01~0.02초에 끝났다. 이 확인에서는 `get_status`의 session id가 바뀐 것(30→31→32)과 장면·ready를 직접 본 뒤에 다음 호출을 했다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>세이브 `Test`(명단 이름이 한국어인 게임), 실제 `mcp__kspbridge__*` 호출. 세이브 파일은 읽기만 했다. 게임 강제 종료·재시작·발사는 하지 않았다.</li>
+    <li>에디터 기체 B(mk1-3pod·crewCabin·fuelTank)와 승무원 배치는 `editor_leave`로 버려졌고 craft는 저장하지 않았다. `persistent.sfs` 수정 시각은 확인 전후 같다(20:23:31).</li>
+    <li>끝난 뒤 `get_status`: SPACECENTER, ready true, 비행·계획 없음, Mod 세대 g346_20625, server generation 3.</li>
+    <li>이 확인이 만든 파일은 이 보고서뿐이다. 게시로 `GameData/KspBridge`와 `H:\KspBridge.Server.MCP\modules`의 파일이 새 세대로 바뀌었다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>앞 시도(차수로 세지 않음): 2026-12-13, 세이브 `Test`의 대기 중 `Crew`가 1명뿐이고 발사대에 시험 기체(3명 탑승)가 있어 2단계에서 멈췄다. 사용자가 기체를 회수하고 승무원을 늘린 뒤 이 1차를 했다.</li>
+</ul>
+
+</body>
+</html>
