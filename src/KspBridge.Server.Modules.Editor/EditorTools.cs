@@ -207,6 +207,26 @@ namespace KspBridge.Server.Modules.Editor
             return Edit("attach_surface", args, cancellationToken);
         }
 
+        [McpServerTool(Name = "editor_attach_link", Destructive = false)]
+        [Description("Attach one strut (strutConnector) or fuel line (fuelLine) to the surface of the start part and join it to the end part. " +
+                     "The spot on the start part is the one editor_attach_surface finds for start with the same height and angle and " +
+                     "symmetry 1 (height and angle are measured the same way, including when start is attached to the side of another part). " +
+                     "A ray of 10 m is shot from that spot toward the origin of the end part; the part is joined only when the first part the ray " +
+                     "hits is the end part. Only one part is attached: no symmetry or stage is taken, and when start is in a symmetry group it is " +
+                     "attached to start only. Read the joined end part as link_end of that part in editor_get_ship. A fuel line makes the " +
+                     "end part draw fuel from the start part, so fuel flows from start toward end. Refused when part is not strutConnector " +
+                     "or fuelLine, start or end is not in the ship, end is start, start does not accept surface parts or has no surface at " +
+                     "that height and angle, or the ray does not first hit the end part (another part is in the way, or the end part is " +
+                     "farther than 10 m). " + EditAnswer)]
+        public Task<string> EditorAttachLink(
+            [Description("Id of the part to attach the strut or fuel line to")] long start,
+            [Description("Part name to add: strutConnector or fuelLine")] string part,
+            [Description("Id of the part to join it to")] long end,
+            [Description("Height in m along start's up axis from its origin (default 0)")] double height = 0,
+            [Description("Angle in degrees around the axis (default 0)")] double angle = 0,
+            CancellationToken cancellationToken = default)
+            => Edit("attach_link", new JsonObject { ["start"] = start, ["part"] = part, ["end"] = end, ["height"] = height, ["angle"] = angle }, cancellationToken);
+
         [McpServerTool(Name = "editor_remove", Destructive = true)]
         [Description("Remove a part with its symmetry partners and everything attached below them; removed lists their ids. The root " +
                      "cannot be removed (use editor_new). " + EditAnswer)]

@@ -48,6 +48,23 @@ namespace KspBridge.Mod.Modules.Editor
         public Vec3 Outward { get; }
     }
 
+    /// <summary>
+    /// What the joining ray of a two-ended part hit (world space): the hit point, the collider normal there and the collider's name.
+    /// </summary>
+    public readonly struct LinkAim
+    {
+        public LinkAim(Vec3 point, Vec3 normal, string collider)
+        {
+            Point = point;
+            Normal = normal;
+            Collider = collider;
+        }
+
+        public Vec3 Point { get; }
+        public Vec3 Normal { get; }
+        public string Collider { get; }
+    }
+
     /// <summary>The attach relations of a part as editor_get_ship shows them (compared before/after and after a reload).</summary>
     public sealed class PartRelation : IEquatable<PartRelation>
     {
@@ -166,6 +183,9 @@ namespace KspBridge.Mod.Modules.Editor
         }
 
         public static bool IsSurface(CfgNode part) => part.GetValue("attm") == "1";
+
+        /// <summary>Whether a part name (partInfo.name, the name of the craft "part =" line) is a two-ended part: a strut or a fuel line.</summary>
+        public static bool IsLinkPart(string name) => name == "strutConnector" || name == "fuelLine";
 
         private static int Int(CfgNode part, string key, int fallback)
             => int.TryParse(part.GetValue(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? v : fallback;
@@ -581,8 +601,7 @@ namespace KspBridge.Mod.Modules.Editor
             Pose targetPose = PoseOf(target);
             Vec3 targetUp = targetPose.Rotation * Vec3.Up;
             // The original part goes on the first hit (the requested angle), its normal turned to face that angle.
-            Pose first = AttachMath.SurfaceAttach(hits[0].Point, AttachMath.AlignNormal(hits[0].Normal, targetUp, hits[0].Outward),
-                targetPose.Rotation, srf);
+            Pose first = SurfaceSpot(targetPose, hits[0], srf);
             List<(CfgNode parent, Pose pose)> placements = new List<(CfgNode, Pose)> { (target, first) };
             if (partners.Count == 0)
             {
@@ -608,7 +627,6 @@ namespace KspBridge.Mod.Modules.Editor
             EditOutcome outcome = new EditOutcome();
             HashSet<uint> taken = TakenIds();
             string method = partners.Count > 0 ? target.GetValue("symMethod") ?? "Radial" : "Radial";
-            string srfRest = Geo.Format(srf.Position, "|") + "," + Geo.Format(srf.Direction, "|") + "," + Geo.Format(srf.Position, "|");
             List<CfgNode> added = new List<CfgNode>();
             foreach ((CfgNode parent, Pose pose) in placements)
             {
@@ -616,7 +634,7 @@ namespace KspBridge.Mod.Modules.Editor
                 part.SetValue("attm", "1");
                 part.SetValue("symMethod", method);
                 part.SetValue("mir", partners.Count > 0 ? parent.GetValue("mir") ?? "1,1,1" : "1,1,1");
-                part.SetValue("srfN", new SrfN { NodeId = srf.Id, PartName = NameOf(parent), PartId = IdOf(parent), Mesh = "", Rest = srfRest }.ToString());
+                part.SetValue("srfN", SurfaceNodeText(srf, parent));
                 AddLink(parent, part);
                 Craft.AddNode(part);
                 added.Add(part);
@@ -631,6 +649,140 @@ namespace KspBridge.Mod.Modules.Editor
                 SetAttachBase(Find(newPartId));
             NormalizeStages();
             return outcome;
+        }
+
+        /// <summary>Pose of a part surface-attached at <paramref name="hit"/> of a target at <paramref name="targetPose"/>; <paramref name="srf"/> is the new part's surface node.</summary>
+        private static Pose SurfaceSpot(Pose targetPose, SurfaceHit hit, NodeDef srf)
+        {
+            Vec3 targetUp = targetPose.Rotation * Vec3.Up;
+            return AttachMath.SurfaceAttach(hit.Point, AttachMath.AlignNormal(hit.Normal, targetUp, hit.Outward), targetPose.Rotation, srf);
+        }
+
+        /// <summary>The "srfN" value of a part surface-attached to <paramref name="parent"/> by its node <paramref name="srf"/>.</summary>
+        private static string SurfaceNodeText(NodeDef srf, CfgNode parent)
+        {
+            string rest = Geo.Format(srf.Position, "|") + "," + Geo.Format(srf.Direction, "|") + "," + Geo.Format(srf.Position, "|");
+            return new SrfN { NodeId = srf.Id, PartName = NameOf(parent), PartId = IdOf(parent), Mesh = "", Rest = rest }.ToString();
+        }
+
+        /// <summary>
+        /// Surface-attaches one two-ended part to <paramref name="startId"/> at the spot <paramref name="hit"/> gives (the spot
+        /// <see cref="AttachSurface"/> uses for one part) and joins it to <paramref name="endId"/>. <paramref name="aim"/> gets the
+        /// pose of the new part and shoots the joining ray from there toward the end part; it throws when the first part the
+        /// ray hits is not the end part. The join is written as the PARTDATA the game saves for a joined part, so the game
+        /// joins the loaded part to its "tgt" without a new ray. A symmetry partner of the start part gets nothing.
+        /// </summary>
+        public EditOutcome AttachLink(uint startId, uint endId, PartTemplate template, SurfaceHit hit, Func<Pose, LinkAim> aim)
+        {
+            if (!IsLinkPart(template.Name))
+                throw BridgeException.BadRequest("part '" + template.Name + "' is not a two-ended part; use strutConnector or fuelLine");
+            CfgNode start = Require(startId);
+            CfgNode end = Require(endId);
+            if (endId == startId)
+                throw BridgeException.BadRequest("the end part must be a different part than the start part (both are " + startId + ")");
+            if (!Rules(start).AcceptsSurface)
+                throw BridgeException.BadRequest("part " + startId + " (" + NameOf(start) + ") does not accept surface-attached parts");
+            if (!template.Rules.CanSurfaceAttach || !template.SurfaceNode.HasValue)
+                throw BridgeException.BadRequest("part '" + template.Name + "' cannot be surface-attached");
+            NodeDef srf = template.SurfaceNode.Value;
+            Pose pose = SurfaceSpot(PoseOf(start), hit, srf);
+            LinkAim ray = aim(pose);
+            int stageTarget = StageForNew(null);
+
+            EditOutcome outcome = new EditOutcome();
+            CfgNode part = NewPart(template, NewId(TakenIds()), pose);
+            part.SetValue("attm", "1");
+            part.SetValue("symMethod", "Radial");
+            part.SetValue("mir", "1,1,1");
+            part.SetValue("srfN", SurfaceNodeText(srf, start));
+            part.AddNode(LinkData(pose, ray, endId, end.GetValue("persistentId")));
+            AddLink(start, part);
+            Craft.AddNode(part);
+            outcome.Added.Add(IdOf(part));
+            PutInStage(new[] { part }, stageTarget);
+            SetAttachBase(Find(IdOf(part)));
+            NormalizeStages();
+            return outcome;
+        }
+
+        /// <summary>
+        /// The PARTDATA of a joined two-ended part as CompoundPart.OnSave writes it: the end part, and the hit of the joining
+        /// ray in the part's own space (position, rotation turning +X onto the hit normal, ray direction, collider name).
+        /// The ray starts at the part's origin, so its direction is the hit position's direction.
+        /// </summary>
+        private static CfgNode LinkData(Pose pose, LinkAim ray, uint endId, string endPersistentId)
+        {
+            Quat inverse = pose.Rotation.Inverse;
+            Vec3 position = inverse * (ray.Point - pose.Position);
+            CfgNode data = new CfgNode("PARTDATA");
+            data.AddValue("tgt", endId.ToString(CultureInfo.InvariantCulture));
+            data.AddValue("tpersID", uint.TryParse(endPersistentId, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint persistentId)
+                ? persistentId.ToString(CultureInfo.InvariantCulture) : "0");
+            data.AddValue("pos", Geo.Format(position));
+            data.AddValue("rot", Geo.Format(Quat.FromTo(Vec3.Right, inverse * ray.Normal)));
+            data.AddValue("dir", Geo.Format(position.Normalized));
+            if (!string.IsNullOrEmpty(ray.Collider))
+                data.AddValue("col", ray.Collider);
+            return data;
+        }
+
+        /// <summary>
+        /// The end part of every two-ended part (by its id): the "tgt" of its PARTDATA when that part is in the craft, else null.
+        /// The game joins a loaded two-ended part to the part its "tgt" names without a new ray.
+        /// </summary>
+        public Dictionary<uint, uint?> LinkEnds()
+        {
+            HashSet<uint> ids = TakenIds();
+            Dictionary<uint, uint?> ends = new Dictionary<uint, uint?>();
+            foreach (CfgNode part in PartNodes.Where(p => IsLinkPart(NameOf(p))))
+            {
+                string target = part.GetNode("PARTDATA")?.GetValue("tgt");
+                ends[IdOf(part)] = uint.TryParse(target, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint id) && id != 0 && ids.Contains(id)
+                    ? id : (uint?)null;
+            }
+            return ends;
+        }
+
+        /// <summary>
+        /// Makes every two-ended part the game holds unjoined (no end in <paramref name="live"/>, or not listed there) broken in
+        /// the craft. The game keeps "tgt" and a non-zero "dir" when an end part is detached or deleted; a craft saved so
+        /// would be joined again to the first part the ray hits when it is loaded, so every edit starts from this state.
+        /// Joined parts are left as they are.
+        /// </summary>
+        /// <param name="live">The end part (null when not joined) of each two-ended part of the ship as it is now, by id.</param>
+        public void SyncLinks(IReadOnlyDictionary<uint, uint?> live)
+        {
+            foreach (CfgNode part in PartNodes.Where(p => IsLinkPart(NameOf(p))))
+            {
+                if (!live.TryGetValue(IdOf(part), out uint? end) || !end.HasValue)
+                    MakeBroken(part);
+            }
+        }
+
+        /// <summary>
+        /// Writes the PARTDATA of a two-ended part the way the game saves one that was never joined: no end part and no ray
+        /// direction, so the loaded part stays unjoined and no ray is shot. "pos", "rot" and "col" are kept. A part without
+        /// PARTDATA is already in that state.
+        /// </summary>
+        private static void MakeBroken(CfgNode part)
+        {
+            CfgNode data = part.GetNode("PARTDATA");
+            if (data == null)
+                return;
+            data.SetValue("tgt", "0");
+            data.SetValue("tpersID", "0");
+            data.SetValue("dir", "0,0,0");
+        }
+
+        /// <summary>The "tgt" of the part's PARTDATA, or 0 when there is none.</summary>
+        private static uint EndOf(CfgNode part)
+            => uint.TryParse(part.GetNode("PARTDATA")?.GetValue("tgt"), NumberStyles.Integer, CultureInfo.InvariantCulture, out uint id) ? id : 0;
+
+        /// <summary>Makes the two-ended parts whose end part is one of <paramref name="gone"/> broken; they stay attached to their start part.</summary>
+        private void BreakLinksTo(ICollection<uint> gone)
+        {
+            foreach (CfgNode part in PartNodes.Where(p => IsLinkPart(NameOf(p)) && EndOf(p) != 0 && gone.Contains(EndOf(p))))
+                MakeBroken(part);
         }
 
         private PartRules Rules(CfgNode part) => rules(NameOf(part)) ?? new PartRules();
@@ -674,6 +826,7 @@ namespace KspBridge.Mod.Modules.Editor
                 Craft.RemoveNode(p);
             foreach (CfgNode p in PartNodes)
                 Detach(p, gone);
+            BreakLinksTo(gone);
             foreach (uint g in gone)
                 staged.Remove(g);
             outcome.Removed.AddRange(gone.OrderBy(x => x));
@@ -756,6 +909,7 @@ namespace KspBridge.Mod.Modules.Editor
             Dictionary<CfgNode, Pose> newPoses = NewPoses(group, newNodes, template);
             List<CfgNode> added = new List<CfgNode>();
             List<CfgNode> relinked = new List<CfgNode>();
+            List<(CfgNode previous, CfgNode fresh)> replaced = new List<(CfgNode, CfgNode)>();
             foreach (CfgNode member in group)
             {
                 uint oldId = IdOf(member);
@@ -836,7 +990,10 @@ namespace KspBridge.Mod.Modules.Editor
                 outcome.Removed.Add(oldId);
                 outcome.Added.Add(newId);
                 added.Add(fresh);
+                replaced.Add((member, fresh));
             }
+            BreakLinksTo(outcome.Removed);
+            CarryLinkData(replaced);
             if (added.Count > 1)
                 SetSyms(added);
             if (keepStage.HasValue || freshStage.HasValue)
@@ -907,6 +1064,25 @@ namespace KspBridge.Mod.Modules.Editor
             Quat turn = part.GetValue("attRot") != null ? Geo.ParseQuat(part.GetValue("attRot"), "attRot") : Quat.Identity;
             part.SetValue("attPos0", Geo.Format(local.Position - offset));
             part.SetValue("attRot0", Geo.Format((local.Rotation * turn.Inverse).Normalized));
+        }
+
+        /// <summary>
+        /// A two-ended part replaced by another two-ended part keeps the end part: the new part gets the old PARTDATA with no
+        /// value changed (end, end persistent id, end position and rotation, ray direction, collider name), as long as the end
+        /// part is still in the craft. A broken old part, or one whose end is gone, leaves the new part without PARTDATA.
+        /// </summary>
+        private void CarryLinkData(List<(CfgNode previous, CfgNode fresh)> replaced)
+        {
+            HashSet<uint> present = TakenIds();
+            foreach ((CfgNode previous, CfgNode fresh) in replaced)
+            {
+                uint end = EndOf(previous);
+                if (!IsLinkPart(NameOf(previous)) || !IsLinkPart(NameOf(fresh)) || end == 0 || !present.Contains(end))
+                    continue;
+                foreach (CfgNode stale in fresh.GetNodes("PARTDATA"))
+                    fresh.RemoveNode(stale);
+                fresh.AddNode(previous.GetNode("PARTDATA").Clone());
+            }
         }
 
         private static void LinkNode(CfgNode part, string nodeId, string otherName, uint otherId)

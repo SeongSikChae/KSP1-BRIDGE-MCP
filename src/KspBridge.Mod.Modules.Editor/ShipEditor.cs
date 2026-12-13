@@ -324,20 +324,23 @@ namespace KspBridge.Mod.Modules.Editor
             bool originalEmpty = original.GetNodes("PART").Count == 0;
             CraftDoc doc = new CraftDoc((source ?? original).Clone(), RulesOf, Staging.StagedMap(ship));
             before = before ?? new CraftDoc(original.Clone(), RulesOf, Staging.StagedMap(ship)).Relations();
+            doc.SyncLinks(ShipView.LinkEnds(ship));
             EditOutcome outcome = op(doc);
             doc.RequireIntegrity();
             Dictionary<uint, PartRelation> expected = doc.Relations();
             Dictionary<uint, int> expectedStages = doc.StageMap();
+            Dictionary<uint, uint?> expectedLinkEnds = doc.LinkEnds();
             bool dropped = HeldPartDropped(ship);
             int frame = Reload(doc.Craft);
             return StartPending(what, original, originalEmpty, frame,
-                live => Mismatch(expected, expectedStages, outcome, live),
+                live => Mismatch(expected, expectedStages, expectedLinkEnds, outcome, live),
                 live => ShipView.EditResult(live, CraftDoc.Changed(before, ShipView.Relations(live), outcome), outcome.Removed,
                     cleared != null ? cleared(before, live) : null, dropped));
         }
 
         /// <summary>How the settled ship differs from the edited craft, or null.</summary>
-        private static string Mismatch(Dictionary<uint, PartRelation> expected, Dictionary<uint, int> expectedStages, EditOutcome outcome, ShipConstruct ship)
+        private static string Mismatch(Dictionary<uint, PartRelation> expected, Dictionary<uint, int> expectedStages,
+            Dictionary<uint, uint?> expectedLinkEnds, EditOutcome outcome, ShipConstruct ship)
         {
             Dictionary<uint, PartRelation> live = ShipView.Relations(ship);
             if (live.Count != expected.Count)
@@ -349,8 +352,18 @@ namespace KspBridge.Mod.Modules.Editor
                 if (!actual.Equals(pair.Value))
                     return "part " + pair.Key + " is " + actual + " instead of " + pair.Value;
             }
+            Dictionary<uint, uint?> liveLinkEnds = ShipView.LinkEnds(ship);
+            foreach (KeyValuePair<uint, uint?> pair in expectedLinkEnds)
+            {
+                if (!liveLinkEnds.TryGetValue(pair.Key, out uint? actualEnd))
+                    return "part " + pair.Key + " is not a two-ended part";
+                if (actualEnd != pair.Value)
+                    return "part " + pair.Key + " is linked to " + EndText(actualEnd) + " instead of " + EndText(pair.Value);
+            }
             return Staging.StageMismatch(expectedStages, Staging.LiveStages(ship), outcome.Added, outcome.StageRequested);
         }
+
+        private static string EndText(uint? end) => end.HasValue ? "part " + end.Value : "no part";
 
         private static PartRules RulesOf(string name)
         {
@@ -408,6 +421,45 @@ namespace KspBridge.Mod.Modules.Editor
             List<double> angles = grouped || symmetry < 1 ? new List<double> { angle } : AttachMath.RadialAngles(angle, Math.Min(symmetry, 8));
             List<SurfaceHit> hits = angles.Select(a => Probe(ship, live, height, a)).ToList();
             return Apply(ship, "attach_surface " + part, doc => doc.AttachSurface(target, template, hits, symmetry, stage));
+        }
+
+        /// <summary>
+        /// One two-ended part on the surface of <paramref name="start"/> at height/angle, joined to <paramref name="end"/>. The
+        /// spot is the one editor_attach_surface finds for one part, except that a part covering it does not refuse the
+        /// request; the joining ray decides what the part can join. A symmetry partner of the start part gets nothing.
+        /// </summary>
+        public object AttachLink(ShipConstruct ship, uint start, string part, uint end, double height, double angle)
+        {
+            RequireNoPending();
+            PartTemplate template = TemplateFor(part);
+            Part startPart = RequirePart(ship, start);
+            Part endPart = RequirePart(ship, end);
+            if (end == start)
+                throw BridgeException.BadRequest("the end part must be a different part than the start part (both are " + start + ")");
+            if (!CraftDoc.IsLinkPart(template.Name))
+                throw BridgeException.BadRequest("part '" + part + "' is not a two-ended part; use strutConnector or fuelLine");
+            SurfaceHit hit = Probe(ship, startPart, height, angle, refuseCovered: false);
+            float maxLength = ((CompoundPart)PartLoader.getPartInfoByName(template.Name).partPrefab).maxLength;
+            return Apply(ship, "attach_link " + part, doc => doc.AttachLink(start, end, template, hit, pose => Aim(endPart, pose, maxLength)));
+        }
+
+        /// <summary>
+        /// The joining ray as the game shoots it for a two-ended part (CompoundPart.raycastTarget): from the part's origin
+        /// <paramref name="from"/> toward the origin of <paramref name="end"/>, up to <paramref name="maxLength"/> m, on the editor
+        /// layers; the part owning the first collider hit must be <paramref name="end"/> (bad_request otherwise).
+        /// </summary>
+        private static LinkAim Aim(Part end, Pose from, float maxLength)
+        {
+            Vec3 direction = (V(end.transform.position) - from.Position).Normalized;
+            if (direction.Length == 0)
+                throw BridgeException.BadRequest("the spot is at the origin of part " + end.craftID + ", so there is no direction to join it");
+            if (!Physics.Raycast(U(from.Position), U(direction), out RaycastHit hit, maxLength, EditorLogic.LayerMask))
+                throw BridgeException.BadRequest("the joining ray from the spot toward part " + end.craftID + " hits no part within " + maxLength + " m");
+            Part first = FlightGlobals.GetPartUpwardsCached(hit.collider.gameObject);
+            if (first != end)
+                throw BridgeException.BadRequest("the joining ray from the spot toward part " + end.craftID + " first hits "
+                    + (first != null ? "part " + first.craftID + " (" + first.partInfo?.name + ")" : "something that is not a part of the ship") + " (" + hit.distance + " m)");
+            return new LinkAim(V(hit.point), V(hit.normal), hit.collider.name);
         }
 
         public object Remove(ShipConstruct ship, uint id)
@@ -532,9 +584,10 @@ namespace KspBridge.Mod.Modules.Editor
 
         /// <summary>
         /// Hit of the target's colliders by a ray toward its axis at height/angle, started outside every collider of the
-        /// ship; bad_request when it misses the target or hits another part of the ship before the target's surface.
+        /// ship; bad_request when it misses the target, or, with <paramref name="refuseCovered"/>, when it hits another part
+        /// of the ship before the target's surface.
         /// </summary>
-        private static SurfaceHit Probe(ShipConstruct ship, Part target, double height, double angle)
+        private static SurfaceHit Probe(ShipConstruct ship, Part target, double height, double angle, bool refuseCovered = true)
         {
             // Only a part's main collider is a trigger in the editor and Collider.Raycast hits triggers too, so every
             // enabled, active collider counts. Child parts sit under their parent in the hierarchy, so a collider counts
@@ -564,15 +617,18 @@ namespace KspBridge.Mod.Modules.Editor
             }
             if (!found)
                 throw BridgeException.BadRequest("no surface of part " + target.craftID + " at height " + height + " m, angle " + angle + "°");
-            List<double> before = new List<double>();
-            foreach (Collider other in others)
+            if (refuseCovered)
             {
-                if (other.Raycast(ray, out RaycastHit hit, best.distance))
-                    before.Add(hit.distance);
+                List<double> before = new List<double>();
+                foreach (Collider other in others)
+                {
+                    if (other.Raycast(ray, out RaycastHit hit, best.distance))
+                        before.Add(hit.distance);
+                }
+                if (AttachMath.Occluded(best.distance, before))
+                    throw BridgeException.BadRequest("the surface of part " + target.craftID + " at height " + height + " m, angle " + angle +
+                                                     "° is covered by another part of the ship (the ray hits it first)");
             }
-            if (AttachMath.Occluded(best.distance, before))
-                throw BridgeException.BadRequest("the surface of part " + target.craftID + " at height " + height + " m, angle " + angle +
-                                                 "° is covered by another part of the ship (the ray hits it first)");
             // The normal as hit; CraftDoc aligns it to the angle's outward direction (the ray's opposite).
             return new SurfaceHit(V(best.point), V(best.normal), -direction);
         }

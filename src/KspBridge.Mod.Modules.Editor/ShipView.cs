@@ -27,7 +27,7 @@ namespace KspBridge.Mod.Modules.Editor
         private static Dictionary<string, object> DescribePart(Part part)
         {
             PartRelation r = Relation(part);
-            return new Dictionary<string, object>
+            Dictionary<string, object> line = new Dictionary<string, object>
             {
                 ["id"] = part.craftID,
                 ["name"] = part.partInfo?.name,
@@ -40,6 +40,37 @@ namespace KspBridge.Mod.Modules.Editor
                 ["symmetry"] = r.Symmetry.Select(id => (object)id).ToList(),
                 ["pos"] = Position(part),
             };
+            (bool isLinkPart, uint? end) = LinkEnd(part);
+            if (isLinkPart)
+                line["link_end"] = end.HasValue ? (object)end.Value : null;
+            return line;
+        }
+
+        /// <summary>
+        /// The end part a two-ended part (strut, fuel line) is joined to: IsLinkPart tells whether the part is two-ended at all,
+        /// End is the craftID of its end part while the game holds it attached, and null when it is not joined.
+        /// </summary>
+        public static (bool IsLinkPart, uint? End) LinkEnd(Part part)
+        {
+            if (!CraftDoc.IsLinkPart(part.partInfo?.name))
+                return (false, null);
+            CompoundPart link = part as CompoundPart;
+            if (link != null && link.attachState == CompoundPart.AttachState.Attached && link.target != null)
+                return (true, link.target.craftID);
+            return (true, null);
+        }
+
+        /// <summary>The end part id (null when not joined) of every two-ended part of the ship, by the two-ended part's craftID.</summary>
+        public static Dictionary<uint, uint?> LinkEnds(ShipConstruct ship)
+        {
+            Dictionary<uint, uint?> ends = new Dictionary<uint, uint?>();
+            foreach (Part part in ship.parts)
+            {
+                (bool isLinkPart, uint? end) = LinkEnd(part);
+                if (isLinkPart)
+                    ends[part.craftID] = end;
+            }
+            return ends;
         }
 
         /// <summary>The part origin in editor scene coordinates (m), as ShipConstruct.SaveShip writes it to the craft "pos".</summary>

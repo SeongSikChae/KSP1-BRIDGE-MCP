@@ -53,6 +53,8 @@ namespace KspBridge.Mod.Modules.Editor
                 args.Str("target_node", required: true), args.Str("part", required: true), args.Str("node"), args.Num("stage")));
             context.AddHandler("attach_surface", args => editor.AttachSurface(RequireEditor(), Id(args, "target"),
                 args.Str("part", required: true), args.Num("height") ?? 0, args.Num("angle") ?? 0, Symmetry(args), args.Num("stage")));
+            context.AddHandler("attach_link", args => editor.AttachLink(RequireEditor(), Id(args, "start"),
+                args.Str("part", required: true), Id(args, "end"), args.Num("height") ?? 0, args.Num("angle") ?? 0));
             context.AddHandler("remove", args => editor.Remove(RequireEditor(), Id(args, "id")));
             context.AddHandler("replace", args => editor.Replace(RequireEditor(), Id(args, "id"), args.Str("part", required: true)));
             context.AddHandler("move", args => editor.Move(RequireEditor(), Id(args, "id"), Vector(args, "offset"), Vector(args, "rotate")));

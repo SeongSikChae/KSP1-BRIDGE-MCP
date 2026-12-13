@@ -1,5 +1,6 @@
 using KspBridge.Mod.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -810,6 +811,414 @@ namespace KspBridge.Mod.Modules.Editor.Tests
         {
             Assert.AreEqual(RollbackMode.ReopenEmpty, CraftDoc.RollbackFor(0));
             Assert.AreEqual(RollbackMode.ReloadOriginal, CraftDoc.RollbackFor(3));
+        }
+
+        // ---- two-ended part attach ----
+
+        private static readonly SurfaceHit LinkHit = new SurfaceHit(new Vec3(1.2, 5.3, -0.2), Vec3.Right, Vec3.Right);
+
+        private static readonly LinkAim LinkRay = new LinkAim(new Vec3(0.9, 3.7, 0.1), new Vec3(0, 1, 0), "Cyl");
+
+        private static PartTemplate Strut() => Template("strutConnector", surfaceNode: true);
+
+        /// <summary>A start tank (id 1, turned by <paramref name="startRotation"/>) with an end tank (id 2) stacked under it.</summary>
+        private static CfgNode LinkCraft(Quat startRotation)
+        {
+            CfgNode start = Part("tank", 1, new Vec3(0.3, 5, -0.2));
+            start.SetValue("rot", Geo.Format(startRotation));
+            CfgNode end = Part("tank", 2, new Vec3(0.3, 3, -0.2));
+            end.AddValue("persistentId", "42");
+            Stack(start, "bottom", end, "top");
+            return Craft(start, end);
+        }
+
+        private static Func<Pose, LinkAim> AimAt(LinkAim ray) => _ => ray;
+
+        private static Func<Pose, LinkAim> AimNotCalled() => _ =>
+        {
+            Assert.Fail("the joining ray must not be shot for a refused request");
+            return default;
+        };
+
+        [TestMethod]
+        public void AttachLink_AddsOnePartOnStartSurfaceWithPartData()
+        {
+            CfgNode craft = LinkCraft(Quat.Identity);
+            CraftDoc doc = Doc(craft);
+            Pose spot = default;
+            EditOutcome outcome = doc.AttachLink(1, 2, Strut(), LinkHit, pose =>
+            {
+                spot = pose;
+                return LinkRay;
+            });
+
+            Assert.AreEqual(3, doc.PartCount);
+            uint id = outcome.Added.Single();
+            PartRelation relation = doc.Relations()[id];
+            Assert.AreEqual("strutConnector", relation.Name);
+            Assert.AreEqual(1u, relation.Parent);
+            Assert.AreEqual("surface", relation.Attach);
+            Assert.AreEqual(0, relation.Symmetry.Count);
+            Assert.IsNull(doc.IntegrityError());
+
+            CfgNode data = doc.Find(id).GetNode("PARTDATA");
+            Assert.IsNotNull(data);
+            Assert.AreEqual("2", data.GetValue("tgt"));
+            Assert.AreEqual("42", data.GetValue("tpersID"));
+            Assert.AreEqual("Cyl", data.GetValue("col"));
+            Quat inverse = spot.Rotation.Inverse;
+            Vec3 pos = Geo.ParseVec(data.GetValue("pos"), "pos");
+            AttachMathTests.Near(inverse * (LinkRay.Point - spot.Position), pos, "pos is the hit point in the part's space");
+            AttachMathTests.Near(pos.Normalized, Geo.ParseVec(data.GetValue("dir"), "dir"), "dir is pos at length 1");
+            Assert.AreEqual(1.0, Geo.ParseVec(data.GetValue("dir"), "dir").Length, 1e-4);
+            Quat rot = Geo.ParseQuat(data.GetValue("rot"), "rot");
+            AttachMathTests.Near(inverse * LinkRay.Normal, rot * Vec3.Right, "rot turns +X onto the hit normal");
+
+            Assert.AreEqual(2u, doc.LinkEnds()[id]);
+        }
+
+        [TestMethod]
+        public void AttachLink_WithoutPersistentIdOrColliderName_WritesZeroAndNoCol()
+        {
+            CfgNode craft = LinkCraft(Quat.Identity);
+            craft.GetNodes("PART")[1].RemoveValues("persistentId");
+            CraftDoc doc = Doc(craft);
+            uint id = doc.AttachLink(1, 2, Strut(), LinkHit, AimAt(new LinkAim(LinkRay.Point, LinkRay.Normal, ""))).Added.Single();
+            CfgNode data = doc.Find(id).GetNode("PARTDATA");
+            Assert.AreEqual("0", data.GetValue("tpersID"));
+            Assert.IsFalse(data.HasValue("col"));
+        }
+
+        [TestMethod]
+        public void AttachLink_SpotIsTheSameAsAttachSurface()
+        {
+            foreach (Quat rotation in new[] { Quat.Identity, Quat.AngleAxis(37, Vec3.Up) * Quat.AngleAxis(20, Vec3.Right) })
+            {
+                CraftDoc surface = Doc(LinkCraft(rotation));
+                uint expected = surface.AttachSurface(1, Strut(), new[] { LinkHit }, 1, null).Added.Single();
+                CraftDoc link = Doc(LinkCraft(rotation));
+                uint actual = link.AttachLink(1, 2, Strut(), LinkHit, AimAt(LinkRay)).Added.Single();
+
+                Pose a = PoseOf(surface, expected);
+                Pose b = PoseOf(link, actual);
+                Assert.IsTrue(a.Position.ApproxEquals(b.Position, 1e-9), "pos " + a.Position + " vs " + b.Position);
+                Assert.IsTrue(Quat.Angle(a.Rotation, b.Rotation) < 1e-6, "rot " + a.Rotation + " vs " + b.Rotation);
+                Assert.AreEqual(surface.Find(expected).GetValue("srfN"), link.Find(actual).GetValue("srfN"));
+                Assert.AreEqual(surface.Find(expected).GetValue("attm"), link.Find(actual).GetValue("attm"));
+            }
+        }
+
+        [TestMethod]
+        public void AttachLink_RefusesStartThatDoesNotAcceptSurfaceAndLeavesCraftUnchanged()
+        {
+            CfgNode noSurface = Part("noSurface", 1, new Vec3(0, 5, 0));
+            CfgNode end = Part("tank", 2, new Vec3(0, 3, 0));
+            Stack(noSurface, "bottom", end, "top");
+            CfgNode craft = Craft(noSurface, end);
+            Refused(craft, () => Doc(craft).AttachLink(1, 2, Strut(), LinkHit, AimNotCalled()));
+
+            CfgNode ok = LinkCraft(Quat.Identity);
+            PartTemplate noRule = Template("strutConnector", surfaceNode: true, rules: new PartRules { AllowRoot = false, AcceptsSurface = true, CanSurfaceAttach = false });
+            Refused(ok, () => Doc(ok).AttachLink(1, 2, noRule, LinkHit, AimNotCalled()));
+            PartTemplate noNode = Template("strutConnector", surfaceNode: false, rules: new PartRules { AllowRoot = false, AcceptsSurface = true, CanSurfaceAttach = true });
+            Refused(ok, () => Doc(ok).AttachLink(1, 2, noNode, LinkHit, AimNotCalled()));
+        }
+
+        [TestMethod]
+        public void AttachLink_AimRefusalLeavesCraftUnchanged()
+        {
+            CfgNode craft = LinkCraft(Quat.AngleAxis(37, Vec3.Up));
+            Pose seen = default;
+            Refused(craft, () => Doc(craft).AttachLink(1, 2, Strut(), LinkHit, pose =>
+            {
+                seen = pose;
+                throw BridgeException.BadRequest("the ray hits another part first");
+            }));
+
+            CraftDoc surface = Doc(LinkCraft(Quat.AngleAxis(37, Vec3.Up)));
+            Pose expected = PoseOf(surface, surface.AttachSurface(1, Strut(), new[] { LinkHit }, 1, null).Added.Single());
+            Assert.IsTrue(expected.Position.ApproxEquals(seen.Position, 1e-9), "aim gets the AttachSurface spot");
+            Assert.IsTrue(Quat.Angle(expected.Rotation, seen.Rotation) < 1e-6);
+        }
+
+        [TestMethod]
+        public void AttachLink_RefusesSameStartAndEndMissingIdsAndNonLinkPart()
+        {
+            CfgNode craft = LinkCraft(Quat.Identity);
+            Refused(craft, () => Doc(craft).AttachLink(1, 1, Strut(), LinkHit, AimNotCalled()));
+            Refused(craft, () => Doc(craft).AttachLink(99, 2, Strut(), LinkHit, AimNotCalled()));
+            Refused(craft, () => Doc(craft).AttachLink(1, 99, Strut(), LinkHit, AimNotCalled()));
+            Refused(craft, () => Doc(craft).AttachLink(1, 2, Template("radial", surfaceNode: true), LinkHit, AimNotCalled()));
+            Refused(craft, () => Doc(craft).AttachLink(1, 2, Template("tank"), LinkHit, AimNotCalled()));
+        }
+
+        [TestMethod]
+        public void AttachLink_StartInSymmetryGroup_AddsOnlyToStart()
+        {
+            CfgNode tank = Part("tank", 1, Vec3.Zero);
+            CfgNode a = Part("radial", 2, new Vec3(1.5, 0, 0));
+            CfgNode b = Part("radial", 3, new Vec3(-1.5, 0, 0));
+            b.SetValue("rot", Geo.Format(Quat.AngleAxis(180, Vec3.Up)));
+            Surface(tank, a);
+            Surface(tank, b);
+            Sym(a, b);
+            CfgNode craft = Craft(tank, a, b);
+            CraftDoc doc = Doc(craft);
+            uint id = doc.AttachLink(2, 1, Template("fuelLine", surfaceNode: true), new SurfaceHit(new Vec3(2, 0.3, 0), Vec3.Right, Vec3.Right), AimAt(LinkRay)).Added.Single();
+
+            Assert.AreEqual(4, doc.PartCount);
+            Assert.AreEqual(0, doc.Find(id).GetValues("sym").Count);
+            Assert.AreEqual(1, doc.Find(2).GetValues("sym").Count, "the start keeps its partner only");
+            Assert.AreEqual(1, doc.Find(3).GetValues("sym").Count, "the partner keeps the start only");
+            CollectionAssert.AreEqual(new[] { id }, CraftDoc.Links(doc.Find(2)));
+            Assert.AreEqual(0, CraftDoc.Links(doc.Find(3)).Count);
+            Assert.AreEqual(1u, doc.LinkEnds()[id]);
+            Assert.IsNull(doc.IntegrityError());
+        }
+
+        [TestMethod]
+        public void LinkEnds_NamesPartsOfTheCraftOnly()
+        {
+            CfgNode tank = Part("tank", 1, Vec3.Zero);
+            CfgNode joined = Part("strutConnector", 2, new Vec3(1, 0, 0));
+            CfgNode lost = Part("fuelLine", 3, new Vec3(-1, 0, 0));
+            CfgNode zero = Part("strutConnector", 4, new Vec3(0, 0, 1));
+            CfgNode none = Part("strutConnector", 5, new Vec3(0, 0, -1));
+            foreach (CfgNode link in new[] { joined, lost, zero, none })
+                Surface(tank, link);
+            joined.AddNode(PartData("1"));
+            lost.AddNode(PartData("99"));
+            zero.AddNode(PartData("0"));
+            Dictionary<uint, uint?> ends = Doc(Craft(tank, joined, lost, zero, none)).LinkEnds();
+
+            Assert.AreEqual(4, ends.Count, "only two-ended parts are listed");
+            Assert.AreEqual(1u, ends[2]);
+            Assert.IsNull(ends[3]);
+            Assert.IsNull(ends[4]);
+            Assert.IsNull(ends[5]);
+        }
+
+        private static CfgNode PartData(string target)
+        {
+            CfgNode data = new CfgNode("PARTDATA");
+            data.AddValue("tgt", target);
+            return data;
+        }
+
+        /// <summary>The PARTDATA the game saves for a joined two-ended part (every value set).</summary>
+        private static CfgNode FullPartData(string target)
+        {
+            CfgNode data = PartData(target);
+            data.AddValue("tpersID", "42");
+            data.AddValue("pos", "0.5,-1.6,0.2");
+            data.AddValue("rot", "0,0,0.7071068,0.7071068");
+            data.AddValue("dir", "0.2,-0.9,0.3");
+            data.AddValue("col", "Cyl");
+            return data;
+        }
+
+        /// <summary>The start tank (1) with the end tank (2) stacked under it, and a two-ended part (3) on the start joined to the end.</summary>
+        private static CfgNode JoinedCraft()
+        {
+            CfgNode craft = LinkCraft(Quat.Identity);
+            CfgNode link = Part("strutConnector", 3, new Vec3(1.2, 5.3, -0.2));
+            Surface(craft.GetNodes("PART")[0], link);
+            link.AddNode(FullPartData("2"));
+            craft.AddNode(link);
+            return craft;
+        }
+
+        private static void AssertBrokenKeepingPosRotCol(CfgNode part)
+        {
+            CfgNode data = part.GetNode("PARTDATA");
+            Assert.IsNotNull(data);
+            Assert.AreEqual("0", data.GetValue("tgt"));
+            Assert.AreEqual("0", data.GetValue("tpersID"));
+            Assert.AreEqual("0,0,0", data.GetValue("dir"));
+            Assert.AreEqual("0.5,-1.6,0.2", data.GetValue("pos"));
+            Assert.AreEqual("0,0,0.7071068,0.7071068", data.GetValue("rot"));
+            Assert.AreEqual("Cyl", data.GetValue("col"));
+        }
+
+        [TestMethod]
+        public void Remove_EndOfLinkPart_KeepsLinkPartAndMakesItBroken()
+        {
+            CraftDoc doc = Doc(JoinedCraft());
+            Assert.AreEqual(2u, doc.LinkEnds()[3]);
+
+            EditOutcome outcome = doc.Remove(2);
+
+            CollectionAssert.AreEqual(new[] { 2u }, outcome.Removed);
+            Assert.IsNotNull(doc.Find(3), "the two-ended part stays");
+            CollectionAssert.AreEqual(new[] { 3u }, CraftDoc.Links(doc.Find(1)), "it stays on its start part");
+            AssertBrokenKeepingPosRotCol(doc.Find(3));
+            Assert.IsNull(doc.LinkEnds()[3]);
+            Assert.IsNull(doc.IntegrityError());
+        }
+
+        [TestMethod]
+        public void Remove_PartThatIsNotAnEnd_LeavesLinkPartJoined()
+        {
+            CfgNode craft = JoinedCraft();
+            CfgNode other = Part("tank", 4, new Vec3(0.3, 7, -0.2));
+            Stack(craft.GetNodes("PART")[0], "top", other, "bottom");
+            craft.AddNode(other);
+            CraftDoc doc = Doc(craft);
+            string before = Text(doc.Find(3));
+
+            doc.Remove(4);
+
+            Assert.AreEqual(before, Text(doc.Find(3)));
+            Assert.AreEqual(2u, doc.LinkEnds()[3]);
+        }
+
+        [TestMethod]
+        public void Replace_EndOfLinkPart_KeepsLinkPartAndMakesItBroken()
+        {
+            CraftDoc doc = Doc(JoinedCraft());
+
+            EditOutcome outcome = doc.Replace(2, Template("tank"));
+
+            CollectionAssert.AreEqual(new[] { 2u }, outcome.Removed);
+            uint fresh = outcome.Added.Single();
+            Assert.AreNotEqual(2u, fresh);
+            Assert.IsNotNull(doc.Find(3), "the two-ended part keeps its id");
+            Assert.AreEqual(1u, doc.Relations()[3].Parent);
+            AssertBrokenKeepingPosRotCol(doc.Find(3));
+            Assert.IsNull(doc.LinkEnds()[3], "the new part is not the end");
+            Assert.IsNull(doc.IntegrityError());
+        }
+
+        [TestMethod]
+        public void Move_EndOfLinkPart_KeepsPartDataAndLink()
+        {
+            CraftDoc doc = Doc(JoinedCraft());
+            string data = Text(doc.Find(3).GetNode("PARTDATA"));
+            Dictionary<uint, uint?> ends = doc.LinkEnds();
+            Vec3 at = PoseOf(doc, 2).Position;
+
+            doc.Move(2, new Vec3(12, 0, 0), null);
+
+            Assert.IsFalse(at.ApproxEquals(PoseOf(doc, 2).Position, 1e-6), "the end part moved");
+            Assert.AreEqual(data, Text(doc.Find(3).GetNode("PARTDATA")), "tgt, pos and rot are not rewritten");
+            CollectionAssert.AreEquivalent(ends, doc.LinkEnds());
+            Assert.AreEqual(2u, doc.LinkEnds()[3]);
+        }
+
+        [TestMethod]
+        public void Replace_StartOfLinkPart_KeepsLink()
+        {
+            CraftDoc doc = Doc(JoinedCraft());
+            string data = Text(doc.Find(3).GetNode("PARTDATA"));
+            Dictionary<uint, uint?> ends = doc.LinkEnds();
+
+            EditOutcome outcome = doc.Replace(1, Template("tank"));
+
+            uint start = outcome.Added.Single();
+            Assert.IsNotNull(doc.Find(3), "the two-ended part keeps its id");
+            Assert.AreEqual(start, CraftDoc.SrfNOf(doc.Find(3)).PartId, "srfN points to the new start part");
+            Assert.AreEqual(data, Text(doc.Find(3).GetNode("PARTDATA")), "tgt, pos and rot are not rewritten");
+            CollectionAssert.AreEquivalent(ends, doc.LinkEnds());
+            Assert.IsNull(doc.IntegrityError());
+        }
+
+        [TestMethod]
+        public void Replace_LinkPartByOtherLinkPart_CarriesPartDataWhileEndRemains()
+        {
+            CraftDoc doc = Doc(JoinedCraft());
+            CfgNode old = doc.Find(3);
+            string data = Text(old.GetNode("PARTDATA"));
+            Assert.AreEqual(2u, doc.LinkEnds()[3]);
+
+            EditOutcome outcome = doc.Replace(3, Template("fuelLine", surfaceNode: true));
+
+            CollectionAssert.AreEqual(new[] { 3u }, outcome.Removed);
+            uint fresh = outcome.Added.Single();
+            CfgNode part = doc.Find(fresh);
+            Assert.AreEqual("fuelLine", CraftDoc.NameOf(part));
+            Assert.AreEqual(1, part.GetNodes("PARTDATA").Count);
+            Assert.AreEqual(data, Text(part.GetNode("PARTDATA")), "every value of the old PARTDATA, none recomputed");
+            foreach (string key in new[] { "tgt", "tpersID", "pos", "rot", "dir", "col" })
+                Assert.AreEqual(old.GetNode("PARTDATA").GetValue(key), part.GetNode("PARTDATA").GetValue(key), key);
+            Assert.AreEqual(2u, doc.LinkEnds()[fresh]);
+            Assert.IsFalse(doc.LinkEnds().ContainsKey(3));
+            Assert.IsNull(doc.IntegrityError());
+        }
+
+        [TestMethod]
+        public void Replace_BrokenLinkPart_NewPartHasNoLink()
+        {
+            foreach (bool withPartData in new[] { true, false })
+            {
+                CfgNode craft = JoinedCraft();
+                CfgNode link = craft.GetNodes("PART")[2];
+                link.RemoveNode(link.GetNode("PARTDATA"));
+                if (withPartData)
+                    link.AddNode(PartData("0"));
+                CraftDoc doc = Doc(craft);
+
+                uint fresh = doc.Replace(3, Template("fuelLine", surfaceNode: true)).Added.Single();
+
+                CfgNode data = doc.Find(fresh).GetNode("PARTDATA");
+                Assert.IsTrue(data == null || data.GetValue("tgt") == "0", "withPartData=" + withPartData);
+                Assert.IsNull(doc.LinkEnds()[fresh], "withPartData=" + withPartData);
+            }
+        }
+
+        [TestMethod]
+        public void Replace_LinkPartWhoseEndIsGone_NewPartHasNoPartData()
+        {
+            CfgNode craft = JoinedCraft();
+            craft.GetNodes("PART")[2].GetNode("PARTDATA").SetValue("tgt", "99");
+            CraftDoc doc = Doc(craft);
+
+            uint fresh = doc.Replace(3, Template("fuelLine", surfaceNode: true)).Added.Single();
+
+            Assert.IsNull(doc.Find(fresh).GetNode("PARTDATA"));
+            Assert.IsNull(doc.LinkEnds()[fresh]);
+        }
+
+        [TestMethod]
+        public void SyncLinks_BrokenLinkPartWithStaleTargetAndDirection_IsMadeBroken()
+        {
+            CfgNode tank = Part("tank", 1, Vec3.Zero);
+            CfgNode joined = Part("strutConnector", 2, new Vec3(1, 0, 0));
+            CfgNode stale = Part("strutConnector", 3, new Vec3(-1, 0, 0));
+            CfgNode unlisted = Part("fuelLine", 4, new Vec3(0, 0, 1));
+            CfgNode bare = Part("strutConnector", 5, new Vec3(0, 0, -1));
+            foreach (CfgNode link in new[] { joined, stale, unlisted, bare })
+                Surface(tank, link);
+            joined.AddNode(FullPartData("1"));
+            stale.AddNode(FullPartData("1"));
+            unlisted.AddNode(FullPartData("1"));
+            CraftDoc doc = Doc(Craft(tank, joined, stale, unlisted, bare));
+            string joinedBefore = Text(joined);
+            Assert.AreEqual(1u, doc.LinkEnds()[3], "the stale PARTDATA names a part that exists");
+
+            doc.SyncLinks(new Dictionary<uint, uint?> { [2] = 1, [3] = null, [5] = null });
+
+            Assert.AreEqual(joinedBefore, Text(doc.Find(2)), "a joined part keeps its PARTDATA");
+            Assert.AreEqual(1u, doc.LinkEnds()[2]);
+            AssertBrokenKeepingPosRotCol(doc.Find(3));
+            Assert.IsNull(doc.LinkEnds()[3]);
+            AssertBrokenKeepingPosRotCol(doc.Find(4));
+            Assert.IsNull(doc.LinkEnds()[4]);
+            Assert.IsNull(doc.Find(5).GetNode("PARTDATA"), "a part without PARTDATA gets none");
+            Assert.IsNull(doc.LinkEnds()[5]);
+        }
+
+        [TestMethod]
+        [DataRow("strutConnector", true)]
+        [DataRow("fuelLine", true)]
+        [DataRow("fuelTank", false)]
+        [DataRow("radialDecoupler", false)]
+        [DataRow("solidBooster1-1", false)]
+        [DataRow("strutconnector", false)]
+        [DataRow("", false)]
+        [DataRow(null, false)]
+        public void IsLinkPart_OnlyStrutAndFuelLine(string name, bool expected)
+        {
+            Assert.AreEqual(expected, CraftDoc.IsLinkPart(name));
         }
 
         [TestMethod]

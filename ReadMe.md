@@ -123,6 +123,7 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `editor_save`, `editor_load`, `editor_new`, `editor_list_crafts` | editor | craft 저장·불러오기·새로 시작·목록 |
 | `editor_place_root`, `editor_set_root` | editor | 빈 에디터에 루트 부품 놓기, 다른 부품을 루트로 |
 | `editor_attach_node`, `editor_attach_surface` | editor | 노드 부착, 표면 부착(방사 대칭 1~8, 대칭 묶음에 붙이면 묶음 전체에) |
+| `editor_attach_link` | editor | 스트럿·연료관 하나를 시작 부품 표면에 붙이고 끝 부품에 이음(붙일 자리는 `editor_attach_surface`와 같은 `height`·`angle`, 그 자리에서 끝 부품 쪽으로 쏜 10 m 레이가 처음 맞힌 부품이 끝 부품일 때만. 대칭·스테이지 없음) |
 | `editor_remove`, `editor_replace`, `editor_move` | editor | 제거(대칭 짝·아래 부품 포함), 다른 부품으로 교체, 이동·회전 |
 | `editor_get_part_settings`, `editor_set_part_settings` | editor | 에디터에서 바꿀 수 있는 자원 양·모듈 설정(추력 제한, 짐벌, 분리 힘 등) |
 | `editor_get_stages`, `editor_set_stage`, `editor_swap_stages` | editor | 스테이지 조회, 부품 옮기기, 두 스테이지 바꾸기 |
