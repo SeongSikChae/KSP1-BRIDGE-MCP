@@ -111,7 +111,7 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `submit_wait` | wait | `wait` 한 단계 계획 |
 | `get_flight` | flight | 활성 기체의 비행 상태: 위치·고도·속도·궤도 요소·자세·조종 상태·시간 가속·질량·추력·TWR·스테이지 Δv(`include`로 스테이지별 표·자원·천체 상수) |
 | `list_flight_fields` | flight | `get_flight`의 응답 필드(`include`로 더하는 부분 포함)의 이름·뜻 |
-| `debug_launch`, `debug_revert`, `debug_space_center` | debug | 검증용 발사·되돌리기·우주센터 이동 |
+| `debug_launch`, `debug_revert`, `debug_space_center` | debug | 검증용 발사·되돌리기·우주센터 이동(에디터 장면의 `debug_launch`는 에디터 승무원 배치를 이어받고, 그 밖의 장면에서는 게임 기본 채우기로 태움) |
 | `debug_set_orbit` | debug | 검증용: 활성 기체를 지정 Ap·Pe·경사각 궤도로 옮김(게임의 궤도 설정 치트) |
 | `debug_list_vessels` | debug | 검증용: 비행 장면의 기체 목록(id·이름·종류·상황·천체·로드·소유·활성·거리) |
 | `debug_switch_vessel` | debug | 검증용: 로드된 소유 기체로 활성 기체 전환(장면 재로드 없음, `force`로 게임의 전환 금지 상태 무시) |
@@ -120,6 +120,8 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `editor_enter`, `editor_leave` | editor | VAB/SPH 에디터 진입·시설 전환·우주센터로 이탈 |
 | `editor_list_parts` | editor | 쓸 수 있는 부품 목록(분류·검색·페이지) |
 | `editor_get_ship` | editor | 조립 중인 기체(부품 트리, 부착, 스테이지, 대칭, 질량) |
+| `editor_get_crew` | editor | 에디터 기체의 탑승 부품별 자리와 앉은 승무원(이름·직업·종류), 배치할 수 있는 승무원 |
+| `editor_assign_crew`, `editor_remove_crew` | editor | 승무원을 부품 id·자리 번호로 앉히기(번호 생략 시 가장 작은 빈자리), 앉은 승무원 내리기(에디터 배치는 craft에 저장되지 않음) |
 | `editor_save`, `editor_load`, `editor_new`, `editor_list_crafts` | editor | craft 저장·불러오기·새로 시작·목록 |
 | `editor_place_root`, `editor_set_root` | editor | 빈 에디터에 루트 부품 놓기, 다른 부품을 루트로 |
 | `editor_attach_node`, `editor_attach_surface` | editor | 노드 부착, 표면 부착(방사 대칭 1~8, 대칭 묶음에 붙이면 묶음 전체에) |

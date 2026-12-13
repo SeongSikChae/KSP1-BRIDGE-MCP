@@ -68,6 +68,44 @@ namespace KspBridge.Server.Modules.Editor
         public Task<string> EditorGetShip(CancellationToken cancellationToken = default)
             => Call("ship", null, cancellationToken);
 
+        [McpServerTool(Name = "editor_get_crew", ReadOnly = true, Idempotent = true)]
+        [Description("The crew assignment of the ship in the editor: parts lists every crewable part (id and name as in editor_get_ship) " +
+                     "with its seats numbered from 0, each with the seated crew name, trait (the game's stored trait, e.g. Pilot) and " +
+                     "type (Crew or Tourist), or null when empty; available lists the roster members who can still be seated " +
+                     "(type Crew or Tourist, status Available, not seated in the ship) with name, trait and type. An empty editor " +
+                     "gives an empty parts list.")]
+        public Task<string> EditorGetCrew(CancellationToken cancellationToken = default)
+            => Call("crew", null, cancellationToken);
+
+        [McpServerTool(Name = "editor_assign_crew", Destructive = false)]
+        [Description("Seat a crew member in a crewable part of the ship in the editor: part id, crew name and seat number (0 up; omitted " +
+                     "means the empty seat with the smallest number). The name must be one from editor_get_crew available, exactly " +
+                     "as written. Refused when the name is not in the roster, is not Crew or Tourist, is not Available, the part is not " +
+                     "in the ship or has no seats, the seat does not exist or is taken, the part has no empty seat, or the crew member " +
+                     "already sits somewhere in the ship (call editor_remove_crew first; seating them again in the seat they " +
+                     "already hold changes nothing). A refused call leaves the assignment unchanged. Answers like editor_get_crew. " +
+                     "The editor crew assignment is not stored in the craft file, so loading a craft returns it to the game's " +
+                     "default crew fill.")]
+        public Task<string> EditorAssignCrew(
+            [Description("Part id (id in editor_get_crew)")] long id,
+            [Description("Crew name from editor_get_crew available")] string crew,
+            [Description("Seat number; default is the empty seat with the smallest number")] int? seat = null,
+            CancellationToken cancellationToken = default)
+        {
+            JsonObject args = new() { ["id"] = id, ["crew"] = crew };
+            if (seat is not null)
+                args["seat"] = seat;
+            return Call("assign_crew", args, cancellationToken);
+        }
+
+        [McpServerTool(Name = "editor_remove_crew", Destructive = false)]
+        [Description("Take a seated crew member out of the ship in the editor, leaving the seat empty. Refused when that name is not " +
+                     "seated in the ship. A refused call leaves the assignment unchanged. Answers like editor_get_crew.")]
+        public Task<string> EditorRemoveCrew(
+            [Description("Crew name from a seat in editor_get_crew")] string crew,
+            CancellationToken cancellationToken = default)
+            => Call("remove_crew", new JsonObject { ["crew"] = crew }, cancellationToken);
+
         [McpServerTool(Name = "editor_save", Destructive = false)]
         [Description("Save the ship to the current save's Ships/<facility>/<name>.craft and return the path. An existing file is " +
                      "only replaced with overwrite=true. Names with / \\ : * ? \" < > |, '..' or edge spaces are refused, never rewritten.")]

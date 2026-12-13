@@ -155,12 +155,87 @@ namespace KspBridge.Mod.Modules.Debug
 
             ConfigNode node = ConfigNode.Load(path)
                 ?? throw BridgeException.BadRequest("craft file could not be read: " + path);
-            VesselCrewManifest manifest = VesselCrewManifest.FromConfigNode(node);
-            manifest = HighLogic.CurrentGame.CrewRoster.DefaultCrewForVessel(node, manifest);
+            VesselCrewManifest manifest;
+            if (scene == GameScenes.EDITOR)
+            {
+                manifest = EditorLaunchCrew(node);
+            }
+            else
+            {
+                manifest = VesselCrewManifest.FromConfigNode(node);
+                manifest = HighLogic.CurrentGame.CrewRoster.DefaultCrewForVessel(node, manifest);
+            }
 
             context.Log("debug launch " + craft + " from " + site);
             FlightDriver.StartWithNewLaunch(path, HighLogic.CurrentGame.flagURL, site, manifest);
             return new Dictionary<string, object> { ["accepted"] = true, ["craft"] = craft, ["site"] = site, ["path"] = path };
+        }
+
+        /// <summary>
+        /// The crew of a launch started in the editor scene. A part of the craft with the same id and the same name as a part of the
+        /// editor ship (the crew dialog's manifest, the one the game's own launch button hands to the flight) gets that part's seats
+        /// as they are, empty seats included. Only the other parts are handed to the game's default fill, in craft order: with the whole
+        /// editor assignment as <c>previous</c> (so nobody seated in the editor is picked, and no pilot comes first) and the game's
+        /// own auto-hire rule. Nothing of the editor assignment is changed: it is only read and cloned.
+        /// </summary>
+        private static VesselCrewManifest EditorLaunchCrew(ConfigNode craftNode)
+        {
+            VesselCrewManifest result = VesselCrewManifest.FromConfigNode(craftNode);
+            VesselCrewManifest editor = KSP.UI.CrewAssignmentDialog.Instance != null ? KSP.UI.CrewAssignmentDialog.Instance.GetManifest() : null;
+
+            List<LaunchPart> editorParts = new List<LaunchPart>();
+            if (editor != null)
+            {
+                foreach (PartCrewManifest seats in editor.PartManifests)
+                    editorParts.Add(new LaunchPart(seats.PartID, seats.PartInfo != null ? seats.PartInfo.name : null));
+            }
+
+            // The craft's parts the game knows, in craft order, like VesselCrewManifest.FromConfigNode reads them.
+            List<LaunchPart> craftParts = new List<LaunchPart>();
+            Dictionary<uint, ConfigNode> craftNodes = new Dictionary<uint, ConfigNode>();
+            foreach (ConfigNode partNode in craftNode.GetNodes("PART"))
+            {
+                uint id = uint.Parse(partNode.GetValue("part").Split('_')[1], CultureInfo.InvariantCulture);
+                PartCrewManifest seats = result.GetPartCrewManifest(id);
+                if (seats == null)
+                    continue;
+                craftParts.Add(new LaunchPart(id, seats.PartInfo.name));
+                craftNodes[id] = partNode;
+            }
+
+            LaunchSplit split = LaunchCrew.Split(editorParts, craftParts);
+            foreach (LaunchPart part in split.Matched)
+                SeatCrew(result, part.Id, editor.GetPartCrewManifest(part.Id).partCrew);
+
+            if (split.Unmatched.Count > 0)
+            {
+                ConfigNode unmatchedNode = new ConfigNode();
+                foreach (LaunchPart part in split.Unmatched)
+                    unmatchedNode.AddNode(craftNodes[part.Id]);
+                VesselCrewManifest previous = editor != null
+                    ? VesselCrewManifest.CloneOf(editor, blank: false)
+                    : VesselCrewManifest.FromConfigNode(craftNode);
+                VesselCrewManifest filled = HighLogic.CurrentGame.CrewRoster.DefaultCrewForVessel(unmatchedNode, previous);
+                foreach (PartCrewManifest seats in filled.PartManifests)
+                    SeatCrew(result, seats.PartID, seats.partCrew);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Puts the names into the seats of the part with the id, seat by seat, and tells the manifest who sits where. The names are
+        /// written into the seat array directly because PartCrewManifest.AddCrewToSeat fires onEditorShipCrewModified in the editor scene.
+        /// </summary>
+        private static void SeatCrew(VesselCrewManifest manifest, uint partId, string[] names)
+        {
+            PartCrewManifest target = manifest.GetPartCrewManifest(partId);
+            for (int seat = 0; seat < names.Length && seat < target.partCrew.Length; seat++)
+            {
+                if (string.IsNullOrEmpty(names[seat]))
+                    continue;
+                target.partCrew[seat] = names[seat];
+                manifest.SetCrewMember(names[seat], target);
+            }
         }
 
         private object Revert()

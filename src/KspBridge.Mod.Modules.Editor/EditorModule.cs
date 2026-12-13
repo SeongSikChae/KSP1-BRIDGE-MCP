@@ -64,6 +64,19 @@ namespace KspBridge.Mod.Modules.Editor
             context.AddHandler("stages", _ => Staging.Describe(RequireEditor()));
             context.AddHandler("set_stage", args => editor.SetStage(RequireEditor(), Id(args, "id"), args.Num("stage", required: true).Value));
             context.AddHandler("swap_stages", args => editor.SwapStages(RequireEditor(), args.Num("a", required: true).Value, args.Num("b", required: true).Value));
+            context.AddHandler("crew", _ => EditorCrew.Describe(RequireEditor()));
+            context.AddHandler("assign_crew", args =>
+            {
+                ShipConstruct ship = RequireEditor();
+                editor.RequireNoPending();
+                return EditorCrew.Assign(ship, Id(args, "id"), args.Str("crew", required: true), Seat(args));
+            });
+            context.AddHandler("remove_crew", args =>
+            {
+                ShipConstruct ship = RequireEditor();
+                editor.RequireNoPending();
+                return EditorCrew.Remove(ship, args.Str("crew", required: true));
+            });
             context.AddHandler("edit_result", args =>
             {
                 RequireGame();
@@ -80,6 +93,17 @@ namespace KspBridge.Mod.Modules.Editor
             if (double.IsNaN(value) || value != Math.Floor(value) || value < 0 || value > uint.MaxValue)
                 throw BridgeException.BadRequest("'" + key + "' must be a part id (whole number)");
             return (uint)value;
+        }
+
+        /// <summary>A seat number: a whole number, or null when absent.</summary>
+        private static int? Seat(Dictionary<string, object> args)
+        {
+            double? value = args.Num("seat");
+            if (!value.HasValue)
+                return null;
+            if (double.IsNaN(value.Value) || value.Value != Math.Floor(value.Value) || value.Value < int.MinValue || value.Value > int.MaxValue)
+                throw BridgeException.BadRequest("'seat' must be a whole number");
+            return (int)value.Value;
         }
 
         private static int Symmetry(Dictionary<string, object> args)

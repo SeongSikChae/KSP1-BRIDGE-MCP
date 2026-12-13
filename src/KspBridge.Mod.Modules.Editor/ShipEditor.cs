@@ -68,9 +68,11 @@ namespace KspBridge.Mod.Modules.Editor
 
         /// <summary>
         /// Writes <paramref name="craft"/> to the temp file and loads it into the editor (synchronous; the editor restarts
-        /// without a scene load). Returns the frame of the load, from which settling is counted.
+        /// without a scene load). Returns the frame of the load, from which settling is counted. The game makes a fresh crew
+        /// assignment while it loads; with <paramref name="crewBefore"/> that assignment is replaced in the same call by the
+        /// one of the ship before the edit (parts that are still there keep their seats, new parts are empty).
         /// </summary>
-        public int Reload(CfgNode craft)
+        public int Reload(CfgNode craft, CrewLayout crewBefore = null)
         {
             string path = TempCraftPath;
             Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -78,6 +80,8 @@ namespace KspBridge.Mod.Modules.Editor
             KeepThumbnail(path);
             log("editor reload " + path + " (" + craft.GetNodes("PART").Count + " parts)");
             EditorLogic.LoadShipFromFile(path);
+            if (crewBefore != null)
+                EditorCrew.Restore(crewBefore);
             return Time.frameCount;
         }
 
@@ -145,6 +149,8 @@ namespace KspBridge.Mod.Modules.Editor
             public string What;
             public CfgNode Original;
             public bool OriginalEmpty;
+            /// <summary>The crew assignment before the edit, given back by every reload of this edit; null when there is none to keep.</summary>
+            public CrewLayout CrewBefore;
             public EditorFacility Facility;
             public int LoadFrame;
             /// <summary>Why the loaded ship differs from what the edit expected, or null when it matches.</summary>
@@ -166,7 +172,7 @@ namespace KspBridge.Mod.Modules.Editor
         /// Registers an applied edit as pending and returns the answer for the first call ({edit, pending}).
         /// <paramref name="loadFrame"/> is the frame of the reload (or of the in-place change for settings).
         /// </summary>
-        public Dictionary<string, object> StartPending(string what, CfgNode original, bool originalEmpty, int loadFrame,
+        public Dictionary<string, object> StartPending(string what, CfgNode original, bool originalEmpty, CrewLayout crewBefore, int loadFrame,
             Func<ShipConstruct, string> verify, Func<ShipConstruct, object> answer)
         {
             pending = new PendingEdit
@@ -175,6 +181,7 @@ namespace KspBridge.Mod.Modules.Editor
                 What = what,
                 Original = original,
                 OriginalEmpty = originalEmpty,
+                CrewBefore = crewBefore,
                 Facility = EditorDriver.editorFacility,
                 LoadFrame = loadFrame,
                 Verify = verify,
@@ -264,7 +271,7 @@ namespace KspBridge.Mod.Modules.Editor
                 return Finished.ReopeningEmpty;
             }
             edit.RollbackReason = reason;
-            edit.LoadFrame = Reload(edit.Original);
+            edit.LoadFrame = Reload(edit.Original, edit.CrewBefore);
             answer = PendingAnswer(edit.Id);
             return Finished.ReloadingOriginal;
         }
@@ -316,12 +323,18 @@ namespace KspBridge.Mod.Modules.Editor
         /// <param name="source">What the edit starts from (default: the original).</param>
         /// <param name="before">Relations to compute "changed" against (default: the original's).</param>
         /// <param name="cleared">Parts whose symmetry the edit cleared, from the relations before and the settled ship.</param>
+        /// <param name="crewCaptured">True when the caller already read the crew assignment (<paramref name="crewBefore"/>, null when it cannot be read) before it changed the live ship.</param>
         private object Apply(ShipConstruct ship, string what, Func<CraftDoc, EditOutcome> op, CfgNode original = null, CfgNode source = null,
-            Dictionary<uint, PartRelation> before = null, Func<Dictionary<uint, PartRelation>, ShipConstruct, IEnumerable<uint>> cleared = null)
+            Dictionary<uint, PartRelation> before = null, Func<Dictionary<uint, PartRelation>, ShipConstruct, IEnumerable<uint>> cleared = null,
+            bool crewCaptured = false, CrewLayout crewBefore = null)
         {
             RequireSettleSignal();
             original = original ?? SaveCurrent(ship);
             bool originalEmpty = original.GetNodes("PART").Count == 0;
+            if (!CrewSeating.ShouldRestore(originalEmpty))
+                crewBefore = null;
+            else if (!crewCaptured)
+                crewBefore = EditorCrew.Capture(ship);
             CraftDoc doc = new CraftDoc((source ?? original).Clone(), RulesOf, Staging.StagedMap(ship));
             before = before ?? new CraftDoc(original.Clone(), RulesOf, Staging.StagedMap(ship)).Relations();
             doc.SyncLinks(ShipView.LinkEnds(ship));
@@ -331,8 +344,8 @@ namespace KspBridge.Mod.Modules.Editor
             Dictionary<uint, int> expectedStages = doc.StageMap();
             Dictionary<uint, uint?> expectedLinkEnds = doc.LinkEnds();
             bool dropped = HeldPartDropped(ship);
-            int frame = Reload(doc.Craft);
-            return StartPending(what, original, originalEmpty, frame,
+            int frame = Reload(doc.Craft, crewBefore);
+            return StartPending(what, original, originalEmpty, crewBefore, frame,
                 live => Mismatch(expected, expectedStages, expectedLinkEnds, outcome, live),
                 live => ShipView.EditResult(live, CraftDoc.Changed(before, ShipView.Relations(live), outcome), outcome.Removed,
                     cleared != null ? cleared(before, live) : null, dropped));
@@ -510,13 +523,14 @@ namespace KspBridge.Mod.Modules.Editor
             RequireSettleSignal();
             CfgNode original = SaveCurrent(ship);
             Dictionary<uint, PartRelation> before = ShipView.Relations(ship);
+            CrewLayout crewBefore = EditorCrew.Capture(ship);
             if (!EditorReRootUtil.MakeRoot(part, root))
                 throw BridgeException.BadRequest("the game refused to make part " + id + " the root (it cannot be the root here)");
             try
             {
                 CfgNode rerooted = SaveCurrent(ship);
                 MoveFirst(rerooted, id);
-                return Apply(ship, "set_root " + id, doc => new EditOutcome(), original, rerooted, before, SymmetryCleared);
+                return Apply(ship, "set_root " + id, doc => new EditOutcome(), original, rerooted, before, SymmetryCleared, crewCaptured: true, crewBefore: crewBefore);
             }
             catch (Exception e)
             {
@@ -530,12 +544,13 @@ namespace KspBridge.Mod.Modules.Editor
                     What = "set_root " + id,
                     Original = original,
                     OriginalEmpty = false,
+                    CrewBefore = crewBefore,
                     Facility = EditorDriver.editorFacility,
                     Verify = _ => null,
                     Answer = _ => null,
                     RollbackReason = "set_root " + id + " failed after the re-root (" + reason + ")",
                 };
-                pending.LoadFrame = Reload(original);
+                pending.LoadFrame = Reload(original, crewBefore);
                 return PendingAnswer(pending.Id);
             }
         }
@@ -552,7 +567,7 @@ namespace KspBridge.Mod.Modules.Editor
             CfgNode original = SaveCurrent(ship);
             bool dropped = HeldPartDropped(ship);
             List<uint> changed = PartSettings.Apply(ship, part, resources, fields, symmetry).Select(p => p.craftID).OrderBy(x => x).ToList();
-            return StartPending("set_part_settings " + id, original, false, Time.frameCount,
+            return StartPending("set_part_settings " + id, original, false, null, Time.frameCount,
                 live => null,
                 live => ShipView.EditResult(live, changed, null, null, dropped));
         }

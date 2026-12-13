@@ -19,7 +19,10 @@ namespace KspBridge.Server.Modules.Debug
         public DebugTools(IBridgeClient bridge) => this.bridge = bridge;
 
         [McpServerTool(Name = "debug_launch", Destructive = true)]
-        [Description("Launch a saved or stock craft (Ships/VAB or Ships/SPH) to the launch site with default crew. Loads the flight scene; " +
+        [Description("Launch a saved or stock craft (Ships/VAB or Ships/SPH) to the launch site. Crew: in the editor scene it takes over the " +
+                     "editor crew assignment (set with editor_assign_crew): a part of the launched craft whose id and name both match a part " +
+                     "of the current editor ship gets that part's seats from the assignment, and the other parts get the game's default crew fill; " +
+                     "in every other scene the default crew fill is used. Loads the flight scene; " +
                      "then call wait_ready; it answers with scene=FLIGHT once ready. Check get_status first: this replaces the current flight.")]
         public async Task<string> DebugLaunch(
             [Description("Craft name without .craft (stock example: Kerbal X)")] string craft = "Kerbal X",
