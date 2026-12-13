@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_01 양끝 부품의 끝 부품 조회</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_01 양끝 부품의 끝 부품 조회</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 둘(R03-A15, R03-A16) 모두 통과했다. 게시한 새 Mod 세대에서 `editor_get_ship`이 순정 기체의 스트럿 둘에 craft 파일의 `tgt`와 같은 `link_end`를 주고, 이어지지 않은 스트럿에는 null을 주며, 양끝 부품이 아닌 부품에는 `link_end`가 없다.</strong></p>
+  <p class="counts"><span class="pass">통과 2</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-13</td></tr>
+  <tr><th>확인한 커밋</th><td>144deb0 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A15</td><td>`editor_get_ship`에서 양끝 부품마다 `link_end`가 있고, 양끝 부품이 아닌 부품에는 `link_end`가 없다.</td><td class="pass">통과</td><td>단위 시험 `IsLinkPart_*` 8건 통과. 게임에서 순정 `Science Jr`(33부품)의 `strutConnector` 둘에만 `link_end` 키가 있고 나머지 31부품에는 없었다. 이어지지 않은 스트럿(id 100002)은 `link_end: null`, 탱크(id 100001)에는 키가 없었다.</td></tr>
+  <tr><td>R03-A16</td><td>이 도구로 만들지 않은 craft를 불러오면 양끝 부품마다 `link_end`가 craft 파일의 `tgt`가 가리키는 부품의 id다.</td><td class="pass">통과</td><td>`editor_load` `Science Jr` 뒤 스트럿 4293601568의 `link_end`는 4294415632, 스트럿 4293585200의 `link_end`는 4293586306이다. craft 파일의 그 스트럿 `PARTDATA` `tgt`(2543행, 2614행)와 같고, 같은 응답 `parts`에서 둘 다 이름 `solidBooster1-1` 부품의 `id`다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A15</b> 단위 시험(검증 경로: 단위 테스트)</summary>
+  <p>`dotnet test tests/KspBridge.Mod.Modules.Editor.Tests`: 통과 122, 실패 0, 건너뜀 0. `--filter IsLinkPart`로 본 8건은 `strutConnector`·`fuelLine`이 참이고 `fuelTank`·`radialDecoupler`·`solidBooster1-1`·`strutconnector`(대소문자 다름)·빈 문자열·null이 거짓이다. `dotnet build KspBridge.slnx`는 경고 0, 오류 0. `dotnet test KspBridge.slnx` 전체도 실패 0이었다(Editor 122, Server 45, Control 133, Warp 175 등).</p>
+</details>
+<details>
+  <summary><b>R03-A15</b> 게임 확인(검증 경로: 실제 MCP 호출)</summary>
+  <p>게시: `dotnet publish src/KspBridge.Mod.Core`(Mod 모듈 전체). 게시 전 `get_status`는 `mod_logic` 0.1.345.29844, `generation.n` 1이었고, 게시 뒤 `mod_logic` 0.1.346.17031, `generation.n` 2(`loaded_at` 2026-12-13T09:27:51Z), `last_error` null, `ready` true였다. 서버 모듈은 바꾸지 않아 게시하지 않았다(서버 `generation` 1 그대로).</p>
+  <p>순서: `get_status`(SPACECENTER, `vessel` null, `plan` null) → `editor_enter` VAB → `wait_ready`(EDITOR) → `editor_get_ship`(`part_count` 0) → `editor_load` `Science Jr`(stock, 33부품) → `wait_ready` → `editor_get_ship`(목록 S1). S1에서 `link_end` 키는 `strutConnector` 두 줄에만 있었고, 다른 31부품(`solidBooster1-1`, `radialDecoupler` 포함)에는 없었다.</p>
+  <p>`get_status` → `editor_new` → `wait_ready` → `editor_get_ship`(`part_count` 0 확인) → `editor_place_root` `fuelTank`(id 100001) → `editor_attach_surface` target 100001, part `strutConnector`, height 0, angle 0, symmetry 1 → 성공(changed [100002]). `editor_get_ship`(목록 S2): 부품 둘. id 100002 `strutConnector`는 `"link_end": null`, id 100001 `fuelTank`에는 `link_end` 키가 없다. 편집 응답의 `ship`도 같은 모양이었다.</p>
+</details>
+<details>
+  <summary><b>R03-A16</b> craft 파일 대조(검증 경로: 실제 MCP 호출 + craft 파일 읽기)</summary>
+  <p>`Ships/VAB/Science Jr.craft`를 읽었다. 2510행 `part = strutConnector_4293601568`의 `tgt = 4294415632`(2543행), 2581행 `part = strutConnector_4293585200`의 `tgt = 4293586306`(2614행). 같은 파일의 `solidBooster1-1_4294415632`(2028행), `solidBooster1-1_4293586306`(2322행)이 그 끝 부품이다. 응답의 스트럿 id·`link_end`와 모두 같다.</p>
+  <p>위험 3: 순정 `Science Jr`를 불러온 뒤 `editor_get_ship`의 부스터 id가 4294415632, 4293586306으로 파일의 `craftID` 값 그대로였다. 스트럿 id(4293601568, 4293585200)와 `tgt` 값도 그대로였다. 응답의 `tgt`가 가리키는 부스터의 `id`로 기대 id를 바꿔 읽을 필요가 없었다.</p>
+</details>
+<details>
+  <summary>위험 2 craft를 불러온 직후 `attachState`</summary>
+  <p>`editor_load` 뒤 `wait_ready`가 `ready` true를 준 다음 처음 부른 `editor_get_ship`에서 두 스트럿이 이미 `link_end`를 가진 이음 상태로 보였다(null이 아니었다). 새 부름을 더 늦춰 비교하지는 않았다(한 번 읽은 응답으로 본 결과).</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 단, `C03-I2`를 쓰는 다른 수용 기준(`R03-A1`, `R03-A13`, `R03-A17`~`R03-A19`, `R03-A21`, `R03-A24`~`R03-A33` 등)은 이 태스크의 범위가 아니라 확인하지 않았다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP는 켜져 있었고 시작 때 장면 SPACECENTER, `ready` true, 비행·계획 없음이었다. 강제 종료·재시작 없음.</li>
+    <li>장면을 바꾸는 호출(`editor_enter`, `editor_new`, `editor_leave`) 앞마다 `get_status`를 하고, 호출 뒤에는 `wait_ready`와 `editor_get_ship`으로 상태를 확인한 뒤 다음 호출을 했다.</li>
+    <li>시험이 만든 기체(탱크 + 스트럿)는 저장하지 않았다(`editor_save` 호출 없음). 끝에 `editor_leave`로 SPACECENTER로 돌아왔고 `wait_ready`가 SPACECENTER, `ready` true를 줬다.</li>
+    <li>게임 화면을 보거나 사용자에게 조작을 요청하지 않았다. 판정은 MCP 응답으로만 했다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

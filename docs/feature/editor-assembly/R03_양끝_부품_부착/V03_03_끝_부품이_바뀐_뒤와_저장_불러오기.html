@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_03 끝 부품이 바뀐 뒤와 저장·불러오기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_03 끝 부품이 바뀐 뒤와 저장·불러오기</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 13건이 모두 통과했다. 2차에서 루트를 바꾼 뒤의 이음(R03-A28)을 단계가 없는 기체 Y2(`D03_08`)에서 다시 확인해 통과했고, 나머지 12건은 1차 판정 그대로다(다시 시험하지 않았다). 미달은 없다.</strong></p>
+  <p class="counts"><span class="pass">통과 13</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-13(1차, 2차 모두)</td></tr>
+  <tr><th>확인한 커밋</th><td>144deb0 + 작업 트리(코드는 1차와 같고 Mod 세대 n=4, mod_logic 0.1.346.18044 그대로)</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A28</td><td>루트를 바꾼 응답과 그 뒤 `editor_get_ship`에서 양끝 부품의 `link_end`가 바꾸기 전과 같다</td><td class="pass">통과</td><td>2차, 실제 MCP 호출. 기체 Y2(탱크 C6 100001이 루트, 옆 탱크 S6 100002, 스트럿 L6 100003의 `link_end` 100001, 모든 `stage` -1)에서 `editor_set_root` id=100002가 성공했다. 응답에서 S6의 `parent`가 null(루트), C6의 `parent`가 100002, L6의 `link_end`가 100001(바꾸기 전과 같음). 이어 부른 `editor_get_ship`도 같다.</td></tr>
+  <tr><td>R03-A17</td><td>끝 부품을 `editor_remove`로 제거해도 양끝 부품이 같은 id·같은 `parent`로 남고 `link_end`가 null이며 `removed`에 없다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 끝 부품 100007(대칭 짝 100008)을 지운 응답에서 `removed` [100007, 100008], 양끝 부품 100009가 `parent` 100001·`link_end` null로 남고 `changed`가 빈 목록. 이어 부른 `editor_get_ship`도 같다. 단위 테스트 `Remove_EndOfLinkPart_KeepsLinkPartAndMakesItBroken` 통과.</td></tr>
+  <tr><td>R03-A18</td><td>끝 부품을 `editor_replace`로 교체해도 양끝 부품이 같은 id·같은 `parent`로 남고 `link_end`가 null이다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 끝 부품 100004를 `fuelTank.long`으로 교체한 응답에서 `removed` [100004, 100005], 양끝 부품 100006이 `parent` 100001·`link_end` null. 이어 부른 `editor_get_ship`도 같다. 단위 테스트 `Replace_EndOfLinkPart_KeepsLinkPartAndMakesItBroken` 통과.</td></tr>
+  <tr><td>R03-A19</td><td>이어진 양끝 부품을 저장해 불러온 뒤 `link_end`가 같은 순서 부품의 id다</td><td class="pass">통과</td><td>실제 MCP 호출. 저장 전 위치 5의 양끝 부품 100006이 `link_end` 100004(위치 3). 저장·`editor_load`·`wait_ready` 뒤 위치 5의 `link_end`가 100004, 위치 3의 id가 100004.</td></tr>
+  <tr><td>R03-A24</td><td>끝 부품을 `editor_move`로 옮겨도 `link_end`가 옮기기 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 끝 부품 100004의 x가 1.4에서 1.7로 바깥으로 옮겨진 응답과 이어 부른 `editor_get_ship` 모두 양끝 부품 100006의 `link_end`가 100004. 단위 테스트 `Move_EndOfLinkPart_KeepsPartDataAndLink` 통과.</td></tr>
+  <tr><td>R03-A25</td><td>끝 부품이 잇는 레이 길이보다 멀어진 뒤에도 `link_end`가 옮기기 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출. 연료관 100007로 교체한 뒤 끝 부품 100004를 (-12,0,0) 옮겨 x 13.70(C에서 수평 13.7 m, 연료관 원점에서 약 13.1 m). 응답과 이어 부른 `editor_get_ship` 모두 `link_end` 100004.</td></tr>
+  <tr><td>R03-A26</td><td>양끝 부품 원점과 끝 부품 원점 사이에 다른 부품이 놓인 뒤에도 `link_end`가 같다</td><td class="pass">통과</td><td>실제 MCP 호출. 끝 부품 S1 100003이 (1.4, 15.0, 2.8)가 되었다. 양끝 부품 원점(0.6037, 15.8, 0)에서 S1까지 선분과 W(100005)의 축(x 1.005, z 1.005)의 수평 거리 0.11 m(0.3 미만), 그 점의 선분 높이 15.50으로 W의 y 15와 0.50 m 차(0.9 안). 응답과 이어 부른 `editor_get_ship` 모두 `link_end` 100003.</td></tr>
+  <tr><td>R03-A27</td><td>시작 부품을 `editor_replace`로 바꿔도 같은 id 양끝 부품의 `link_end`가 교체 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 시작 부품 100004(대칭 짝 100005)를 `fuelTank.long`으로 교체한 응답에서 양끝 부품 100006이 같은 id로 `parent` 100007(교체로 생긴 탱크)·`link_end` 100001. 이어 부른 `editor_get_ship`도 같다. 단위 테스트 `Replace_StartOfLinkPart_KeepsLink` 통과.</td></tr>
+  <tr><td>R03-A29</td><td>끊김이 된 양끝 부품이 든 기체를 저장해 불러온 뒤 `link_end`가 null이다</td><td class="pass">통과</td><td>실제 MCP 호출. 끊김인 양끝 부품 100006(위치 5)이 든 기체를 저장하고 불러온 뒤 위치 5의 `link_end`가 null. 끝 부품이던 자리에는 같은 위치에 탱크 100007이 그대로 있어도 다시 이어지지 않았다.</td></tr>
+  <tr><td>R03-A30</td><td>이어진 스트럿을 연료관으로 교체하면 새 연료관의 `link_end`가 교체 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 스트럿 100006을 `fuelLine`으로 교체한 응답에서 새 100007의 `link_end`가 100004(교체 전과 같음), `removed` [100006]. 이어 부른 `editor_get_ship`도 같다. 단위 테스트 `Replace_LinkPartByOtherLinkPart_CarriesPartDataWhileEndRemains` 통과.</td></tr>
+  <tr><td>R03-A31</td><td>끝 부품이 10 m 넘게 먼 양끝 부품을 다른 양끝 부품으로 교체해도 `link_end`가 같다</td><td class="pass">통과</td><td>실제 MCP 호출. 끝 부품이 13.7 m 먼 연료관 100007을 `strutConnector`로 교체한 응답에서 새 100008의 `link_end`가 100004. 이어 부른 `editor_get_ship`도 같다.</td></tr>
+  <tr><td>R03-A32</td><td>끊김인 양끝 부품을 다른 양끝 부품으로 교체하면 새 부품의 `link_end`가 null이다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 끊김인 스트럿 100006을 `fuelLine`으로 교체한 응답에서 새 100009의 `link_end`가 null. 이어 부른 `editor_get_ship`도 같다. 단위 테스트 `Replace_BrokenLinkPart_NewPartHasNoLink` 통과.</td></tr>
+  <tr><td>R03-A33</td><td>끊김인 스트럿의 끝 부품이 있던 자리에 새 부품을 붙이는 편집 뒤에도 `link_end`가 null이다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 끝 부품이 지워져 끊긴 양끝 부품 100009가 든 기체에서 분리기 100002에 `editor_attach_surface`로 새 탱크(100010, 100011)를 같은 자리(x 1.4)에 붙인 응답과 이어 부른 `editor_get_ship` 모두 100009의 `link_end`가 null. 단위 테스트 `SyncLinks_BrokenLinkPartWithStaleTargetAndDirection_IsMadeBroken` 통과.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details open>
+  <summary><b>R03-A28</b> 루트를 바꾼 뒤의 이음 (2차: 통과)</summary>
+  <p>태스크 12단계(기체 Y2)를 글자 그대로 따랐다. 호출 순서와 응답 요지: `get_status`(SPACECENTER, ready true, 비행·계획 없음, Mod 세대 n=4, mod_logic 0.1.346.18044) → `editor_enter` VAB → `wait_ready`(scene EDITOR, ready true) → `editor_get_ship`(`part_count` 0, 버릴 기체 없음) → `editor_new` → `get_status`(scene EDITOR, ready true, session_id 29) → `editor_place_root` fuelTank: C6 100001(`pos` 0,15,0, `stage` -1) → `editor_attach_surface` target=100001 part=fuelTank height 0 angle 90 symmetry 1: S6 100002(`parent` 100001, `attach` surface, `pos` x 1.2287) → `editor_attach_link` start=100002 part=strutConnector end=100001 height 0.8 angle 90: L6 100003(`parent` 100002, `link_end` 100001, `pos` 0.625, 15.8, 0). 응답 `ship`의 세 부품 `stage`가 모두 -1.</p>
+  <p>`editor_set_root` id=100002: 성공, `changed` [100001, 100002], `dropped_held_part` false. 응답 `ship`에서 S6 100002가 `parent` null·`attach` null(루트), C6 100001이 `parent` 100002·`attach` surface, L6 100003이 `parent` 100002·`link_end` 100001. 편집 응답을 받은 뒤 별도 호출로 부른 `editor_get_ship`(시간을 재지 않았고 `sleep` 같은 대기도 쓰지 않았다. 응답과 이 호출 사이에는 도구 호출 한 번 분의 간격이 있었다): 같은 부품 셋, 루트 100002, 100001의 `parent` 100002, 100003의 `link_end` 100001. `pos`도 응답과 같다(100002 x 1.2287, 100001 x -0.0213, 100003 0.625, 15.8, 0). 이로써 위험 4(게임의 재루트가 이음을 건드리는지)는 이 기체에서 건드리지 않았다. 거절은 없었다.</p>
+</details>
+
+<details>
+  <summary><b>R03-A28</b> 루트를 바꾼 뒤의 이음 (1차 기록: 미확인)</summary>
+  <p>기체 Y를 태스크대로 만들었다: B1(중심 탱크 100001, 분리기 100002·100003, 옆 탱크 100004·100005), `editor_attach_link` start=100004 end=100001 height 0.8 angle 90으로 양끝 부품 100006(`link_end` 100001), 11단계의 `fuelTank.long` 교체로 옆 탱크가 100007·100008이 되고 100006은 `parent` 100007, `link_end` 100001(R03-A27 통과). 12단계 `editor_set_root` id=100007이 `bad_request`: "set_root 100007 failed after the re-root (the edited ship would be broken (parts in stage 0 are not indexed 0..1 (one index per symmetry group)); nothing was changed); the ship was restored to before the edit". 거절 뒤 `editor_get_ship`은 요청 전과 같다(루트 100001, 100006의 `link_end` 100001).</p>
+  <p>원인 나누기(진단용 호출, 판정에 쓰지 않음, 같은 에디터 세션): (가) 양끝 부품이 없는 같은 모양(탱크 100001, 분리기 100002·100003 대칭, 옆 탱크 100004·100005)에서 `editor_set_root` id=100004도 같은 메시지로 거절되었다. 곧 거절은 양끝 부품과 무관하게, 단계 0에 든 부품(분리기, 분리기에 붙은 옆 탱크)이 있는 기체에서 재루트 뒤 `Staging.cs`의 단계 번호 검증에 걸리는 것이다. 이 검증은 이 태스크가 바꾼 파일이 아니다(git status의 변경 목록에 없음). (나) 단계가 없는 기체(루트 탱크 100001, 탱크 100002를 `editor_attach_surface`로 직접 붙임, 스트럿 100003 start=100002 end=100001 height 0.8 angle 90, `link_end` 100001)에서 `editor_set_root` id=100002가 성공했고 응답의 스트럿 100003 `link_end`가 100001이었다. 위험 4(게임의 재루트가 이음을 건드리는지)는 이 변형에서는 건드리지 않았다고 볼 수 있으나, 적힌 방법대로가 아니라 이 기준의 통과로 치지 않는다. `editor_set_root` 직전 `get_status` 확인과 장면 전환은 없었다(에디터 안 호출).</p>
+</details>
+
+<details>
+  <summary><b>R03-A17</b> 끝 부품 제거 (통과)</summary>
+  <p>기체 Z의 18단계. 15·16단계 뒤 기체(양끝 부품 없음, 연료관 100009를 지운 상태)에서 `editor_attach_link` start=100001 part=strutConnector end=100007 height 0.8 angle 90이 성공: 새 100009, `link_end` 100007, 100007의 `parent`는 분리기 100002. `editor_remove` id=100007 응답: `removed` [100007, 100008], `changed` [], 부품 4개(100001, 100002, 100003, 100009), 100009의 `parent` 100001, `link_end` null. 이어 `editor_get_ship`: 같은 4개, 100009 `link_end` null. 새 부품이 지운 연료관과 같은 id 100009를 받은 것은 게임의 번호 매기기이며 위 판정과 무관하다.</p>
+</details>
+
+<details>
+  <summary><b>R03-A18, R03-A19, R03-A29</b> 저장·불러오기와 끝 부품 교체 (통과)</summary>
+  <p>기체 Z의 13~16단계. B1 + `editor_attach_link` start=100001 end=100004로 100006(위치 5), 부품 순서 [100001, 100002, 100003, 100004, 100005, 100006]. `editor_save` zz-t03-linked(`overwritten` false), `get_status`(EDITOR, ready), `editor_load`, `wait_ready`(scene EDITOR, ready) 뒤 `editor_get_ship`: 이름 zz-t03-linked, 같은 순서, 위치 5의 `link_end` 100004(위치 3의 id). 이어 `editor_replace` id=100004 part=fuelTank.long 응답: `changed` [100007, 100008], `removed` [100004, 100005], 100006의 `parent` 100001, `link_end` null(R03-A18). 이어 부른 `editor_get_ship`도 같다. `editor_save` zz-t03-broken(`overwritten` false), `get_status`, `editor_load`, `wait_ready` 뒤 `editor_get_ship`: 위치 5의 100006 `link_end` null(R03-A29), 100007은 x 1.4 그 자리에 있다.</p>
+</details>
+
+<details>
+  <summary><b>R03-A24, R03-A25, R03-A30, R03-A31</b> 기체 X (통과)</summary>
+  <p>2단계 B1 + 스트럿 100006(`link_end` 100004). 3단계: `editor_move` 100004 (0.3,0,0)은 x가 1.4에서 1.1로 줄어(안쪽) 태스크대로 (-0.3,0,0)으로 1.4로 되돌린 뒤(`link_end` 100004 유지) 한 번 더 (-0.3,0,0)을 불러 x 1.7. 응답과 이어 부른 `editor_get_ship` 모두 100006의 `link_end` 100004. 4단계: `editor_replace` 100006 → fuelLine: 새 100007, `removed` [100006], `link_end` 100004, 이어 부른 `editor_get_ship`도 같다. 5단계: 바깥 부호(-)로 (-12,0,0): 100004 x 13.700013, 100005 x -13.700013, 100007 `link_end` 100004, 이어 부른 `editor_get_ship`도 같다. 6단계: `editor_replace` 100007 → strutConnector: 새 100008, `removed` [100007], `link_end` 100004, 이어 부른 `editor_get_ship`도 같다.</p>
+</details>
+
+<details>
+  <summary><b>R03-A26</b> 기체 V (통과)</summary>
+  <p>7단계 기체: C 100001 (0,15,0), D1 100002, S1 100003 (1.4000134, 14.999999, 2.7e-6), Dw 100004, W 100005 (1.0050187, 15, 1.0050199), 스트럿 L3 100006 (0.6037036, 15.7999992, 2.8e-6) `link_end` 100003. W의 x·z가 (0.99, 0.99)에서 0.016 안이라 선분 계산의 전제가 맞다. 8단계: (0,0,2.8)은 S1의 z가 -2.8이 되어(조건 불일치) (0,0,-2.8)로 되돌린 뒤(S1 (1.4, 15, 2.7e-6), `link_end` 100003) 다음 오프셋 (0,0,-2.8)로 S1 (1.4000134, 14.999999, 2.8000026)이 되어 성분마다 0.3 m 안. 9단계: 선분 (0.6037, 15.8, 0) 에서 (1.4, 15, 2.8)과 W 축의 수평 최소 거리 0.111 m(t=0.370에서 선분 위 점 (0.898, 1.035)), 그 점의 선분 높이 15.504로 W의 y와 0.504 m 차. 응답과 이어 부른 `editor_get_ship` 모두 L3 `link_end` 100003.</p>
+</details>
+
+<details>
+  <summary><b>R03-A27</b> 시작 부품 교체 (통과)</summary>
+  <p>기체 Y의 10~11단계. 10단계 스트럿 100006 start=100004 end=100001, `link_end` 100001, `parent` 100004. 11단계 `editor_replace` id=100004 part=fuelTank.long(거절되지 않아 다른 이름을 고르지 않음): `removed` [100004, 100005], `changed` [100006, 100007, 100008], 100006은 같은 id로 `parent` 100007, `link_end` 100001. 이어 부른 `editor_get_ship`도 같다.</p>
+</details>
+
+<details>
+  <summary><b>R03-A32, R03-A33</b> 끊김 교체와 새 부품 부착 (통과)</summary>
+  <p>17단계: `editor_replace` id=100006 part=fuelLine: 새 100009, `removed` [100006], `link_end` null, 이어 부른 `editor_get_ship`도 같다. 확인 뒤 `editor_remove` id=100009로 지웠다(`removed` [100009]). 19단계: 18단계에서 100009(양끝 부품)가 끝 부품을 잃어 끊긴 뒤 `editor_attach_surface` target=100002 part=fuelTank height 0 angle 270 symmetry 1: `changed` [100010, 100011], 100010이 x 1.4000134로 끝 부품이 있던 자리와 같은 곳에 붙었고 100009의 `link_end`는 null. 이어 부른 `editor_get_ship`도 같다.</p>
+</details>
+
+<details>
+  <summary><b>단위 테스트</b> (직접 실행)</summary>
+  <p>`dotnet test tests/KspBridge.Mod.Modules.Editor.Tests`: 실패 0, 통과 139, 건너뜀 0. 표에 적힌 단위 테스트 일곱 개(`Remove_EndOfLinkPart_KeepsLinkPartAndMakesItBroken`, `Replace_EndOfLinkPart_KeepsLinkPartAndMakesItBroken`, `Move_EndOfLinkPart_KeepsPartDataAndLink`, `Replace_StartOfLinkPart_KeepsLink`, `Replace_LinkPartByOtherLinkPart_CarriesPartDataWhileEndRemains`, `Replace_BrokenLinkPart_NewPartHasNoLink`, `SyncLinks_BrokenLinkPartWithStaleTargetAndDirection_IsMadeBroken`)만 이름으로 걸러 돌려도 7개가 통과. `dotnet test KspBridge.slnx`: 모든 시험 프로젝트가 실패 0(서버 1·45, Mod Core 76, Check 86, Debug 48, Editor 139, Monitor 25, Measure 46, Control 133, Ascent 82, Flight 50, Maneuver 49, Condition 79, Warp 175). `dotnet build KspBridge.slnx --no-incremental`: 경고 0개, 오류 0개.</p>
+</details>
+
+<details>
+  <summary><b>위험 항목 확인</b></summary>
+  <p>위험 3(게임이 craft를 불러올 때 이음이 끊기는지): R03-A19에서 이어진 양끝 부품이 불러온 뒤에도 `link_end`가 유지되어 불러오기 경로에서 끝을 끊는 일은 관찰되지 않았다. 위험 4(재루트가 이음을 끊는지): 이 기체에서는 재루트 자체가 거절되어 확인하지 못했고, 진단용 변형 기체에서는 끊기지 않았다. 위험 5: 이어진 양끝 부품이 `PARTDATA`와 어긋난 끝을 가리키는 `bad_request`는 한 번도 나지 않았다. 위험 6: 끝 부품을 없애 끊긴 양끝 부품은 `changed`에 들지 않았다(R03-A17 응답 `changed` [], R03-A18 응답 `changed`에 100006 없음). 위험 2·9(끝 위치 `pos`·`rot`): `editor_get_ship`에 나오지 않아 이 확인으로는 알 수 없고 미확인으로 둔다. 위험 8: 기체 V에서 오프셋 (0,0,-2.8)로 배치를 만들 수 있었다(R03-A26 통과).</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>태스크 위험 2·9의 끝 위치(`PARTDATA`의 `pos`·`rot`)가 끝 부품에서 크게 벗어난 양끝 부품과 교체 뒤 이어받은 끝 위치의 비행 동작은 `editor_get_ship`에 나오지 않아 이 태스크의 확인 범위 밖이고 확인하지 않았다.</li>
+  <li>이 태스크에는 도구 설명 갱신을 보는 수용 기준이 없다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>시험 방법: `dotnet publish src/KspBridge.Mod.Core`로 Mod 모듈 전체를 게시(서버 모듈은 바꾸지 않아 게시하지 않음). 게시 전 `get_status`: Mod 세대 n=3, mod_logic 0.1.346.17471. 게시 뒤 `wait_ready`와 `get_status`: 세대 n=4, mod_logic 0.1.346.18044, ready true, 서버 세대는 2 그대로.</li>
+    <li>게임은 SPACECENTER(비행·계획 없음, ready true)에서 시작해 `editor_enter` VAB로 에디터에 들어갔다. 에디터에는 처음에 부품이 없었다(`part_count` 0). 기체마다 `editor_new` 전에 `get_status`를 하고 `editor_new`·`editor_load` 뒤에 `wait_ready`를 했다. 끝난 뒤 `editor_leave`와 `wait_ready`로 SPACECENTER로 돌아왔다(에디터의 저장 안 한 시험 기체는 버려짐).</li>
+    <li>`editor_save`로 만든 craft 파일 둘(현재 세이브 `Test`의 `Ships/VAB`). 지우지 않았다. 처분은 사용자가 정한다. `overwritten`은 둘 다 false(새 파일): <br>`F:\SteamLibrary\steamapps\common\Kerbal Space Program\saves\Test\Ships\VAB\zz-t03-linked.craft`<br>`F:\SteamLibrary\steamapps\common\Kerbal Space Program\saves\Test\Ships\VAB\zz-t03-broken.craft`</li>
+    <li>2차(R03-A28만): 게임은 SPACECENTER(비행·계획 없음, ready true)에서 시작했다. `editor_enter` VAB와 `wait_ready`, `editor_new`와 `get_status`(EDITOR, ready true) 뒤 기체 Y2를 만들어 확인하고, 저장하지 않은 채 `editor_leave`와 `wait_ready`로 SPACECENTER로 돌아와 `get_status`로 scene SPACECENTER·ready true·비행과 계획 없음을 확인했다. 만든 파일은 없다(코드 변경·게시·빌드 없음, Mod 세대 n=4 그대로). 모든 호출은 실제 `mcp__kspbridge__*` 호출이다.</li>
+    <li>1차 시험 방법의 편차(2차에서 R03-A28의 편차 (1)은 해소됨): (1) R03-A28은 적힌 12단계를 할 수 없어 미확인이었다. 진단용 변형 둘(분리기 없는 기체에서의 재루트, 링크 없는 B1에서의 재루트)을 따로 호출했고 판정에는 쓰지 않았다. (2) "1초 이상 지난 뒤 `editor_get_ship`"은 시간을 재지 않고 편집 응답 직후 별도 `editor_get_ship` 호출로 했다(호출 사이는 도구 호출 한 번 이상이며 `sleep` 같은 대기는 쓰지 않았다). 같은 확인 안의 다른 호출을 마친 뒤 부르는 것으로 채우라는 지시는 단계마다 그대로 따르지 못했다. (3) 앞 검증에서 지적된 "거절 호출마다 확인" 편차는 이 태스크에 거절 시험이 없어 해당하지 않았고, 유일한 거절(R03-A28의 `editor_set_root`) 직후 `editor_get_ship`을 확인했다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-13): 통과 12, 미달 0, 미확인 1. R03-A28은 태스크 12단계의 기체에서 `editor_set_root`가 단계 검증으로 거절되어 미확인. 2차에서 `D03_08`대로 단계가 없는 기체 Y2로 R03-A28만 다시 확인해 통과했고, 나머지 12건은 다시 시험하지 않았다.</li>
+</ul>
+
+</body>
+</html>

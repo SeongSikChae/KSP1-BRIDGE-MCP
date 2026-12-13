@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_02 양끝 부품 부착 도구</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_02 양끝 부품 부착 도구</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 19건이 모두 통과했다(R03-A20은 메인 대화가 도구 목록에서 직접 읽어 판정).</strong></p>
+  <p class="counts"><span class="pass">통과 19</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 아래 "정해야 할 것" 1건</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-13</td></tr>
+  <tr><th>확인한 커밋</th><td>144deb0 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A20</td><td>도구 설명에 연료관이 시작 부품에서 끝 부품으로 연료를 흘린다는 내용이 있다</td><td class="pass">통과</td><td>실제 MCP 클라이언트 도구 목록 읽기(메인 대화, 2026-12-13, ToolSearch `select:mcp__kspbridge__editor_attach_link`). 설명에 "A fuel line makes the end part draw fuel from the start part, so fuel flows from start toward end."가 있다. 이 검증 세션은 판정하지 않고 메인 대화가 판정했다.</td></tr>
+  <tr><td>R03-A1</td><td>받아들여진 요청 뒤 부품 하나가 더해지고 `parent`가 `start`, `attach`가 `surface`, `link_end`가 `end`다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 기체 B1에서 start=100004(S1), end=100001(C) 호출이 성공했고 새 100007의 parent 100004, attach surface, link_end 100001, part_count 6에서 7. 단위 테스트 `AttachLink_AddsOnePartOnStartSurfaceWithPartData` 통과.</td></tr>
+  <tr><td>R03-A2</td><td>붙은 양끝 부품의 `pos`가 `editor_attach_surface`로 붙인 같은 부품의 `pos`와 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 각도 140에서 P_surf와 P_link가 모두 (1.005973219871521, 15.799999237060547, 0.46959960460662842)로 성분마다 차이 0. 단위 테스트 `AttachLink_SpotIsTheSameAsAttachSurface` 통과.</td></tr>
+  <tr><td>R03-A4</td><td>시작 부품이 표면 부착을 받지 않거나 그 자리에 표면이 없으면 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 엔진 start와 height 100 둘 다 `bad_request`, 거절 뒤 `editor_get_ship`이 S0과 같다. 단위 테스트 `AttachLink_RefusesStartThatDoesNotAcceptSurfaceAndLeavesCraftUnchanged` 통과.</td></tr>
+  <tr><td>R03-A5</td><td>잇는 레이가 다른 부품을 먼저 맞히면 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. 높이 0.8은 성공(100008), 높이 0.65는 `bad_request`("first hits part 100008 (strutConnector) (0.09428065 m)"), 직후 `editor_get_ship` 같음. 단위 테스트 `AttachLink_AimRefusalLeavesCraftUnchanged` 통과.</td></tr>
+  <tr><td>R03-A6</td><td>끝 부품이 레이 길이보다 멀면 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출. S1을 offset (-15,0,0)로 옮긴 응답에서 S1 pos (16.4000, 15.0, 0)(C에서 수평 16.4 m). start=C, end=S1 호출이 `bad_request`("hits no part within 10 m"), 직후 `editor_get_ship` 같음. 대조로 (15,0,0)을 되돌린 뒤 같은 호출이 성공(100007, link_end 100004).</td></tr>
+  <tr><td>R03-A7</td><td>없는 start·end id나 설치되지 않은 부품 이름은 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출. 세 호출 모두 `bad_request`(없는 id 99999999 둘, 이름 noSuchPart). 거절 뒤 `editor_get_ship` S0과 같음(아래 "자세히"의 확인 방법 참고).</td></tr>
+  <tr><td>R03-A8</td><td>`end`가 `start`와 같으면 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. end=start=100004가 `bad_request`. 단위 테스트 `AttachLink_RefusesSameStartAndEndMissingIdsAndNonLinkPart` 통과.</td></tr>
+  <tr><td>R03-A9</td><td>양끝 부품이 아닌 부품 이름은 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출. `fuelTank`, `radialDecoupler` 둘 다 `bad_request`("is not a two-ended part").</td></tr>
+  <tr><td>R03-A10</td><td>거절된 요청 뒤 `editor_get_ship`이 요청 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출. 4단계 거절 8건 뒤, 8단계 높이 0.65 거절 뒤, 16단계 거절 뒤 `editor_get_ship`이 각각 요청 전과 id·name·parent·attach·parent_node·node·stage·symmetry·pos·link_end까지 같다. 4단계는 호출마다가 아니라 8건을 모두 부른 뒤 한 번 확인했다(아래 "자세히").</td></tr>
+  <tr><td>R03-A11</td><td>에디터가 아닌 장면에서 `not_ready`</td><td class="pass">통과</td><td>실제 MCP 호출. `editor_leave` 뒤 `wait_ready`가 scene SPACECENTER ready를 준 다음 호출이 `not_ready`("editor tools need the editor scene (now SPACECENTER)").</td></tr>
+  <tr><td>R03-A12</td><td>응답의 바뀐 부품 id 목록이 붙인 양끝 부품 하나다</td><td class="pass">통과</td><td>실제 MCP 호출. 성공 응답마다 `changed`가 새 부품 id 하나([100007] 등), `removed` 필드 없음.</td></tr>
+  <tr><td>R03-A13</td><td>응답의 기체가 바로 뒤와 1초 이상 뒤의 `editor_get_ship`과 같다(`link_end` 포함)</td><td class="pass">통과</td><td>실제 MCP 호출. 6단계 응답 `ship`, 바로 뒤 `editor_get_ship`, 확인을 마친 뒤(호출 몇 회 뒤) 한 번 더 부른 `editor_get_ship`이 7개 부품과 link_end 100001까지 같다.</td></tr>
+  <tr><td>R03-A14</td><td>대칭 묶음의 부품을 `start`로 해도 부품이 하나 더해지고 `symmetry`가 빈 목록이다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. S1(100004)은 S2(100005)와 대칭인데 part_count가 6에서 7(하나), 새 100007의 symmetry []이고 S2를 parent로 하는 양끝 부품 없음. 단위 테스트 `AttachLink_StartInSymmetryGroup_AddsOnlyToStart` 통과.</td></tr>
+  <tr><td>R03-A21</td><td>옆 부스터를 스트럿으로 중심에 묶은 기체에서 스트럿의 `link_end`가 중심 부품 id다</td><td class="pass">통과</td><td>실제 MCP 호출. 각도 0은 `bad_request`(처음 맞힌 것이 시작 부품 자신, 1.28e-7 m), 각도 90에서 성공해 스트럿 100004의 link_end 100001, 뒤이은 `editor_get_ship`도 같다.</td></tr>
+  <tr><td>R03-A22</td><td>연료관을 이은 기체에서 `check_ship`이 옆 탱크에 엔진 없는 경고를 내지 않는다</td><td class="pass">통과</td><td>실제 MCP 호출. 연료관 100005의 link_end 100001. `check_ship` warnings에 `com_offset`·`no_control`만 있고 `no_engine_fuel` 없음(stage 0이 fuel 2 t, dv_vac 2575.8로 계산됨).</td></tr>
+  <tr><td>R03-A23</td><td>연료관을 뺀 같은 기체에서 `check_ship`이 옆 탱크에 엔진 없는 경고를 낸다</td><td class="pass">통과</td><td>실제 MCP 호출. 연료관 전 `check_ship` warnings에 `no_engine_fuel`, parts [100003](S4)이 있다.</td></tr>
+  <tr><td>R03-A35</td><td>`end`와 다른 부품에 함께 가려진 자리도 받아들여지고 `link_end`가 `end`다</td><td class="pass">통과</td><td>실제 MCP 호출. B1: `editor_attach_surface` 높이 0.8 각도 90이 `bad_request`("covered by another part"), 같은 자리 `editor_attach_link`가 성공(link_end 100001). B2: R의 같은 면이 `editor_attach_surface`로는 거절되고 `editor_attach_link`는 성공(link_end 100003=C2).</td></tr>
+  <tr><td>R03-A36</td><td>가린 부품을 뺀 기체에서 `editor_attach_surface`로 붙인 `pos`와 같다</td><td class="pass">통과</td><td>실제 MCP 호출 + 단위 테스트. B2에서 P_link2 (0.60370355844497681, 15.799999237060547, 2.8252604806766612E-06)와 P_surf2가 성분마다 차이 0. 단위 테스트 `AttachLink_SpotIsTheSameAsAttachSurface` 통과.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>태스크 문서의 "게임 확인 순서"가 엔진 이름을 `liquidEngine`이라 적었는데 이 게임에는 `liquidEngine.v2`만 있다(`liquidEngine`은 `bad_request`: "cannot be built in this game"). 이 검증은 `liquidEngine.v2`로 했다. 태스크는 끝남이라 규칙대로 고치지 않았다. 같은 순서를 다시 쓰는 태스크가 있으면 `liquidEngine.v2`로 적는다(위험 7이 예견한 경우).</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details>
+  <summary><b>게시</b> 새 세대가 올라왔는지</summary>
+  <p>`dotnet publish src/KspBridge.Mod.Core`(끝 코드 0)와 `dotnet publish src/KspBridge.Server.Modules.Editor`(끝 코드 0)를 했다. 게시 전 `get_status`: Mod 모듈 세대 g346_17031, mod generation n=2, server generation 1. 게시 뒤: Mod 모듈 세대 g346_17471(`mod_logic` 0.1.346.17471), mod generation n=3, server generation 2(`loaded_at` 2026-12-13T18:42:36+09:00), `ready` true, `last_error` null. 새 도구 `mcp__kspbridge__editor_attach_link`가 도구 목록에 나타났다.</p>
+</details>
+
+<details>
+  <summary><b>단위 시험</b> 직접 돌린 결과</summary>
+  <p>`dotnet test tests/KspBridge.Mod.Modules.Editor.Tests`: 통과 130, 실패 0. `--filter "FullyQualifiedName~CraftDocTests.AttachLink_"`로 이 태스크의 시험 7개(`AttachLink_AddsOnePartOnStartSurfaceWithPartData`, `..._WithoutPersistentIdOrColliderName_WritesZeroAndNoCol`, `..._SpotIsTheSameAsAttachSurface`, `..._RefusesStartThatDoesNotAcceptSurfaceAndLeavesCraftUnchanged`, `..._AimRefusalLeavesCraftUnchanged`, `..._RefusesSameStartAndEndMissingIdsAndNonLinkPart`, `..._StartInSymmetryGroup_AddsOnlyToStart`)가 모두 통과했다. `dotnet test KspBridge.slnx`: 14개 프로젝트 모두 통과, 통과 합계 1,025(1+50+46+48+25+82+86+79+76+133+130+49+175+45), 실패 0. `dotnet build KspBridge.slnx`: 경고 0개, 오류 0개.</p>
+</details>
+
+<details>
+  <summary><b>기체 B1(R03-A1·A4·A5·A7~A10·A12~A14·A35)</b> 만든 기체와 호출</summary>
+  <p>`editor_enter` VAB, `wait_ready`(scene EDITOR), 빈 기체 확인, `editor_new`, 중심 탱크 C=100001 (0,15,0), 분리기 100002·100003(x ±0.6137), 옆 탱크 S1=100004 (1.4000, 15.0, 0), S2=100005 (-1.4000, 15.0, 0), 엔진 100006(`liquidEngine.v2`) (0, 14.0875, 0). 진단 시험의 배치와 같다(성분마다 0.01 m 안).</p>
+  <p>4단계 거절 8건은 모두 `bad_request`: 없는 end 99999999, 없는 start 99999999, 이름 noSuchPart("is not installed"), end=start, `fuelTank`, `radialDecoupler`, 엔진 start("does not accept surface-attached parts"), height 100("no surface of part 100004 at height 100 m"). 이 8건은 한 번에 부른 뒤 `editor_get_ship`을 한 번 불러 S0과 같음을 확인했다. 태스크는 거절마다 바로 뒤에 부르라고 했으므로 4단계의 R03-A10은 호출 사이의 변화를 직접 보지 못했다. 8건을 부른 뒤의 목록이 S0과 같으므로 한 건이라도 기체를 남겨 바꿨다면 드러났을 것이지만(바꾼 뒤 되돌리는 경우는 이 확인으로 가려내지 못한다), 8단계와 16단계는 호출마다 확인했다.</p>
+  <p>5단계 `editor_attach_surface` S1 strutConnector 높이 0.8 각도 90: `bad_request`("covered by another part of the ship"). 6단계 `editor_attach_link` 성공: changed [100007], L1=100007 parent 100004 attach surface stage 0 symmetry [] pos (0.79630887508392334, 15.79999828338623, 1.43e-6) link_end 100001, part_count 7(S0은 6). 진단 시험 값 (0.7963, 15.8, 0)과 성분마다 0.01 m 안에서 같다.</p>
+  <p>8단계: start=C end=S1 높이 0.8 각도 90 성공(L2=100008, pos (0.6037, 15.8, 0), link_end 100004). 높이 0.65 `bad_request`("first hits part 100008 (strutConnector) (0.09428065 m)"). 9단계: L1·L2를 `editor_remove`로 제거.</p>
+</details>
+
+<details>
+  <summary><b>R03-A2·A36 위치 비교</b> 본 값</summary>
+  <p>10단계: `editor_attach_surface` S1 strutConnector 높이 0.8 각도 140 대칭 1 성공(S1이 대칭이라 S2에도 하나 붙음, changed [100007, 100008]). P_surf = (1.005973219871521, 15.799999237060547, 0.46959960460662842). 11단계: 제거 뒤 `editor_attach_link` 같은 자리 성공, P_link = (1.005973219871521, 15.799999237060547, 0.46959960460662842). 최대 차이 0(비트 단위로 같게 표시됨). stage도 둘 다 0.</p>
+  <p>기체 B2(12단계): R=100001 (0,15,0), 분리기 D1=100002, C2=100003 x 1.4000, 분리기 D2=100004, S2=100005 x 2.8000(0.02 m 안). 13단계: `editor_attach_surface` R strutConnector 높이 0.8 각도 90 `bad_request`("covered"), `editor_attach_link` start=R end=C2 성공, P_link2 = (0.60370355844497681, 15.799999237060547, 2.8252604806766612E-06), link_end 100003. 14단계: 그 부품과 C2(D2·S2 함께)를 제거한 뒤 `editor_attach_surface` R 같은 자리 성공, P_surf2 = (0.60370355844497681, 15.799999237060547, 2.8252604806766612E-06). 최대 차이 0.</p>
+</details>
+
+<details>
+  <summary><b>R03-A6 먼 끝 부품</b> 본 값</summary>
+  <p>기체 B1을 다시 만든 뒤 `editor_move` id 100004 offset [-15,0,0]: 응답 S1 pos (16.400012969970703, 14.999999046325684, 2.7e-6)(x 양수, y 15에서 0.01 m 안, C에서 수평 16.4 m). 대칭 짝 S2(100005)는 반대편 -16.4로 갔고 C와 S1 사이에 놓이지 않는다. `editor_attach_link` start=100001 end=100004 높이 0.8 각도 90: `bad_request`("hits no part within 10 m"). 직후 `editor_get_ship`이 호출 전과 같다. 대조: offset [15,0,0]으로 되돌린 뒤(S1 x 1.4000) 같은 호출이 성공(100007, link_end 100004).</p>
+</details>
+
+<details>
+  <summary><b>R03-A21 부스터 기체 B3</b> 본 값</summary>
+  <p>C3=100001, 분리기 100002, 부스터 B=100003(`solidBooster1-1`, x 1.41). start=B end=C3 높이 0.8: 각도 0 `bad_request`("first hits part 100003 (solidBooster1-1) (1.28272E-07 m)": 처음 맞힌 부품이 시작 부품 자신), 각도 90 성공. 새 `strutConnector` 100004 parent 100003 link_end 100001, pos (1.41001, 15.79999, -0.60370), stage 1. 뒤이은 `editor_get_ship`도 같다. 각도 180·270은 시도하지 않았다(처음 성공에서 멈춤).</p>
+</details>
+
+<details>
+  <summary><b>R03-A22·A23 연료관 기체 B4</b> 본 값</summary>
+  <p>C4=100001, 분리기 D4=100002(stage 0), 옆 탱크 S4=100003, 엔진 100004(stage 1). `editor_get_stages`: stage 1에 엔진, stage 0에 분리기(엔진이 더 먼저 작동하므로 `editor_set_stage`는 필요 없었다). 연료관 전 `check_ship` warnings: `no_engine_fuel`(stage 0, parts [100003], "tank 100003 feeds no working engine before it falls off in stage 0"), `com_offset`, `no_control`. `editor_attach_link` start=100003 part=`fuelLine` end=100001 높이 0.8 각도 90 성공(100005, link_end 100001, pos (0.7963, 15.8, 0)). 연료관 뒤 `check_ship` warnings: `com_offset`(stage 1, parts [100004]), `no_control`만. stage 0 fuel_mass_t 2, dv_vac_ms 2575.8.</p>
+</details>
+
+<details>
+  <summary><b>R03-A11</b> 에디터가 아닌 장면</summary>
+  <p>`get_status`(EDITOR, 비행·계획 없음), `editor_leave`, `wait_ready`가 scene SPACECENTER ready를 준 뒤 `editor_attach_link` start=1 part=`strutConnector` end=2: error.code `not_ready`, message "editor tools need the editor scene (now SPACECENTER); call editor_enter".</p>
+</details>
+
+<details>
+  <summary><b>위험</b> 태스크 "위험"절 확인</summary>
+  <ul>
+    <li>위험 1(기대와 다른 결과): 기대와 다른 응답은 없었다. 이름 하나(`liquidEngine`)만 달랐다(위험 7).</li>
+    <li>위험 2(모드의 레이와 불러온 뒤 게임의 결과가 갈리는지): 성공한 7건(B1의 6·8·11단계, B2의 13단계, A6 대조, B3, B4)의 새 양끝 부품은 응답 직후와 이후 `editor_get_ship`에서 `link_end`가 기대한 끝 부품이었고 `Mismatch` 되돌림이나 timeout이 없었다.</li>
+    <li>위험 3(처음 맞힌 부품이 시작 부품 자신): B3 부스터에서 각도 0이 실제로 그렇게 거절됐다(거리 1.28e-7 m). 각도 90은 성공했다. B1 옆 탱크 각도 90·140은 거절되지 않았다. 분리기가 걸친 높이의 마주 보는 자리는 이번에 시험하지 않았다.</li>
+    <li>위험 4(`PARTDATA`가 게임에 받아들여지는지): 모드가 쓴 `PARTDATA`로 불러온 양끝 부품 모두 `link_end`가 끝 부품 id로 나왔다(Attached). 읽는 쪽인 `ShipView.LinkEnds`가 `Mismatch` 검증에도 쓰이므로 받아들여지지 않았다면 되돌림이 났을 것이다.</li>
+    <li>위험 5(대칭 묶음의 `start`): S1이 대칭 묶음인데 게임이 짝에 따로 붙이지 않았다. part_count가 하나만 늘었고 새 부품의 symmetry는 [].</li>
+    <li>위험 6: 끝 부품이 든 양끝 부품에 대한 제거·교체·시작 부품 교체·이동·루트 바꾸기는 시험하지 않았다. 9·11·14단계는 양끝 부품 자신을 먼저 제거했고(14단계의 C2 제거는 그 뒤), R03-A6의 `editor_move`는 양끝 부품이 없는 기체에서 했다.</li>
+    <li>위험 7(이름): `liquidEngine`은 `bad_request`("cannot be built in this game (hidden or not researched)"). `editor_list_parts` category Engine에서 `liquidEngine.v2`(LV-T30)를 확인해 썼다. `solidBooster1-1`은 `editor_list_parts` search로 존재를 확인했다. `strutConnector`·`fuelLine`은 그대로 쓸 수 있었다.</li>
+    <li>위험 8(도구 설명 갱신): 이 세션 도구 목록에 `editor_attach_link`가 검증 도중 나타났다. 설명 판정(R03-A20)은 메인 대화의 도구 목록 읽기로 했고 통과했다.</li>
+    <li>위험 9(각도): 진단 시험의 배치와 각도 90을 썼고 B3는 각도를 하나씩 시도했다.</li>
+    <li>위험 10(저장): craft를 저장하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>R03-A10 4단계의 호출별 확인: 8건을 연이어 부른 뒤 한 번 확인했다(8·16단계는 호출마다 확인).</li>
+  <li>R03-A21에서 각도 180·270은 시도하지 않았다(90에서 성공해 멈춤).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP는 켜져 있었고 VAB 에디터에서 실제 `mcp__kspbridge__*` 호출로 확인했다. 직접 HTTP 호출·서버 스크립트는 쓰지 않았다. 단위 시험·빌드·게시는 `dotnet` 명령이다(MCP 검증 아님).</li>
+    <li>끝난 뒤 게임은 SPACECENTER, `ready` true, 비행·계획 없음. 에디터 기체는 `editor_leave`로 버려졌다.</li>
+    <li>만든 craft 파일 없음(`editor_save` 안 함). 게시 파일은 `GameData/KspBridge/PluginData/modules/`(Mod 세대 g346_17471)와 `H:\KspBridge.Server.MCP\modules`(서버 모듈).</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
