@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_01 압력 중심 점검 경고</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_01 압력 중심 점검 경고</h1>
+
+<div class="summary">
+  <p><strong><code>check_ship</code>이 압력 중심 앞섬(<code>col_ahead_of_com</code>)과 압력 중심 없음(<code>no_lift_surface</code>)을 시험 기체 6개에서 기대대로 냈고, <code>list_check_fields</code>가 항목 30개와 새 코드 둘을 돌려주어, 수용 기준 15개가 모두 통과다.</strong></p>
+  <p class="counts"><span class="pass">통과 15</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-14</td></tr>
+  <tr><th>확인한 커밋</th><td>2d09293 + 작업 트리(구현 변경은 아직 커밋되지 않음)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>검증 경로: 「MCP」는 실제 <code>mcp__kspbridge__*</code> 호출, 「단위 시험」은 <code>dotnet test tests/KspBridge.Mod.Modules.Check.Tests</code>(총 100개, 끝 코드 0). 한 기준에 두 경로가 있으면 둘 다 통과여야 통과다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>조건을 모두 갖춘 기체에 <code>col_ahead_of_com</code>이 하나 있다</td><td class="pass">통과</td><td>MCP: <code>cop79-podtank</code>와 <code>cop79-topfins</code>의 <code>check_ship</code>에 <code>col_ahead_of_com</code>이 각 하나, <code>no_lift_surface</code>는 없었다. 단위 시험: <code>ColAheadOfCom_VabWithAtmosphere_OneWarningWithDistance</code>, <code>ColAheadOfCom_LevelWithCom_WarnsWithZero</code> 통과.</td></tr>
+  <tr><td>R01-A2</td><td>압력 중심이 질량 중심보다 뒤이면 <code>col_ahead_of_com</code>이 없다</td><td class="pass">통과</td><td>MCP: <code>sdd-hammer-orbiter-80</code>의 <code>warnings</code>가 빈 배열(두 경고 모두 없음). 단위 시험: <code>ColAheadOfCom_BehindCom_NoWarning</code> 통과.</td></tr>
+  <tr><td>R01-A3</td><td>VAB 기체가 아니면 두 경고가 없다</td><td class="pass">통과</td><td>MCP: SPH 에디터에 불러온 <code>cop79-podtank</code>·<code>cop79-flippod</code> 둘 다 <code>facility</code> "SPH", 경고는 <code>no_parachute</code>뿐. 단위 시험: <code>PressureCenterWarnings_NotVab_None</code>, 보조로 <code>PressureCenterWarnings_NotRead_None</code> 통과.</td></tr>
+  <tr><td>R01-A4</td><td>대기가 없는 천체를 지정하면 두 경고가 없다</td><td class="pass">통과</td><td>MCP: <code>check_ship</code> 천체 <code>Mun</code>으로 <code>cop79-podtank</code>·<code>cop79-flippod</code> 둘 다 경고는 <code>no_parachute</code>뿐(같은 기체의 Kerbin 점검에서는 각각 두 경고가 나왔다). 단위 시험: <code>PressureCenterWarnings_BodyWithoutAtmosphere_None</code> 통과.</td></tr>
+  <tr><td>R01-A5</td><td>압력 중심이 없는 기체에 <code>no_lift_surface</code>가 하나 있고 <code>col_ahead_of_com</code>은 없다</td><td class="pass">통과</td><td>MCP: <code>cop79-flippod</code>·<code>cop79-nofins</code> 둘 다 <code>no_lift_surface</code> 하나, <code>col_ahead_of_com</code> 없음, 줄에 <code>stage</code>·<code>values</code> 값 없음(<code>values</code> 빈 객체). 단위 시험: <code>NoLiftSurface_NoPressureCenter_OneWarningWithoutColAhead</code>, <code>NoLiftSurface_ShipWithoutParts_NoWarning</code> 통과.</td></tr>
+  <tr><td>R01-A6</td><td>압력 중심이 있는 기체에 <code>no_lift_surface</code>가 없다</td><td class="pass">통과</td><td>MCP: <code>sdd-hammer-orbiter-80</code>, <code>cop79-podtank</code>, <code>cop79-topfins</code> 셋 모두 <code>no_lift_surface</code> 없음. 단위 시험: <code>NoLiftSurface_WithPressureCenter_NoWarning</code> 통과.</td></tr>
+  <tr><td>R01-A7</td><td><code>col_ahead_m</code>이 반올림 전 거리를 소수 셋째 자리로 반올림한 값이다</td><td class="pass">통과</td><td>MCP: <code>cop79-podtank</code> 1.337, <code>cop79-podtank-side</code> 1.701(직선 거리 1.817이 아님). 태스크 표의 손 계산(압력 중심 15.5550379, 질량 중심 14.2177359와 13.8540975)과 같다. 단위 시험: <code>ColAheadOfCom_ValueRoundedToThreeDecimals</code> 통과.</td></tr>
+  <tr><td>R01-A8</td><td><code>col_ahead_of_com</code>의 <code>parts</code>가 양력을 넣은 부품과 같다</td><td class="pass">통과</td><td>MCP: <code>cop79-topfins</code>의 <code>parts</code>는 <code>[100017, 100018, 100019, 100020]</code>이고 <code>editor_get_ship</code>의 <code>basicFin</code> 4개와 같다(코어·노즈콘·탱크·엔진 없음). <code>cop79-podtank</code>는 <code>[100002]</code>. 단위 시험: <code>ColAheadOfCom_PartsAreOnlyPartsThatAddedLift</code> 통과.</td></tr>
+  <tr><td>R01-A10</td><td><code>list_check_fields</code>에 두 경고 코드 항목이 있고 뜻에 조건이 있다</td><td class="pass">통과</td><td>MCP: 인자 없이 호출해 항목 30개를 직접 세었고 두 코드가 있다. <code>names</code>로 둘을 부르면 항목 둘이 왔다. <code>col_ahead_of_com</code> 설명에 VAB 기체, 천체의 대기, 압력 중심이 있음, 질량 중심과 같거나 앞이 모두 있다. <code>no_lift_surface</code> 설명에 VAB 기체, 천체의 대기, 부품이 하나 이상, 압력 중심이 없음이 모두 있다.</td></tr>
+  <tr><td>R01-A11</td><td><code>no_lift_surface</code>의 <code>parts</code>가 양력을 넣지 않은 양력 면 부품과 같다</td><td class="pass">통과</td><td>MCP: <code>cop79-flippod</code>의 <code>parts</code>가 <code>[100002]</code>뿐(코어 100001 없음). 단위 시험: <code>NoLiftSurface_PartsAreLiftSurfacesThatAddedNoLift</code> 통과.</td></tr>
+  <tr><td>R01-A12</td><td>양력 면 부품이 없으면 <code>no_lift_surface</code>의 <code>parts</code>가 빈 목록이다</td><td class="pass">통과</td><td>MCP: <code>cop79-nofins</code>의 <code>parts</code>가 <code>[]</code>. 단위 시험: <code>NoLiftSurface_NoLiftSurfaceParts_EmptyParts</code> 통과.</td></tr>
+  <tr><td>R01-A13</td><td><code>values</code> 항목 뜻에 <code>col_ahead_m</code>과 그 뜻(거리, m)이 있다</td><td class="pass">통과</td><td>MCP: <code>names</code>에 <code>["values"]</code>로 부른 설명에 "col_ahead_of_com: col_ahead_m (distance between the centre of pressure and the centre of mass, in m, measured along the ship's forward direction, to three decimals)"가 있다.</td></tr>
+  <tr><td>R01-A14</td><td><code>col_ahead_m</code>을 이름으로 하는 항목이 없다</td><td class="pass">통과</td><td>MCP: 전체 조회 30개 항목 가운데 <code>name</code>이 <code>col_ahead_m</code>인 것이 없다. <code>names</code>에 <code>["col_ahead_m"]</code>로 부르면 <code>bad_request</code>("asks for items that are not in this tool's list: col_ahead_m")로 거절됐다.</td></tr>
+  <tr><td>R01-A15</td><td><code>col_ahead_of_com</code>의 <code>message</code>가 조건과 값만 담는다</td><td class="pass">통과</td><td>MCP: <code>cop79-podtank</code>의 <code>message</code>가 정확히 "the centre of pressure is at or ahead of the centre of mass by 1.337 m". 단위 시험: <code>PressureCenterWarnings_MessagesStateConditionAndValueOnly</code> 통과.</td></tr>
+  <tr><td>R01-A16</td><td><code>no_lift_surface</code>의 <code>message</code>가 조건만 담는다</td><td class="pass">통과</td><td>MCP: <code>cop79-flippod</code>의 <code>message</code>가 정확히 "the ship has no centre of pressure". 단위 시험: 같은 시험 통과.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>단위 시험</b> 총 100개, 끝 코드 0</summary>
+  <p><code>dotnet test tests/KspBridge.Mod.Modules.Check.Tests</code>를 상세 출력으로 돌려 "총 테스트 수: 100", 끝 코드 0을 얻었다(86개 이전 시험 + 새 시험 14개). 새 시험 14개의 이름: <code>ColAheadOfCom_VabWithAtmosphere_OneWarningWithDistance</code>, <code>ColAheadOfCom_LevelWithCom_WarnsWithZero</code>, <code>ColAheadOfCom_BehindCom_NoWarning</code>, <code>PressureCenterWarnings_NotVab_None</code>, <code>PressureCenterWarnings_BodyWithoutAtmosphere_None</code>, <code>PressureCenterWarnings_NotRead_None</code>, <code>NoLiftSurface_NoPressureCenter_OneWarningWithoutColAhead</code>, <code>NoLiftSurface_ShipWithoutParts_NoWarning</code>, <code>NoLiftSurface_WithPressureCenter_NoWarning</code>, <code>ColAheadOfCom_ValueRoundedToThreeDecimals</code>, <code>ColAheadOfCom_PartsAreOnlyPartsThatAddedLift</code>, <code>NoLiftSurface_PartsAreLiftSurfacesThatAddedNoLift</code>, <code>NoLiftSurface_NoLiftSurfaceParts_EmptyParts</code>, <code>PressureCenterWarnings_MessagesStateConditionAndValueOnly</code>. 모두 "통과"로 출력됐다.</p>
+</details>
+<details>
+  <summary><b>게임 확인의 순서와 본 값</b></summary>
+  <ul>
+    <li>시작: <code>get_status</code>가 <code>scene</code> SPACECENTER, <code>vessel</code> null, <code>plan</code> null. 다른 비행 없음. 서버·모드 모듈은 새로 게시한 판(<code>check 0.1.0.0</code>, 모드 논리 <code>0.1.347.12279</code>)이었다.</li>
+    <li><code>editor_enter</code> VAB → <code>wait_ready</code> EDITOR. 기체마다 <code>editor_load</code>(저장 슬롯 Test, VAB) → <code>wait_ready</code> → <code>check_ship</code>. 불러온 직후 <code>check_ship</code>이 <code>not_ready</code>인 일은 한 번도 없었다.</li>
+    <li><code>cop79-podtank</code>(부품 3): Kerbin 점검 <code>col_ahead_of_com</code> <code>parts [100002]</code>, <code>col_ahead_m</code> 1.337. Mun 점검은 <code>no_parachute</code>뿐.</li>
+    <li><code>cop79-podtank-side</code>(부품 4): <code>col_ahead_m</code> 1.701. 이 기체는 고체 부스터가 있어 <code>com_offset</code>, <code>booster_launch_twr</code> 경고도 함께 나왔다(이번 기준과 무관).</li>
+    <li><code>cop79-topfins</code>(부품 16): <code>col_ahead_m</code> 1.684, <code>parts</code> <code>[100017, 100018, 100019, 100020]</code>. <code>editor_get_ship</code>에서 <code>basicFin</code>의 id가 이 넷뿐임을 확인했다. 다른 경고 없음.</li>
+    <li><code>sdd-hammer-orbiter-80</code>(부품 16): <code>warnings</code> 빈 배열.</li>
+    <li><code>cop79-flippod</code>(부품 2): Kerbin 점검 <code>no_lift_surface</code> <code>parts [100002]</code>, <code>message</code> "the ship has no centre of pressure". Mun 점검은 <code>no_parachute</code>뿐.</li>
+    <li><code>cop79-nofins</code>(부품 12): <code>no_lift_surface</code> <code>parts []</code>.</li>
+    <li>A3: <code>editor_enter</code> SPH(에디터 안 전환) → <code>wait_ready</code> → <code>editor_load</code>(facility를 VAB로 줌) → <code>check_ship</code>. <code>cop79-podtank</code>와 <code>cop79-flippod</code> 모두 <code>facility</code> "SPH", 경고는 <code>no_parachute</code>뿐.</li>
+    <li>끝: <code>editor_leave</code> → <code>wait_ready</code> SPACECENTER.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A10·A13·A14</b> <code>list_check_fields</code> 항목 수와 이름 확인</summary>
+  <p>전체 조회 응답의 <code>name</code>을 순서대로 세었다: 필드 19(<code>stages</code>~<code>values</code>), 기존 경고 코드 9(<code>no_separation</code>~<code>no_parachute</code>), 새 경고 코드 2(<code>col_ahead_of_com</code>, <code>no_lift_surface</code>)로 30개다. <code>values</code> 설명 끝에 "no_control, no_parachute and no_lift_surface: empty."가 있어 값이 빈 경고 문구에 <code>no_lift_surface</code>가 들어 있다. 도구 설명이 갱신되었는지는 이 응답을 직접 읽어 판정했다(서브에이전트를 쓰지 않음, 서버 모듈이 새로 게시된 뒤의 응답).</p>
+</details>
+<details>
+  <summary><b>R01-A7</b> 손 계산 대조</summary>
+  <p>태스크 표의 손 계산 값으로 15.5550379 − 14.2177359 = 1.3373, 15.5550379 − 13.8540975 = 1.7009를 다시 뺐고, 응답 1.337·1.701과 같다. 질량 중심(14.2177359, 13.8540975)을 부품 cfg의 질량과 <code>pos</code>에서 처음부터 다시 세는 일은 이번에 하지 않고 태스크 표의 값을 따랐다.</p>
+</details>
+<details>
+  <summary><b>동시 호출로 거절된 한 번</b></summary>
+  <p><code>cop79-flippod</code>를 점검할 때 Kerbin과 Mun 두 <code>check_ship</code>을 한꺼번에 보냈고, 두 번째가 <code>not_ready</code>("another check is running (check 6); retry shortly")로 거절됐다. 점검이 이미 돌고 있을 때의 정상 거절이고, 불러온 직후의 준비 결함이 아니다. 순서대로 다시 불러 Mun 결과를 받았다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>정확히 같은 경계(압력 중심과 질량 중심이 같은 값인 기체): 게임에서 만들 수 없어 단위 시험(<code>ColAheadOfCom_LevelWithCom_WarnsWithZero</code>)으로만 판정했다. 게임에서는 보지 못했다.</li>
+  <li>공기 흐름에서 가려진 양력 면(페어링·화물칸 안)이 양력을 넣지 않는 것: 게임에서 시험하지 않았다. <code>AddsLift</code>가 거짓인 부품의 처리는 단위 시험(<code>NoLiftSurface_PartsAreLiftSurfacesThatAddedNoLift</code>)으로만 보았다.</li>
+  <li>에디터에서 부품을 들고 있는 동안 점검한 결과, SPH 기체의 압력 중심 값, 대기가 있는 Kerbin 밖의 대기 천체(Duna 등): 범위 밖이거나 시험하지 않았다.</li>
+  <li>질량 중심 손 계산 자체의 처음부터 다시 세기(위 R01-A7 자세히).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 1.12.5 실행 중, 저장 슬롯 <code>Test</code>, 브리지 서버 호스트 0.1.0.0. 게임 확인은 모두 실제 <code>mcp__kspbridge__*</code> 호출이다. 서버·스크립트를 직접 실행한 진단 호출은 하지 않았다. 발사·비행은 하지 않았다(<code>debug_launch</code> 호출 없음).</li>
+    <li>끝난 뒤: 장면 SPACECENTER, 기체 없음. 시험 기체 파일은 지우거나 덮어쓰지 않았다. 에디터에 불러온 기체는 저장하지 않았고 <code>editor_leave</code>로 버렸다.</li>
+    <li><code>check_ship</code>을 <code>Mun</code>으로 부른 뒤 이어서 천체 인자 없이 부른 점검(다음 기체)은 모두 <code>body</code> "Kerbin"으로 나왔다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
