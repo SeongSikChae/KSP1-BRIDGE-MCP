@@ -510,6 +510,8 @@ namespace KspBridge.Mod.Modules.Editor
         /// Makes <paramref name="id"/> the root with the game's own re-root (EditorReRootUtil.MakeRoot: flips surface
         /// attachments, clears symmetry that no longer fits). It changes the live ship in place, so the original is saved
         /// first and reloaded on any failure after it; the re-rooted ship is then reloaded with the new root first.
+        /// The re-root keeps stage numbers while it can split symmetry groups, so the staged parts of a split group
+        /// share one index until the stages are renumbered.
         /// </summary>
         public object SetRoot(ShipConstruct ship, uint id)
         {
@@ -530,7 +532,11 @@ namespace KspBridge.Mod.Modules.Editor
             {
                 CfgNode rerooted = SaveCurrent(ship);
                 MoveFirst(rerooted, id);
-                return Apply(ship, "set_root " + id, doc => new EditOutcome(), original, rerooted, before, SymmetryCleared, crewCaptured: true, crewBefore: crewBefore);
+                return Apply(ship, "set_root " + id, doc =>
+                {
+                    doc.NormalizeStages();
+                    return new EditOutcome();
+                }, original, rerooted, before, SymmetryCleared, crewCaptured: true, crewBefore: crewBefore);
             }
             catch (Exception e)
             {

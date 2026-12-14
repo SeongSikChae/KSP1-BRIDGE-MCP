@@ -792,6 +792,43 @@ namespace KspBridge.Mod.Modules.Editor.Tests
         }
 
         [TestMethod]
+        public void NormalizeStages_StagedPartsWithClearedSymmetry_KeepStagesAndGetOneIndexEach()
+        {
+            CfgNode tank = Part("tank", 1, Vec3.Zero);
+            CfgNode[] parts =
+            {
+                Part("radial", 2, new Vec3(1, 0, 0)),
+                Part("radial", 3, new Vec3(-1, 0, 0)),
+                Part("radial", 4, new Vec3(0, 0, 1)),
+                Part("radial", 5, new Vec3(0, 0, -1)),
+                Part("radial", 6, new Vec3(0, 1, 0)),
+            };
+            int[] stages = { 1, 1, 2, 2, 0 };
+            for (int i = 0; i < parts.Length; i++)
+            {
+                Surface(tank, parts[i]);
+                parts[i].SetValue("istg", stages[i].ToString());
+                parts[i].SetValue("sidx", "0");
+            }
+            CraftDoc doc = Doc(Craft(new[] { tank }.Concat(parts).ToArray()), 2, 3, 4, 5, 6);
+            Dictionary<uint, int> before = doc.StageMap();
+            Assert.IsNotNull(doc.IntegrityError(), "two parts of one stage share index 0 without being partners");
+
+            doc.NormalizeStages();
+
+            Assert.IsNull(doc.IntegrityError());
+            CollectionAssert.AreEquivalent(before.ToList(), doc.StageMap().ToList(), "stages are kept");
+            Assert.AreEqual(0, before[6]);
+            Assert.AreEqual(1, before[2]);
+            Assert.AreEqual(2, before[4]);
+            foreach (int stage in new[] { 1, 2 })
+            {
+                List<int> indexes = doc.StageEntries().Where(e => e.Stage == stage).Select(e => e.Index).OrderBy(x => x).ToList();
+                CollectionAssert.AreEqual(new[] { 0, 1 }, indexes, "stage " + stage);
+            }
+        }
+
+        [TestMethod]
         public void UnknownValuesAndNodesAreKept()
         {
             (CfgNode craft, CraftDoc doc) = PodTankEngine();
