@@ -834,6 +834,158 @@ namespace KspBridge.Mod.Modules.Check.Tests
             StringAssert.Contains(message, "1.9");
         }
 
+        // ---- col_ahead_of_com and no_lift_surface (assembly-check R01, C01-I1, C01-I2) ----
+
+        private static ShipData WithPressure(bool hasLift, double col, double com)
+        {
+            ShipData ship = Rocket();
+            ship.PressureCenter = new PressureCenterData(hasLift, col, com);
+            return ship;
+        }
+
+        private static string[] PressureCodes(Dictionary<string, object> answer)
+            => Codes(answer).Where(c => c == "col_ahead_of_com" || c == "no_lift_surface").ToArray();
+
+        private static Dictionary<string, object> ValuesOf(Dictionary<string, object> warning) => (Dictionary<string, object>)warning["values"];
+
+        [TestMethod]
+        public void ColAheadOfCom_VabWithAtmosphere_OneWarningWithDistance()
+        {
+            Dictionary<string, object> w = Only(Checks.Run(WithPressure(true, 11.9466867, 10.2622051)), "col_ahead_of_com");
+            Assert.IsFalse(w.ContainsKey("stage"), "not about one stage");
+            Assert.AreEqual(1.684, ValuesOf(w)["col_ahead_m"]);
+        }
+
+        [TestMethod]
+        public void ColAheadOfCom_LevelWithCom_WarnsWithZero()
+        {
+            Dictionary<string, object> w = Only(Checks.Run(WithPressure(true, 10.2514, 10.2514)), "col_ahead_of_com");
+            Assert.AreEqual(0.0, ValuesOf(w)["col_ahead_m"]);
+        }
+
+        [TestMethod]
+        public void ColAheadOfCom_BehindCom_NoWarning()
+        {
+            CollectionAssert.AreEqual(new string[0], Codes(Checks.Run(WithPressure(true, 7.2775, 10.2514))));
+            CollectionAssert.AreEqual(new string[0], Codes(Checks.Run(WithPressure(true, 10 - 0.0004, 10))),
+                "behind by less than the answer's precision still counts as behind");
+        }
+
+        [TestMethod]
+        public void PressureCenterWarnings_NotVab_None()
+        {
+            foreach (ShipData ship in new[] { WithPressure(true, 12, 10), WithPressure(false, 12, 10) })
+            {
+                ship.Facility = "SPH";
+                CollectionAssert.AreEqual(new string[0], PressureCodes(Checks.Run(ship)));
+            }
+        }
+
+        [TestMethod]
+        public void PressureCenterWarnings_BodyWithoutAtmosphere_None()
+        {
+            foreach (ShipData ship in new[] { WithPressure(true, 12, 10), WithPressure(false, 12, 10) })
+            {
+                ship.Body = "Mun";
+                ship.BodyHasAtmosphere = false;
+                CollectionAssert.AreEqual(new string[0], PressureCodes(Checks.Run(ship)));
+            }
+        }
+
+        [TestMethod]
+        public void PressureCenterWarnings_NotRead_None()
+        {
+            ShipData ship = Rocket();
+            Assert.IsNull(ship.PressureCenter);
+            CollectionAssert.AreEqual(new string[0], PressureCodes(Checks.Run(ship)));
+        }
+
+        [TestMethod]
+        public void NoLiftSurface_NoPressureCenter_OneWarningWithoutColAhead()
+        {
+            Dictionary<string, object> w = Only(Checks.Run(WithPressure(false, 12, 10)), "no_lift_surface");
+            Assert.IsFalse(w.ContainsKey("stage"), "not about one stage");
+            Assert.AreEqual(0, ValuesOf(w).Count, "no value is judged");
+        }
+
+        [TestMethod]
+        public void NoLiftSurface_ShipWithoutParts_NoWarning()
+        {
+            ShipData ship = new ShipData
+            {
+                Body = "Kerbin",
+                BodyHasAtmosphere = true,
+                Facility = "VAB",
+                PressureCenter = new PressureCenterData(false, 0, 0),
+            };
+            CollectionAssert.AreEqual(new string[0], PressureCodes(Checks.Run(ship)));
+        }
+
+        [TestMethod]
+        public void NoLiftSurface_WithPressureCenter_NoWarning()
+        {
+            ShipData withSurfaces = WithPressure(true, 7, 10);
+            P(withSurfaces, 2).HasLiftSurface = true;
+            P(withSurfaces, 2).AddsLift = true;
+            CollectionAssert.AreEqual(new string[0], PressureCodes(Checks.Run(withSurfaces)));
+            CollectionAssert.AreEqual(new string[0], PressureCodes(Checks.Run(WithPressure(true, 7, 10))));
+        }
+
+        [TestMethod]
+        public void ColAheadOfCom_ValueRoundedToThreeDecimals()
+        {
+            foreach ((double col, double com, double expected) in new[] { (11.9466867, 10.2622051, 1.684), (11.0006, 10.0, 1.001), (10.0004, 10.0, 0.0) })
+            {
+                Dictionary<string, object> w = Only(Checks.Run(WithPressure(true, col, com)), "col_ahead_of_com");
+                Dictionary<string, object> values = ValuesOf(w);
+                CollectionAssert.AreEqual(new[] { "col_ahead_m" }, values.Keys.ToArray());
+                Assert.IsInstanceOfType(values["col_ahead_m"], typeof(double));
+                Assert.AreEqual(expected, (double)values["col_ahead_m"], 1e-12);
+            }
+        }
+
+        /// <summary>Lift surface parts 2 and 3 added lift, part 4 is a lift surface that did not, part 1 has no lift module.</summary>
+        private static ShipData WithLiftSurfaces(bool hasLift, double col, double com, bool part2AddsLift, bool part3AddsLift)
+        {
+            ShipData ship = WithPressure(hasLift, col, com);
+            foreach ((uint id, bool adds) in new[] { (2u, part2AddsLift), (3u, part3AddsLift), (4u, false) })
+            {
+                P(ship, id).HasLiftSurface = true;
+                P(ship, id).AddsLift = adds;
+            }
+            return ship;
+        }
+
+        [TestMethod]
+        public void ColAheadOfCom_PartsAreOnlyPartsThatAddedLift()
+        {
+            Dictionary<string, object> w = Only(Checks.Run(WithLiftSurfaces(true, 12, 10, true, true)), "col_ahead_of_com");
+            CollectionAssert.AreEquivalent(new uint[] { 2, 3 }, Parts(w));
+        }
+
+        [TestMethod]
+        public void NoLiftSurface_PartsAreLiftSurfacesThatAddedNoLift()
+        {
+            Dictionary<string, object> w = Only(Checks.Run(WithLiftSurfaces(false, 12, 10, false, false)), "no_lift_surface");
+            CollectionAssert.AreEquivalent(new uint[] { 2, 3, 4 }, Parts(w));
+        }
+
+        [TestMethod]
+        public void NoLiftSurface_NoLiftSurfaceParts_EmptyParts()
+        {
+            Dictionary<string, object> w = Only(Checks.Run(WithPressure(false, 12, 10)), "no_lift_surface");
+            Assert.AreEqual(0, Parts(w).Length);
+        }
+
+        [TestMethod]
+        public void PressureCenterWarnings_MessagesStateConditionAndValueOnly()
+        {
+            Assert.AreEqual("the centre of pressure is at or ahead of the centre of mass by 1.2 m",
+                Only(Checks.Run(WithPressure(true, 11.2, 10)), "col_ahead_of_com")["message"]);
+            Assert.AreEqual("the ship has no centre of pressure",
+                Only(Checks.Run(WithPressure(false, 12, 10)), "no_lift_surface")["message"]);
+        }
+
         [TestMethod]
         public void SameShip_SameAnswer()
         {

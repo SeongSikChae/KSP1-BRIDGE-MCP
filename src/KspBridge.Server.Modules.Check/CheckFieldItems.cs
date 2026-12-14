@@ -57,7 +57,9 @@ namespace KspBridge.Server.Modules.Check
                 "(the last stage the engine burns in). fuel_blocked: propellants. no_engine_fuel and leftover_fuel: " +
                 "fuel_mass_t and resources. com_offset: offset_m (m), offset_deg (degrees), thrust_kn (kN), torque_knm (thrust " +
                 "times offset, kN·m) and gimbal_torque_knm (what the gimbals can turn, kN·m). low_launch_twr and " +
-                "booster_launch_twr: twr_asl. no_control and no_parachute: empty."),
+                "booster_launch_twr: twr_asl. col_ahead_of_com: col_ahead_m (distance between the centre of pressure and the " +
+                "centre of mass, in m, measured along the ship's forward direction, to three decimals). no_control, " +
+                "no_parachute and no_lift_surface: empty."),
 
             new("no_separation", Warning + "an engine is not dropped before the next engine stage."),
             new("fuel_blocked", Warning + "an engine cannot draw fuel on board."),
@@ -74,6 +76,15 @@ namespace KspBridge.Server.Modules.Check
                 "sea-level TWR, before rounding, is above 1.9. Lower the boosters' thrust limiter as the message says."),
             new("leftover_fuel", Warning + "fuel is left after the last stage."),
             new("no_parachute", Warning + "the ship has a part that can carry crew but no parachute."),
+            new("col_ahead_of_com",
+                Warning + "raised when all of these hold: the ship is a VAB ship, the given body has an atmosphere, the ship has " +
+                "a centre of pressure, and the centre of pressure is at or ahead of the centre of mass, both measured along the " +
+                "ship's forward direction in the launch shape with the fuel loaded now. The centre of pressure is the point the " +
+                "editor's centre-of-pressure marker shows."),
+            new("no_lift_surface",
+                Warning + "raised when all of these hold: the ship is a VAB ship, the given body has an atmosphere, the ship has " +
+                "one or more parts, and the ship has no centre of pressure (the point the editor's centre-of-pressure marker " +
+                "shows), as when it has no lift surface or none of them adds lift."),
         ];
     }
 }

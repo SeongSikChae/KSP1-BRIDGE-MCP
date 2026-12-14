@@ -36,13 +36,20 @@ namespace KspBridge.Mod.Modules.Check
                     data.IgnoredPropellants.Add(def.name);
             }
 
+            LiftConditions lift = null;
+            if (ship.shipFacility == EditorFacility.VAB)
+            {
+                lift = LiftConditions.OfEditor();
+                data.PressureCenter = PressureCenterOf(lift);
+            }
+
             foreach (Part p in ship.parts)
             {
                 if (p == null)
                     continue;
                 if (IsStaged(p))
                     data.StagedNumbers.Add(p.inverseStage);
-                data.Parts.Add(PartOf(p, infos));
+                data.Parts.Add(PartOf(p, infos, lift));
             }
 
             foreach (DeltaVEngineInfo e in vd.OperatingEngineInfo)
@@ -98,7 +105,73 @@ namespace KspBridge.Mod.Modules.Check
 
         private static Vector3 ComPosition(Part p) => p.transform.position + p.transform.rotation * p.CoMOffset;
 
-        private static PartData PartOf(Part p, Dictionary<Part, DeltaVPartInfo> infos)
+        /// <summary>
+        /// The air the editor's centre-of-pressure marker assumes: the home body's air at 100 m and a 70 m/s wind, the editor space's
+        /// up direction tilted a degree about the root part's right axis and then turned by the editor's ship rotation, whatever body
+        /// is checked (EditorMarker_CoL.UpdatePosition).
+        /// </summary>
+        private sealed class LiftConditions
+        {
+            public const double Altitude = 100.0;
+
+            public readonly Vector3 Velocity;
+            public readonly double StaticPressure;
+            public readonly double AirDensity;
+
+            private LiftConditions(Vector3 velocity, double staticPressure, double airDensity)
+            {
+                Velocity = velocity;
+                StaticPressure = staticPressure;
+                AirDensity = airDensity;
+            }
+
+            public static LiftConditions OfEditor()
+            {
+                CelestialBody home = Planetarium.fetch.Home;
+                Vector3 velocity = EditorLogic.VesselRotation
+                    * (Quaternion.AngleAxis(1f, EditorLogic.RootPart.transform.right) * Vector3.up) * 70f;
+                double pressure = FlightGlobals.getStaticPressure(Altitude, home);
+                double temperature = FlightGlobals.getExternalTemperature(Altitude, home);
+                return new LiftConditions(velocity, pressure, FlightGlobals.getAtmDensity(pressure, temperature, home));
+            }
+
+            /// <summary>A query the game fills with the part's lift, the one FindCoL asks each lift module.</summary>
+            public CenterOfLiftQuery NewQuery() => new CenterOfLiftQuery
+            {
+                refVector = Velocity,
+                refAltitude = Altitude,
+                refStaticPressure = StaticPressure,
+                refAirDensity = AirDensity,
+            };
+        }
+
+        /// <summary>
+        /// The editor's own centre-of-pressure and centre-of-mass points, so the check agrees with the markers on screen. The
+        /// forward direction of the editor space is its up axis.
+        /// </summary>
+        private static PressureCenterData PressureCenterOf(LiftConditions lift)
+        {
+            Ray col = EditorMarker_CoL.FindCoL(EditorLogic.RootPart, lift.Velocity, LiftConditions.Altitude, lift.StaticPressure,
+                lift.AirDensity, out bool noLift);
+            Vector3 com = EditorMarker_CoM.findCenterOfMass(EditorLogic.RootPart);
+            return new PressureCenterData(!noLift, col.origin.y, com.y);
+        }
+
+        private static void ReadLift(Part p, LiftConditions lift, PartData d)
+        {
+            foreach (PartModule module in p.Modules)
+            {
+                if (!(module is ILiftProvider provider))
+                    continue;
+                d.HasLiftSurface = true;
+                CenterOfLiftQuery query = lift.NewQuery();
+                provider.OnCenterOfLiftQuery(query);
+                if (query.lift != 0)
+                    d.AddsLift = true;
+            }
+        }
+
+        private static PartData PartOf(Part p, Dictionary<Part, DeltaVPartInfo> infos, LiftConditions lift)
         {
             // Same rule as the game's editor CoM marker: a non-physical part sits at its parent's mass centre.
             Part at = p.physicalSignificance == Part.PhysicalSignificance.FULL ? p : (p.parent ?? p.potentialParent ?? p);
@@ -113,6 +186,8 @@ namespace KspBridge.Mod.Modules.Check
                 Parachute = p.FindModuleImplementing<ModuleParachute>() != null,
                 CrewCapacity = p.CrewCapacity,
             };
+            if (lift != null)
+                ReadLift(p, lift, d);
             foreach (PartResource r in p.Resources)
             {
                 d.Resources.Add(new ResourceData

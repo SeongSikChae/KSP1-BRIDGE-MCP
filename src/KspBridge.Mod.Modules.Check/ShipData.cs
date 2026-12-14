@@ -89,6 +89,12 @@ namespace KspBridge.Mod.Modules.Check
         public bool Parachute;
         public int CrewCapacity;
 
+        /// <summary>The part has a module the game asks for lift when it finds the centre of pressure (ILiftProvider).</summary>
+        public bool HasLiftSurface;
+
+        /// <summary>At least one of its lift modules returned a non-zero lift in that query (a part shielded from the airstream returns none).</summary>
+        public bool AddsLift;
+
         /// <summary>The calculator's JettisonInStage(stage).</summary>
         public bool JettisonInStage(int stage) => HasCalc && IsJettison && DecoupleStage < stage && ActivationStage >= stage;
     }
@@ -148,6 +154,28 @@ namespace KspBridge.Mod.Modules.Check
         public double EndMass;
     }
 
+    /// <summary>
+    /// The editor's centre-of-pressure and centre-of-mass markers as the game computes them, as positions along the ship's
+    /// forward direction (the editor space's up axis).
+    /// </summary>
+    public sealed class PressureCenterData
+    {
+        public PressureCenterData(bool hasLift, double colForward, double comForward)
+        {
+            HasLift = hasLift;
+            ColForward = colForward;
+            ComForward = comForward;
+        }
+
+        /// <summary>The game found a centre of pressure (the summed lift is not 0).</summary>
+        public readonly bool HasLift;
+
+        /// <summary>Forward position of the centre of pressure; meaningless without lift.</summary>
+        public readonly double ColForward;
+
+        public readonly double ComForward;
+    }
+
     /// <summary>Everything a check reads, taken from the game at the calculator's completed event.</summary>
     public sealed class ShipData
     {
@@ -157,6 +185,10 @@ namespace KspBridge.Mod.Modules.Check
         public bool BodyHasAtmosphere;
 
         public string Facility;
+
+        /// <summary>The editor's centre of pressure and centre of mass; null when they were not read (not a VAB ship).</summary>
+        public PressureCenterData PressureCenter;
+
         public List<PartData> Parts = new List<PartData>();
         public List<EngineData> Engines = new List<EngineData>();
 

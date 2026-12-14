@@ -545,6 +545,25 @@ namespace KspBridge.Mod.Modules.Check
                 warnings.Add(Warning("no_parachute", null, crewed.Select(p => p.Id), "the ship can carry crew but has no parachute", null));
             }
 
+            // col_ahead_of_com / no_lift_surface: a VAB ship at a body with an atmosphere whose centre of pressure is at or ahead of
+            // the centre of mass, or that has none. Judged on the unrounded positions; at most one of the two is raised.
+            PressureCenterData pressure = ship.PressureCenter;
+            if (pressure != null && ship.BodyHasAtmosphere && string.Equals(ship.Facility, "VAB", StringComparison.OrdinalIgnoreCase))
+            {
+                if (pressure.HasLift && pressure.ColForward >= pressure.ComForward)
+                {
+                    double ahead = Checks.Round(pressure.ColForward - pressure.ComForward, 3);
+                    warnings.Add(Warning("col_ahead_of_com", null, ship.Parts.Where(p => p.AddsLift).Select(p => p.Id),
+                        "the centre of pressure is at or ahead of the centre of mass by " + ahead + " m",
+                        new Dictionary<string, object> { ["col_ahead_m"] = ahead }));
+                }
+                else if (!pressure.HasLift && ship.Parts.Count > 0)
+                {
+                    warnings.Add(Warning("no_lift_surface", null, ship.Parts.Where(p => p.HasLiftSurface && !p.AddsLift).Select(p => p.Id),
+                        "the ship has no centre of pressure", null));
+                }
+            }
+
             return warnings;
         }
     }
