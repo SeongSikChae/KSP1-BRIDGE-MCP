@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V05_01 재루트 뒤 단계 번호 다시 매기기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V05_01 재루트 뒤 단계 번호 다시 매기기</h1>
+
+<div class="summary warn">
+  <p><strong>수용 기준 5건 가운데 4건(`R05-A1`~`R05-A4`)이 통과했다. 단계 셋 기체에서 `editor_set_root`가 옆 탱크를 루트로 바꾸는 데 성공했고, 단계 구성(든 부품의 묶음과 단계 순서)이 재루트 전과 같았으며 단계 번호가 0, 1, 2로 이어졌다. `R05-A5`(재루트 뒤 게임이 단계 구성을 바꾸는 기체에서의 거절)는 그런 기체가 없어 미확인이다.</strong></p>
+  <p class="counts"><span class="pass">통과 4</span><span class="fail">미달 0</span><span class="skip">미확인 1</span></p>
+  <p>정해야 할 것: 아래 "정해야 할 것" 1건</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T05_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-14</td></tr>
+  <tr><th>확인한 커밋</th><td>7e8e6284e75c835d8543bf24f1c84be6a60fcef9 (커밋하지 않은 변경 포함)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R05-A5</td><td>루트를 바꾼 뒤 게임이 정한 단계 구성이 재루트 전과 다른 경우, `editor_set_root`의 응답이 `bad_request`이고, 응답 뒤 별도로 부른 `editor_get_ship`이 요청 전과 같다</td><td class="skip">미확인</td><td>재루트 뒤 게임이 단계 구성을 바꾸는 기체가 알려져 있지 않아 전제를 갖출 수 없다(태스크 위험 1). 단위 시험·코드 읽기·게임이 허용하지 않는 상태로 대신 판정하지 않았다.</td></tr>
+  <tr><td>R05-A1</td><td>단계 대상 부품이 대칭 묶음으로 든 기체 가운데 재루트 뒤 게임이 단계 구성을 바꾸지 않음이 `R05` "전제"에서 확인된 기체에서, 재루트가 그 대칭 묶음을 푸는 부품을 `editor_set_root`로 지정하면 응답이 성공이다</td><td class="pass">통과</td><td>실제 MCP 호출. 단계 셋 기체 Q에서 `editor_set_root` id=100005(옆 탱크 S1)가 `ok: true`로 성공하고 `ship`이 들어 있었다. `symmetry_cleared`에 100003·100004(분리기), 100005·100006(옆 탱크), 100007·100008(옆 엔진)이 올랐다.</td></tr>
+  <tr><td>R05-A2</td><td>`R05-A1`의 응답과, 응답 뒤 별도로 부른 `editor_get_ship`에서 지정한 부품이 루트다(`parent`가 null)</td><td class="pass">통과</td><td>실제 MCP 호출. 응답 `ship`에서 100005의 `parent`가 null이었고, 사이에 `get_status`와 `editor_get_stages`를 둔 뒤 부른 `editor_get_ship`에서도 100005의 `parent`가 null이었다(부품 8개 모두 응답 `ship`과 `parent`·`stage`가 같았다).</td></tr>
+  <tr><td>R05-A3</td><td>단계가 둘 이상이고 대칭 묶음으로 든 단계 대상 부품이 있는 기체에서 `R05-A1`처럼 루트를 바꾸면, 응답 뒤 별도로 부른 `editor_get_stages`의 단계마다 든 부품의 묶음과 단계의 순서가 재루트 전 `editor_get_stages`와 같다</td><td class="pass">통과</td><td>실제 MCP 호출. 재루트 전 `editor_get_stages`: 단계 2에 100007·100008, 단계 1에 100003·100004, 단계 0에 100002. 재루트 뒤 두 번 부른 `editor_get_stages`(둘 사이에 `editor_get_ship`을 둠)가 모두 같은 묶음·같은 순서였다(단계 안 부품 순서도 같았다).</td></tr>
+  <tr><td>R05-A4</td><td>`R05-A1`·`R05-A3`의 응답과 응답 뒤 별도로 부른 `editor_get_stages`에서 단계 번호가 0부터 빈 번호 없이 이어진다</td><td class="pass">통과</td><td>실제 MCP 호출. 응답 `ship`에서 `stage`가 0 이상인 단계 대상 부품 5개(엔진 100002=0, 분리기 100003·100004=1, 옆 엔진 100007·100008=2)의 값 집합이 {0, 1, 2}였고, 재루트 뒤 두 `editor_get_stages`의 단계 번호도 2, 1, 0으로 빈 번호가 없었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li><b>`R05-A5`는 미확인으로 남았다.</b> 확인하려면 재루트 뒤 게임이 단계 구성을 바꾸는 기체가 있어야 한다. 이번 확인에 쓴 단계 셋 기체와 `D05_01` 전제의 단계 하나 기체는 모두 구성이 그대로였다. 그런 기체가 알려지면 태스크 검증 방법 표의 `R05-A5` 순서로 확인한다. 그때까지 `R05-R4`는 "승인"으로 남고 `R05-A5`의 "최신 검증"은 빈다. 스펙 검토에서 사용자가 이 기준을 고치지 않기로 정했으므로 이 상태로 둔다.</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details>
+  <summary><b>빌드·시험</b> 구현 확인(수용 기준 판정 아님)</summary>
+  <p>이 보고서를 쓰기 전에 직접 확인한 결과를 전해 받았다: `dotnet build`·`dotnet test` 통과, Editor 시험 155건 통과(새 시험 `NormalizeStages_StagedPartsWithClearedSymmetry_KeepStagesAndGetOneIndexEach` 포함). 이 확인에서는 다시 돌리지 않았다. 어느 수용 기준도 단위 시험으로 판정하지 않았다.</p>
+</details>
+
+<details>
+  <summary><b>게시</b> 새 세대가 올라왔는지 (검증 경로: 직접 호출 `dotnet publish` + 실제 MCP `get_status`)</summary>
+  <p>게시 전 `get_status`: SPACECENTER, ready true, `vessel`·`plan` null, `mod_logic` 0.1.347.2644, `generation.n` 1(server generation 1). 저장소 루트에서 `dotnet publish src/KspBridge.Mod.Core`를 한 번 돌려 Mod 모듈 전체를 게시했다(서버 모듈은 바꾸지 않아 게시하지 않았다). 게시 뒤 `get_status`: `mod_logic` 0.1.347.6462, `generation.n` 2, ready true, `last_error` null, 에디터 모듈 `KspBridge.Mod.Modules.Editor.g347_6462`가 올라왔다.</p>
+</details>
+
+<details>
+  <summary><b>R05-A1~A4 확인 순서와 값</b> (모두 실제 `mcp__kspbridge__*` 호출)</summary>
+  <p>0단계 `get_status`: SPACECENTER, ready, `vessel`·`plan` null. 1단계 `editor_enter` VAB → `wait_ready`(EDITOR, waited_s 1.19) → `get_status`(EDITOR, ready) → `editor_new` → `wait_ready`(EDITOR) → `editor_get_ship` `part_count` 0.</p>
+  <p>기체 Q 만들기(모든 부품 이름이 거절 없이 받아들여졌다): `editor_place_root` `fuelTank` → T 100001(pos [0, 15, 0]). `editor_attach_node` target=T `bottom` `liquidEngine.v2` → E 100002. `editor_attach_surface` target=T `radialDecoupler` height 0 angle 90 symmetry 2 → D1 100003(x +0.6137), D2 100004(x −0.6137). `editor_attach_surface` target=D1 `fuelTank` height 0 angle 270 symmetry 1 → S1 100005(x +1.4000), S2 100006(x −1.4000). `editor_attach_node` target=S1 `bottom` `liquidEngine.v2` → N1 100007, N2 100008.</p>
+  <p>7단계 `editor_get_ship`: 부품 8개. D1·D2의 `parent` T, `attach` surface; S1·S2의 `parent` 각각 D1·D2; N1·N2의 `parent` 각각 S1·S2(`attach` stack); E의 `parent` T. D1·D2, S1·S2, N1·N2가 서로 `symmetry`. T `pos` (0, 15, 0), D `pos` x ±0.6137, S `pos` x ±1.4000, N `pos` x ±1.4000. 기대와 같았다.</p>
+  <p>8단계 `editor_get_stages`("전"): 단계 2에 100007·100008, 단계 1에 100003·100004, 단계 0에 100002.</p>
+  <p>9단계 `editor_set_root` id=100005 응답: `ok` true. `changed` [100001, 100003, 100004, 100005, 100006, 100007, 100008], `symmetry_cleared` [100003, 100004, 100005, 100006, 100007, 100008], `dropped_held_part` false. 응답 `ship`: 100005 `parent` null. 새 부모: 100001→100003, 100003→100005, 100004→100001, 100006→100004, 100007→100005, 100008→100006, 100002→100001. `stage` 값: 100002=0, 100003·100004=1, 100007·100008=2(그 밖에 탱크 100001·100006은 1, 새 루트 100005는 −1로 보고됨. 탱크는 단계 대상 부품이 아니라 판정하지 않음).</p>
+  <p>10단계: `get_status`(EDITOR, ready, 같은 세대) → `editor_get_stages`("뒤" 1) → `editor_get_ship` → `editor_get_stages`("뒤" 2). 두 "뒤"는 "전"과 단계·부품 묶음·단계 안 부품 순서까지 같았다(단계 2: 100007·100008, 단계 1: 100003·100004, 단계 0: 100002). `editor_get_ship`은 응답 `ship`과 부품 8개 모두 `parent`·`stage`가 같았고 100005의 `parent`가 null이었다.</p>
+  <p>12단계 `editor_leave`(저장하지 않음) → `wait_ready`(SPACECENTER, waited_s 1.47) → `get_status`: SPACECENTER, ready, `vessel` null, `plan` null, `mod_logic` 0.1.347.6462, `generation.n` 2.</p>
+</details>
+
+<details>
+  <summary><b>R05-A5</b> 적힌 방법대로 할 수 없었던 곳</summary>
+  <p>검증 방법 표의 `R05-A5` 전제는 "재루트 뒤 게임이 정한 단계 구성이 재루트 전과 다른 기체"다. 알려진 기체가 없어 갖출 수 없다(태스크 위험 1, `R05` "전제"와 `D05_01` 전제: 확인한 기체 둘은 구성이 그대로였다). 이번 확인에서도 단계 셋 기체는 구성이 그대로였다. 그래서 `editor_set_root`가 `bad_request`로 거절하고 기체를 요청 전으로 되돌리는 경로는 이 확인에서 한 번도 돌지 않았다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>`R05-A5`: 위 "정해야 할 것"과 같다. `Apply`의 견주기(`Mismatch`)와 되돌리기(`Finish`)는 이번 호출로 돌지 않았다.</li>
+  <li>`D05_01` 전제의 두 기체 밖(대칭 개수 3 이상, 거울 대칭, 불러온 craft, 한 단계에 대칭 묶음이 여럿인 기체)은 확인하지 않았다(`R05` "범위 밖", 태스크 위험 3).</li>
+  <li>재루트 뒤 `pos`는 판정하지 않았다(태스크 위험 4). 참고로 보인 값: 옛 루트 T 100001의 x가 0에서 −0.0213, 분리기 D2 100004의 x가 −0.6137에서 −0.6350, 옆 탱크 S2 100006과 옆 엔진 N2 100008의 x가 −1.4000에서 −1.4213으로 옮겨졌다(`R05` "범위 밖"에 적힌 관찰과 같은 현상).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>사용자의 게임(KSP, 세이브 `Test`), 실제 `mcp__kspbridge__*` 호출. 게임 화면을 보거나 사용자에게 키·클릭을 요청하지 않았고 판정은 응답으로만 했다. 장면을 바꾸는 호출(`editor_enter`·`editor_new`·`editor_leave`) 앞에는 `get_status`로, 뒤에는 `wait_ready`로 준비를 확인했다. 게시는 직접 호출(`dotnet publish`)이고 나머지는 모두 실제 MCP 호출이다.</li>
+    <li>문서와 다르게 한 곳: 없음. 부품 이름 거절 없음.</li>
+    <li>끝난 뒤 `get_status`: SPACECENTER, ready true, `vessel`·`plan` null, `mod_logic` 0.1.347.6462, `generation.n` 2. 시험 기체는 `editor_leave`로 저장하지 않고 버렸다. 이 확인이 만든 craft·세이브 파일은 없다. 게시로 `GameData/KspBridge`의 Mod 모듈 파일이 새 세대로 바뀌었다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
