@@ -210,5 +210,11 @@ namespace KspBridge.Server.Modules.Core
             new("q_kpa", "Field of flip_warning: the dynamic pressure (kPa) on the frame of the event."),
             new("thrust_kn", "Field of flip_warning: the vessel's thrust (kN) on the frame of the event."),
         ];
+
+        /// <summary>The names of the event types in <see cref="All"/>, not of the event fields. Compared case-sensitively.</summary>
+        public static IReadOnlySet<string> TypeNames { get; } = All
+            .Where(item => item.Description.StartsWith(Event, StringComparison.Ordinal))
+            .Select(item => item.Name)
+            .ToHashSet(StringComparer.Ordinal);
     }
 }

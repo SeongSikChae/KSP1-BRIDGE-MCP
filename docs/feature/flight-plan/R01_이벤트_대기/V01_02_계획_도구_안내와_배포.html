@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 계획 도구 안내와 배포</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #f3f5f7; border: 1px solid #d9dee4; padding: 8px 10px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 계획 도구 안내와 배포</h1>
+
+<div class="summary">
+  <p><strong>이 태스크가 맡은 수용 기준 8줄(<code>R01-A38</code>~<code>R01-A43</code>, <code>tool-guide/R01-A39</code> 두 줄)과 "실제 세션 확인" 네 줄(<code>R01-A1</code>, <code>R01-A10</code>, <code>R01-A14</code>, <code>R01-A27</code>)이 모두 통과했다. 비행 장면(<code>B</code>)에서 <code>get_flight_events</code>→<code>submit_wait</code>→<code>wait_flight_events</code>가 정상 값 그대로 <code>plan_completed</code>까지 이어졌고, 그 <code>events</code>는 <code>get_flight_events</code>의 같은 번호 항목과 같았다. 진단 <code>D1</code>·<code>D2</code>의 결과는 "확인하지 못한 것"에 적었다.</strong></p>
+  <p class="counts"><span class="pass">통과 12</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음. <code>R01-A30</code>은 이 보고서의 판정 줄이 아니다(<code>T01_01</code> 시험으로 이미 통과, 실제 세션 확인은 사용자가 뺌. 아래 "판정").</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-15</td></tr>
+  <tr><th>확인한 커밋</th><td>fffb641 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>검증 경로: "실제 MCP 호출"은 연결된 클라이언트의 <code>mcp__kspbridge__*</code> 도구 호출(또는 ToolSearch로 받은 도구 정의 읽기), "읽음"은 파일·git diff·보고서를 읽은 것이다. 이 태스크는 시험 코드로 판정한 줄이 없다. 모두 통과이므로 "실제 세션 확인" 줄, 설명 줄 순으로 적었다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>검증 경로</th><th>근거</th></tr>
+  <tr><td>R01-A14(실제 세션)</td><td><code>get_flight_events</code>→<code>submit_wait</code>→<code>wait_flight_events</code>로 <code>plan_completed</code>까지 받는다</td><td class="pass">통과</td><td>실제 MCP 호출</td><td>비행 장면(<code>B</code>)에서 <code>since</code> 1, <code>plan_id</code> 1, <code>types</code> <code>["plan_completed","plan_aborted"]</code>, <code>timeout_s</code> 30으로 불러 <code>ok</code> 참, <code>ended_by</code> <code>matched</code>, 마지막 이벤트 <code>plan_completed</code>(<code>plan_id</code> 1), <code>data</code>의 필드는 <code>events</code>·<code>next_since</code>·<code>ended_by</code> 셋뿐이었다. <code>bad_request</code>가 아니었으므로 <code>since</code>·<code>plan_id</code>·<code>types</code>·<code>timeout_s</code>가 올바른 형으로 갔다.</td></tr>
+  <tr><td>R01-A27(실제 세션)</td><td>3번 답의 <code>events</code>가 <code>get_flight_events</code>의 같은 번호 항목과 같다</td><td class="pass">통과</td><td>실제 MCP 호출</td><td>3번 답의 이벤트 4개(seq 2~5)가 <code>get_flight_events</code>(<code>since</code> 1)의 같은 번호 항목과 <code>seq</code>·<code>type</code>·<code>ut</code>·<code>time</code>·<code>plan_id</code>·<code>data</code>가 모두 같았다.</td></tr>
+  <tr><td>R01-A38</td><td><code>submit_plan</code>·<code>submit_wait</code> 설명 각각에 <code>wait_flight_events</code>를 부르라는 안내가 이름 그대로 있다</td><td class="pass">통과</td><td>실제 MCP 호출(ToolSearch로 받은 도구 정의)</td><td>두 설명 모두 "To wait for the plan to progress or end, call wait_flight_events with …" 문장이 있다. 원문은 아래 "읽은 설명".</td></tr>
+  <tr><td>R01-A39</td><td>두 설명에 <code>get_plan</code>·<code>get_flight_events</code>로 진행을 따라가라는 안내가 없다</td><td class="pass">통과</td><td>실제 MCP 호출(도구 정의 읽기)</td><td><code>Follow progress with get_plan / get_flight_events.</code>가 두 설명에 없다. <code>get_flight_events</code>는 "returned before you submitted"(계획 내기 전 <code>last_seq</code> 안내)에만, <code>get_plan</code>은 <code>submit_plan</code>의 "get_plan's current"(응답 모양)에만 나온다.</td></tr>
+  <tr><td>R01-A40</td><td>바꾸기 전 설명의 나머지 문장이 같은 뜻으로 있다</td><td class="pass">통과</td><td>실제 MCP 호출(도구 정의 읽기) + 읽음(<code>git diff fffb641</code>)</td><td><code>submit_plan</code>은 아홉 문장 가운데 옛 진행 안내 한 문장만 새 문장으로 바뀌고 나머지 여덟 문장이 읽은 설명에 그대로 있다. <code>submit_wait</code>는 옛 두 문장이 그대로 있고 새 문장이 뒤에 붙었다. <code>git diff fffb641</code>도 두 파일에서 그 줄만 바뀌었음을 보였다(<code>CoreTools.cs</code> 3줄, <code>WaitTools.cs</code> 4줄).</td></tr>
+  <tr><td>R01-A41</td><td>새 설명의 모든 문장이 사용법 여섯 가지에 들고, 목록에 드는 것은 응답 필드 이름뿐이다</td><td class="pass">통과</td><td>실제 MCP 호출(도구 정의 읽기)</td><td>새 문장은 사용법 5(다음에 부를 도구)와 3(인자 규칙)에 든다. 쓴 이름은 도구 이름 <code>wait_flight_events</code>·<code>get_flight_events</code>, 인자 이름 <code>since</code>·<code>plan_id</code>, 응답 필드 이름 <code>last_seq</code>·<code>id</code>뿐이다. 이벤트 종류 이름·경고 코드·종료 사유 이름·<code>abort_on</code> 키·측정 항목은 새 문장에 없다. 바꾸기 전부터 있던 문장은 <code>tool-guide/R01-A1</code>·<code>R01-A2</code>가 판정한 그대로다(문장이 바뀌지 않았음을 R01-A40에서 확인).</td></tr>
+  <tr><td>R01-A42</td><td>두 설명에 <code>since</code>로 계획을 내기 전에 얻은 <code>last_seq</code>를 쓰라는 안내가 있다</td><td class="pass">통과</td><td>실제 MCP 호출(도구 정의 읽기)</td><td>"call wait_flight_events with since set to the last_seq that get_flight_events returned before you submitted …"가 두 설명에 있다.</td></tr>
+  <tr><td>R01-A43</td><td>두 설명에 답의 <code>id</code>를 <code>plan_id</code>로 넘기라는 안내가 대기 도구 이름과 함께 있다</td><td class="pass">통과</td><td>실제 MCP 호출(도구 정의 읽기)</td><td>"…and plan_id set to the id in this answer."가 같은 문장에 <code>wait_flight_events</code>와 함께 두 설명에 있다.</td></tr>
+  <tr><td>tool-guide/R01-A39(<code>submit_plan</code>)</td><td><code>submit_plan</code> 설명에 진행 안내 줄을 뺀 "남김" 줄이 같은 뜻으로 있다</td><td class="pass">통과</td><td>실제 MCP 호출(도구 정의 읽기) + 읽음(<code>tool-guide/T01_01</code> 표)</td><td>"남김" 줄 여섯(제출·단계별 실행·끊겨도 계속됨, 입력 형식, <code>list_step_types</code>, 필요한 장면과 기체, <code>replace=true</code>, 응답이 <code>get_plan</code>의 <code>current</code>와 같은 진행 값의 계획 요약)이 모두 같은 뜻으로 있다.</td></tr>
+  <tr><td>tool-guide/R01-A39(나머지 여덟 도구)</td><td>나머지 여덟 도구 설명이 다시 쓴 설명과 글자까지 같다</td><td class="pass">통과</td><td>읽음(git diff, 보고서, 소스)</td><td>① <code>git diff fe9f8cf</code>(다섯 파일)에서 바뀐 줄은 <code>CoreTools.cs</code>의 <code>SubmitPlan</code> <code>[Description]</code> 줄뿐이었다. ② 여덟 도구의 보고서 최신 차수 "읽은 설명"과 지금 소스의 <code>[Description]</code>이 글자까지 같았고, 그 보고서가 그 도구의 <code>tool-guide/R01-A8</code>을 통과로 판정했다(아래 "자세히").</td></tr>
+  <tr><td>R01-A1(실제 세션)</td><td><code>since</code>를 생략하거나 <code>null</code>로 주면 <code>bad_request</code>, <code>data</code> 없음</td><td class="pass">통과</td><td>실제 MCP 호출</td><td>비행 장면(<code>B</code>)에서 인자 없이 부른 답과 <code>since</code> <code>null</code>로 부른 답 모두 <code>ok</code> 거짓, 코드 <code>bad_request</code>, <code>data</code> 없음. 클라이언트가 호출을 막지 않았다. 1차에 <code>SPACECENTER</code>에서 한 같은 호출도 같은 답이었다.</td></tr>
+  <tr><td>R01-A10(실제 세션)</td><td><code>timeout_s</code> 30은 <code>bad_request</code>가 아니고, 241은 <code>bad_request</code></td><td class="pass">통과</td><td>실제 MCP 호출</td><td>비행 장면(<code>B</code>)에서 1번(<code>since</code> 0, <code>timeout_s</code> 30)은 <code>ok</code> 참, <code>ended_by</code> <code>matched</code>(<code>bad_request</code>가 아님. <code>since</code>와 <code>timeout_s</code>가 숫자로 갔다). 2번(<code>timeout_s</code> 241)은 <code>ok</code> 거짓, <code>bad_request</code>. 1차에 <code>SPACECENTER</code>에서 한 같은 호출도 같은 답이었다.</td></tr>
+</table>
+<p><code>R01-A30</code>(KSP가 꺼져 있을 때 <code>mod_unreachable</code>)은 이 보고서의 판정 줄이 아니고 통과·미확인 개수에도 넣지 않았다. <code>T01_01</code> 시험으로 이미 통과했고(<code>V01_01</code> 참고) 실제 세션 확인은 필요 없다(사용자가 정함, 2026-12-15). <code>since</code>가 숫자로 가는지는 <code>R01-A10</code> 1번과 <code>R01-A14</code> 3번이 본다.</p>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details open>
+  <summary><b>읽은 설명</b> 세 도구의 <code>description</code>과 매개변수 정의 원문</summary>
+  <p>검증 경로: 실제 MCP 클라이언트의 도구 목록. 대화를 보지 않은 새 서브에이전트가 ToolSearch <code>select:mcp__kspbridge__wait_flight_events,mcp__kspbridge__submit_plan,mcp__kspbridge__submit_wait</code>로 세 정의를 받았다. 세 도구가 모두 받아졌고, <code>submit_plan</code>에 <code>Follow progress with get_plan / get_flight_events.</code>가 없어 새 설명이다. 같은 연결에서 받아져 별도 세션은 필요하지 않았다. 아래 판정은 모두 이 원문을 읽은 것이다.</p>
+  <p><code>submit_plan</code> 설명</p>
+<pre>Submit a flight plan to the in-game Coordinator. It runs step by step on physics frames even if you are slow or disconnected. plan = {"steps":[{"type":"&lt;step type&gt;","params":{...},"timeout_s":&lt;optional&gt;}],"abort_on":&lt;optional&gt;}. Step types and their params come from list_step_types. A plan needs the flight scene with ready=true and an active vessel that is not destroyed. If a plan is running, set replace=true to end it and start this one. The answer is the plan summary with the same progress values as get_plan's current. To wait for the plan to progress or end, call wait_flight_events with since set to the last_seq that get_flight_events returned before you submitted the plan, and plan_id set to the id in this answer. list_plan_fields explains the abort_on keys, the plan end reasons and the response fields.</pre>
+  <p><code>submit_plan</code> 매개변수 정의: <code>plan</code>(필수, 형 표시 없음) 설명 <code>Plan object: {"steps":[{"type":"wait","params":{"seconds":5}}]}</code>. <code>replace</code>(형 <code>boolean</code>, 기본값 <code>false</code>) 설명 <code>End a running plan and start this one</code>. 필수 목록은 <code>plan</code>뿐.</p>
+  <p><code>submit_wait</code> 설명</p>
+<pre>Submit a one-step plan that holds for the given game seconds (UT, time warp counts) without touching the controls. Same as submit_plan with {"steps":[{"type":"wait","params":{"seconds":N}}]}. Needs the flight scene. To wait for the plan to progress or end, call wait_flight_events with since set to the last_seq that get_flight_events returned before you submitted it, and plan_id set to the id in this answer.</pre>
+  <p><code>submit_wait</code> 매개변수 정의: <code>seconds</code>(필수, 형 <code>number</code>) 설명 <code>Game seconds to wait (&gt; 0)</code>. <code>replace</code>(형 <code>boolean</code>, 기본값 <code>false</code>) 설명 <code>End a running plan and start this one</code>.</p>
+  <p><code>wait_flight_events</code> 설명</p>
+<pre>Wait for a flight event instead of calling get_flight_events again and again. It asks the game for the events after seq 'since' (the events get_flight_events returns) until one matches: its type is one of 'types' (any type when 'types' is omitted) and, when 'plan_id' is given, its plan_id is that number (an event with no plan_id never matches). It answers {"ok":true,"data":{"events":[...],"next_since":&lt;seq of the last event in events&gt;,"ended_by":"matched"}}, where events lists every event after 'since' up to and including the first matching one. If 'limit' events came in without a match it answers with ended_by "limit" and those events instead. Pass next_since as 'since' of the next call to go on. When the time runs out with neither, it fails with the error code timeout (an error answer, not an ok one); the message gives the time waited and whether the last event query failed with mod_busy. A busy game is waited for; when KSP cannot be reached or another error comes back it fails at once with that error. Event type names come from list_event_types.</pre>
+  <p><code>wait_flight_events</code> 매개변수 정의(다섯 모두 기본값 <code>null</code>, 형 표시 없음, 필수 목록 없음)</p>
+  <ul>
+    <li><code>limit</code>: <code>Most events one answer holds, as an integer from 1 to 500. Default 100.</code></li>
+    <li><code>plan_id</code>: <code>Only an event of this plan number matches, as an integer of 1 or more. Omit it, or pass null, to wait for an event of any plan.</code></li>
+    <li><code>since</code>: <code>Return events with seq greater than this, as an integer of 0 or more. Required.</code></li>
+    <li><code>timeout_s</code>: <code>Seconds to wait, as a number greater than 0 and at most 240, e.g. 120. Default 60.</code></li>
+    <li><code>types</code>: <code>Names of the event types to wait for, as an array of strings, e.g. ["plan_completed","plan_aborted"]. Names are case-sensitive and come from list_event_types. Omit it, or pass null or an empty list, to wait for an event of any type.</code></li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A38~A43</b> 설명을 읽은 방법</summary>
+  <ul>
+    <li><code>R01-A38</code>: 두 설명에서 <code>wait_flight_events</code>가 나오는 문장을 찾았다. <code>submit_plan</code>은 여덟째 문장, <code>submit_wait</code>는 넷째(마지막) 문장이고, 도구 이름이 대소문자까지 그대로 있다.</li>
+    <li><code>R01-A39</code>: <code>get_plan</code>·<code>get_flight_events</code>가 나오는 문장을 모두 찾았다. <code>submit_plan</code>은 "…same progress values as get_plan's current."(응답 모양)과 새 문장의 "last_seq that get_flight_events returned before you submitted the plan"(<code>last_seq</code> 얻는 곳)이고, <code>submit_wait</code>는 새 문장뿐이다. 되풀이해 불러 진행을 따라가라는 문장은 없다.</li>
+    <li><code>R01-A40</code>: 바꾸기 전 글은 <code>git show fffb641</code>의 두 파일이다. <code>git diff fffb641 -- CoreTools.cs WaitTools.cs</code>가 바뀐 줄을 <code>SubmitPlan</code> 설명의 <code>"Follow progress with get_plan / get_flight_events. "</code> 한 줄(두 줄로 바뀜)과 <code>SubmitWait</code> 설명 끝 한 줄(세 줄로 바뀜)만 보였다. 읽은 설명이 소스와 같은 문장 구성임을 위 원문으로 확인했다.</li>
+    <li><code>R01-A41</code>: 읽은 설명을 문장으로 나눴다. <code>submit_plan</code> 아홉 문장은 하는 일(1), 인자 규칙(3), 장면·상태(2), 응답의 최상위 모양(5), 다음에 부를 도구(5, 새 문장과 <code>list_plan_fields</code>)다. <code>submit_wait</code> 네 문장은 하는 일(1), 인자 규칙(3), 장면·상태(2), 다음에 부를 도구(5, 새 문장)다. 새 문장의 <code>plan_id</code>는 대기 도구의 인자 이름으로 쓴 것이며(<code>T01_02</code> 단계 1, <code>R01-R24</code>가 쓰는 이름으로 적은 인자 이름), 응답에서 이벤트 필드를 말하는 문장이 아니다. 이벤트 종류 이름(<code>plan_completed</code> 등)은 <code>submit_plan</code>·<code>submit_wait</code> 설명에 없다.</li>
+    <li><code>R01-A42</code>·<code>R01-A43</code>: 새 문장 하나가 <code>since</code>(계획 내기 전 <code>last_seq</code>)와 <code>plan_id</code>(답의 <code>id</code>)를 모두 안내한다. 두 설명 모두 같다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>tool-guide/R01-A39</b> 나머지 여덟 도구의 글자 비교</summary>
+  <p>① <code>git diff fe9f8cf -- FlightTools.cs ManeuverTools.cs CheckTools.cs MeasureTools.cs CoreTools.cs</code>의 출력은 <code>CoreTools.cs</code>의 <code>SubmitPlan</code> <code>[Description]</code> 줄(진행 안내 줄이 새 두 줄로 바뀜) 한 곳뿐이었다. 나머지 네 파일은 차이가 없다.</p>
+  <p>② 도구마다 보고서 최신 차수의 받은 설명 원문과 지금 소스의 <code>[Description]</code>(이어 붙인 문자열 상수를 풀어 읽음, <code>create_node</code>·<code>get_nodes</code>는 <code>Readiness</code> 상수 포함)을 견줬다. 모두 글자까지 같았다.</p>
+  <ul>
+    <li><code>get_plan</code>: <code>tool-guide/V01_01</code> 1차(<code>get_plan</code> 설명 173자). 그 보고서 <code>R01-A8</code> 통과.</li>
+    <li><code>get_flight</code>: <code>tool-guide/V01_02</code> 1차(218자). <code>R01-A8</code> 통과.</li>
+    <li><code>create_node</code>·<code>get_nodes</code>: <code>tool-guide/V01_03</code> 1차. <code>R01-A8</code> 통과.</li>
+    <li><code>check_ship</code>: <code>tool-guide/V01_04</code> 1차(296자). <code>R01-A8</code> 통과.</li>
+    <li><code>measure_start</code>·<code>get_measurement</code>: <code>tool-guide/V01_05</code> 2차(<code>measure_start</code>의 "until measure_stop or until it ends by itself" 포함). <code>R01-A8</code> 통과(2차).</li>
+    <li><code>get_flight_events</code>: <code>tool-guide/V01_13</code> 1차. <code>R01-A8</code> 통과.</li>
+  </ul>
+  <p>이 비교는 소스 문자열을 읽은 것이다. 이 검증에서 여덟 도구의 정의를 클라이언트에서 다시 받지는 않았다(태스크의 검증 방법이 ①②의 읽음으로 정함).</p>
+</details>
+<details>
+  <summary><b>R01-A1(실제 세션)</b> <code>mcp__kspbridge__wait_flight_events</code> 호출 둘</summary>
+  <p>호출 1: 인자 없음. 응답 본문 그대로: <code>{"ok": false, "error": {"code": "bad_request", "message": "since is required and must be an integer of 0 or more"}}</code></p>
+  <p>호출 2: <code>since</code> <code>null</code>. 응답 본문은 호출 1과 같다(<code>bad_request</code>, 같은 메시지, <code>data</code> 없음). 두 호출 모두 클라이언트가 입력 스키마 때문에 막지 않고 서버까지 갔다. 호출 2의 <code>null</code>이 클라이언트에서 JSON <code>null</code>로 갔는지 문자열로 갔는지는 응답만으로는 구별할 수 없다(두 경우 모두 같은 거절이다).</p>
+  <p>도구 결과의 <code>isError</code> 값은 이 환경에서 직접 볼 수 없었다. 본문만 보였고 이 줄의 판정에는 쓰지 않았다.</p>
+  <p>2차(비행 장면 <code>B</code>): 같은 두 호출(인자 없음, <code>since</code> <code>null</code>)을 다시 했고 본문이 1차와 같았다(<code>bad_request</code>, 같은 메시지, <code>data</code> 없음).</p>
+</details>
+<details>
+  <summary><b>R01-A10(실제 세션)</b> <code>mcp__kspbridge__wait_flight_events</code> 호출 둘</summary>
+  <p>1번: <code>since</code> 0, <code>timeout_s</code> 30. 응답 본문 그대로: <code>{"ok": true, "data": {"events": [{"seq": 1, "type": "logic_started", "ut": 0, "time": "2026-12-15T05:42:23.6772180Z", "data": {"generation": 1}}], "next_since": 1, "ended_by": "matched"}}</code>. 오류가 아니라 Mod가 답한 결과이며 오류 코드가 <code>bad_request</code>가 아니다. 호출 앞뒤에 잰 시계 차이가 약 4.9초(호출 앞 14:51:04.069, 뒤 14:51:08.920, 시계 조회 두 번의 호출 간격 포함)여서 30초를 기다리지 않고 곧바로 끝났다.</p>
+  <p>2번: <code>since</code> 0, <code>timeout_s</code> 241. 응답 본문 그대로: <code>{"ok": false, "error": {"code": "bad_request", "message": "timeout_s must be a number greater than 0 and at most 240"}}</code>.</p>
+  <p>2차(비행 장면 <code>B</code>): 2번과 1번을 다시 불렀고 본문이 1차와 같았다(2번 <code>bad_request</code>와 위 메시지, 1번 <code>ok</code> 참·<code>matched</code>·이벤트 1개 seq 1 <code>logic_started</code>). 2차에는 시계를 따로 재지 않았다.</p>
+</details>
+<details>
+  <summary><b>R01-A14·R01-A27(실제 세션)</b> 비행 장면에서 부른 호출과 응답</summary>
+  <p>검증 경로: 모두 실제 <code>mcp__kspbridge__*</code> 호출. 사용자가 게임 상태가 바뀌는 것을 알고 비행 장면(<code>B</code>)으로 하라고 정했다(<code>B</code>를 갖추는 장면 전환은 태스크의 단계가 아니라 이 결정에 따른 것이다).</p>
+  <ol>
+    <li><code>get_status</code>를 두 번 불러 장면 <code>SPACECENTER</code>, <code>ready</code> 참, <code>vessel</code> <code>null</code>, <code>plan</code> <code>null</code>임을 확인했다.</li>
+    <li><code>debug_launch</code>(기본 <code>craft</code> Kerbal X, <code>facility</code> VAB, 발사대 <code>LaunchPad</code>): <code>accepted</code> 참. <code>wait_ready</code>: <code>scene</code> <code>FLIGHT</code>, <code>ready</code> 참, <code>waited_s</code> 3.15. <code>get_status</code>: 기체 Kerbal X <code>PRELAUNCH</code>, <code>plan</code> <code>null</code>.</li>
+    <li>순서 1: <code>get_flight_events</code>(<code>since</code> 0, <code>limit</code> 1) → 이벤트 1개(seq 1 <code>logic_started</code>), <code>last_seq</code> 1. 따라서 L = 1.</li>
+    <li>순서 2: <code>submit_wait</code>(<code>seconds</code> 5) → <code>ok</code> 참, <code>id</code> 1, <code>state</code> <code>pending</code>. 따라서 N = 1.</li>
+    <li>순서 3: <code>wait_flight_events</code>(<code>since</code> 1, <code>plan_id</code> 1, <code>types</code> <code>["plan_completed","plan_aborted"]</code>, <code>timeout_s</code> 30) → <code>ok</code> 참, <code>data.ended_by</code> <code>matched</code>, <code>next_since</code> 5, <code>events</code> 4개: seq 2 <code>plan_submitted</code>, seq 3 <code>step_started</code>, seq 4 <code>step_completed</code>, seq 5 <code>plan_completed</code>(<code>data</code> <code>{"end_reason":"completed","detail":null}</code>). 네 이벤트 모두 <code>plan_id</code> 1. <code>data</code>의 필드는 <code>events</code>·<code>next_since</code>·<code>ended_by</code> 셋뿐이다. 이벤트 시각(UTC)이 05:55:26.888(seq 2)에서 05:55:31.950(seq 5)까지 약 5.06초라 5초 계획이 끝까지 돈 것이다.</li>
+    <li>순서 4: <code>get_flight_events</code>(<code>since</code> 1) → <code>events</code> 4개(seq 2~5), <code>last_seq</code> 5. seq·<code>type</code>·<code>ut</code>·<code>time</code>·<code>plan_id</code>·<code>data</code>가 3번의 같은 번호 항목과 모두 같았다.</li>
+  </ol>
+</details>
+<details>
+  <summary><b>진단 D1</b> 기본값(<code>timeout_s</code> 없음) 대기 호출</summary>
+  <p>검증 경로: 응답은 실제 <code>wait_flight_events</code> 호출. 시각은 PowerShell 시계 조회이며 진단용이고 MCP 검증이 아니다. 기준이 아니다.</p>
+  <p><code>get_flight_events</code>(<code>since</code> 5) → <code>events</code> 빈 목록, <code>last_seq</code> 5. 이어 호출 앞 시각 14:55:40.057, <code>wait_flight_events</code>(<code>since</code> 5, <code>plan_id</code> 999999, <code>timeout_s</code> 주지 않음) 한 번, 호출 뒤 시각 14:56:45.107(차이 65.05초. 두 시계 조회 호출 사이의 간격과 도구 호출 부담이 들어 있다. 같은 방법으로 잰 40초 호출이 43.8초와 44.0초였으므로 부담은 4초쯤이다). 응답은 서버의 오류 본문이 아니라 클라이언트의 도구 오류 문구 하나였다.</p>
+<pre>The operation timed out.</pre>
+  <p>오류 코드 <code>timeout</code>도 메시지의 <code>60</code>도 없었다. 재시도하지 않았다.</p>
+</details>
+<details>
+  <summary><b>진단 D2</b> 모듈 다시 읽기 중 <code>timeout_s</code> 40 대기 호출</summary>
+  <p>검증 경로: 응답은 실제 <code>wait_flight_events</code> 호출(백그라운드 서브에이전트가 한 번 부름). 시각 조회와 <code>dotnet publish</code>는 PowerShell이며 게시는 태스크가 정한 명령이다(MCP 검증이 아니다). 기준이 아니다.</p>
+  <ul>
+    <li>대조 호출(게시 없음): 서브에이전트가 <code>since</code> 5, <code>plan_id</code> 999999, <code>timeout_s</code> 40으로 한 번 부름. 14:57:05.860부터 14:57:49.674까지 43.8초. 응답: <code>{"ok": false, "error": {"code": "timeout", "message": "no matching event within 40 s; the last event query did not end with mod_busy"}}</code>. 이 첫 서브에이전트 호출은 내가 게시를 하기 전에 끝나 대기 중 게시와 겹치지 못해, 게시와 겹치는 호출을 한 번 더 했다.</li>
+    <li>게시와 겹친 호출: 서브에이전트가 같은 인자로 한 번 부름. 호출 시각 표시 14:58:26.010, 그 직후(14:58:26.070) 내가 <code>dotnet publish src/KspBridge.Server.Modules.Core</code>를 시작해 14:58:29.039에 끝 코드 0으로 끝났다(게시 폴더 1곳, <code>manifest.json</code> 갱신 확인). 호출은 14:59:10.028에 끝났고 44.0초 걸렸다. 응답은 위와 같은 서버의 <code>timeout</code> 본문이다: <code>{"ok": false, "error": {"code": "timeout", "message": "no matching event within 40 s; the last event query did not end with mod_busy"}}</code>. 연결 오류나 일반 도구 오류가 아니었다.</li>
+    <li>게시를 호출 뒤 약 10초가 아니라 곧바로(약 0.06초 뒤) 시작했다. 시간만 재는 대기를 쓰지 않으려고, 서브에이전트가 남긴 시작 표시 파일이 생기면 바로 게시하게 했기 때문이다. 게시가 3초 만에 끝났으므로 모듈 다시 읽기는 호출을 건 지 약 4초 뒤에 일어났고 호출은 40초 한도 안이었다.</li>
+    <li>게시 뒤 <code>get_status</code>: <code>server.generation</code> 3(게시 전 2), <code>loaded_at</code> 14:58:29.98, <code>last_error</code> <code>null</code>, 모듈 13개(<code>core</code>·<code>wait</code> 포함).</li>
+  </ul>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>wait_flight_events</code> <code>since</code> 0, <code>timeout_s</code> 30(<code>R01-A10</code> 1번, 1차)</td><td>약 4.9초 이하(호출 앞뒤 시계 차이이며 호출 자체는 그 안)</td><td><code>ok</code> 참, <code>ended_by</code> <code>matched</code>, 이벤트 1개(seq 1 <code>logic_started</code>)</td></tr>
+  <tr><td><code>submit_wait</code> 5초 계획의 이벤트 시각(<code>R01-A14</code>)</td><td>5.06초(이벤트 시각 seq 2~5)</td><td><code>plan_completed</code>, <code>end_reason</code> <code>completed</code></td></tr>
+  <tr><td>D1: <code>timeout_s</code> 없는 호출</td><td>65.05초(시계 조회 부담 약 4초 포함)</td><td>클라이언트 도구 오류 <code>The operation timed out.</code></td></tr>
+  <tr><td>D2 대조: <code>timeout_s</code> 40, 게시 없음</td><td>43.8초(시계 조회 부담 포함)</td><td>서버 <code>timeout</code> 본문(<code>40 s</code>)</td></tr>
+  <tr><td>D2: <code>timeout_s</code> 40, 호출 중 게시(세대 2→3)</td><td>44.0초(시계 조회 부담 포함)</td><td>서버 <code>timeout</code> 본문(<code>40 s</code>)</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>진단 <code>D1</code>(60초 요청 제한): <code>timeout_s</code>를 주지 않고 부른 호출이 서버의 <code>timeout</code> 본문(메시지에 <code>60</code>)이 아니라 클라이언트의 시간 초과 오류 <code>The operation timed out.</code>로 끝났다. 기본값(60초)으로 부른 호출이 서버의 답보다 클라이언트에서 먼저 끊긴다는 <code>D01_06</code> 전제 2·7의 예상과 같은 결과다. 이번 한 번으로는 클라이언트의 한도가 정확히 60초인지, 61초 이상 240초 이하의 <code>timeout_s</code>도 같은 때 끊기는지는 알 수 없다(그 구간은 부르지 않았다). 40초 호출은 한도 안이어서 서버의 <code>timeout</code> 본문까지 왔다.</li>
+  <li>진단 <code>D2</code>(모듈 다시 읽기 중 대기): <code>timeout_s</code> 40 호출이 호출 중 서버 모듈 게시(세대 2→3)에도 끊기지 않고 44.0초에 서버의 <code>timeout</code> 본문(메시지에 <code>40 s</code>)으로 끝났다. 게시 없이 부른 같은 호출의 43.8초와 같은 결과다. <code>D01_01</code> 전제 5가 기대는 동작과 같은 결과다. 다만 이 한 번으로는 다시 읽는 순간 이벤트 조회가 진행 중이었는지, 진행 중인 조회가 있어도 같은지는 알 수 없다. 게시를 호출 뒤 약 10초가 아니라 약 0.06초 뒤에 시작했다(위 "자세히"의 D2).</li>
+  <li>이 두 진단 결과는 기준이 아니며 <code>T01_01</code>이 판정한 기준과 이 태스크의 수용 기준 판정을 바꾸지 않는다. <code>D01_06</code>·<code>D01_01</code>의 전제 칸은 이 작업에서 고치지 않았다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>서버 모듈 게시: 1차 확인 전에 <code>dotnet publish src/KspBridge.Server.Modules.Core</code>로 한 번(세대 2), 2차의 진단 D2에서 한 번 더(세대 3) 게시했다. 게시 폴더(<code>ServerModulesDirs</code>)는 두 번 모두 1곳이다(게시 출력에 폴더 한 곳이 나왔다). 게시 뒤 <code>get_status</code>는 <code>server.generation</code> 3, <code>last_error</code> <code>null</code>, 모듈 13개(<code>core</code>·<code>wait</code> 포함)였다.</li>
+    <li>실제 세션 확인은 비행 장면(<code>B</code>)으로 했다. 사용자가 게임 상태가 바뀌는 것을 알고 정했고, <code>SPACECENTER</code>에서 <code>debug_launch</code>(Kerbal X, VAB, <code>LaunchPad</code>)와 <code>wait_ready</code>로 <code>FLIGHT</code>로 올렸다. 그 밖의 장면 전환 도구와 기체 조종·스테이지 점화는 쓰지 않았다. KSP를 끄지 않았다.</li>
+    <li>부른 게임·서버 도구(모두 실제 <code>mcp__kspbridge__*</code>): <code>get_status</code>, <code>debug_launch</code>, <code>wait_ready</code>, <code>get_flight_events</code>, <code>submit_wait</code>(한 번, 5초), <code>wait_flight_events</code>. 진단용 직접 호출(서버 엔드포인트·스크립트 호출)은 없다. PowerShell은 시계 조회와 게시 명령(<code>dotnet publish</code>)에만 썼다.</li>
+    <li>끝난 뒤 상태(<code>get_status</code>): 장면 <code>FLIGHT</code>, <code>ready</code> 참, 기체 Kerbal X가 발사대(<code>PRELAUNCH</code>)에 있고 진행 중인 계획은 없다(계획 1이 <code>completed</code>로 남아 있다). 기체는 그대로 두었다. 확인 전의 <code>SPACECENTER</code>·기체 없음과 달라졌다.</li>
+    <li>코드(<code>src/</code>, <code>tests/</code>)는 이 검증에서 고치지 않았다. 바꾼 것은 이 보고서와 문서 맞춤(태스크 문서의 <code>R01-A30</code> 실제 세션 줄 삭제 포함)이다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-15): 맡은 8줄 통과, 실제 세션 확인 5줄 가운데 <code>R01-A1</code>·<code>R01-A10</code> 통과, <code>R01-A30</code>·<code>R01-A14</code>·<code>R01-A27</code> 미확인(통과 10, 미확인 3), 진단 <code>D1</code>·<code>D2</code>는 하지 못함. 2차에서 달라진 것: <code>R01-A30</code>은 실제 세션 확인을 뺐고, <code>R01-A1</code>·<code>R01-A10</code>을 <code>B</code>에서 다시 확인했으며, <code>R01-A14</code>·<code>R01-A27</code>이 통과했고, 진단 <code>D1</code>·<code>D2</code>를 했다.</li>
+</ul>
+
+</body>
+</html>

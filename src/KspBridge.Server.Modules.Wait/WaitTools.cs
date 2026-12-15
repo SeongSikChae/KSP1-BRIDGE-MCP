@@ -17,7 +17,9 @@ namespace KspBridge.Server.Modules.Wait
 
         [McpServerTool(Name = "submit_wait")]
         [Description("Submit a one-step plan that holds for the given game seconds (UT, time warp counts) without touching the controls. " +
-                     "Same as submit_plan with {\"steps\":[{\"type\":\"wait\",\"params\":{\"seconds\":N}}]}. Needs the flight scene.")]
+                     "Same as submit_plan with {\"steps\":[{\"type\":\"wait\",\"params\":{\"seconds\":N}}]}. Needs the flight scene. " +
+                     "To wait for the plan to progress or end, call wait_flight_events with since set to the last_seq that " +
+                     "get_flight_events returned before you submitted it, and plan_id set to the id in this answer.")]
         public async Task<string> SubmitWait(
             [Description("Game seconds to wait (> 0)")] double seconds,
             [Description("End a running plan and start this one")] bool replace = false,

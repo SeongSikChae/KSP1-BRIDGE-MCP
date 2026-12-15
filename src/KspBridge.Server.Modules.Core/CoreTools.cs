@@ -75,7 +75,8 @@ namespace KspBridge.Server.Modules.Core
                      "Step types and their params come from list_step_types. A plan needs the flight scene with ready=true and an " +
                      "active vessel that is not destroyed. If a plan is running, set replace=true to end it and start this one. " +
                      "The answer is the plan summary with the same progress values as get_plan's current. " +
-                     "Follow progress with get_plan / get_flight_events. " +
+                     "To wait for the plan to progress or end, call wait_flight_events with since set to the last_seq that " +
+                     "get_flight_events returned before you submitted the plan, and plan_id set to the id in this answer. " +
                      "list_plan_fields explains the abort_on keys, the plan end reasons and the response fields.")]
         public async Task<string> SubmitPlan(
             [Description("Plan object: {\"steps\":[{\"type\":\"wait\",\"params\":{\"seconds\":5}}]}")] JsonElement plan,
