@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V06_03 새 부품의 기본 그룹과 저장·편집·발사 뒤 지정 유지</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V06_03 새 부품의 기본 그룹과 저장·편집·발사 뒤 지정 유지</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 5건(`R06-A21`~`R06-A25`)이 모두 통과했다. 실제 `mcp__kspbridge__*` 호출로 저장·불러오기 뒤 그룹 유지, 발사 뒤 `action_group` 단계로 태양전지 전개, 편집 도구 8개를 부른 뒤 남는 부품의 그룹 유지, 거절된 편집 뒤 그대로, 새 부품(루트·노드 부착·표면 부착·대칭·교체)의 불빛 켜기 동작이 `light`에 드는 것을 모두 보았다.</strong></p>
+  <p class="counts"><span class="pass">통과 5</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음. 다만 `R06-A25`의 "게시 전 값과 견줌"은 할 수 없었다(아래 "확인하지 못한 것").</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T06_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-16</td></tr>
+  <tr><th>확인한 커밋</th><td>e4140f2 + 작업 트리(`T06_01`~`T06_03` 구현이 모두 들어 있음. 모드·서버 세대 2로 게시된 상태, 확인 중 다시 게시하지 않음)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R06-A21</td><td>저장하고 불러온 기체의 부품마다 동작별 그룹이 저장 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출. 기체 S(부품 6개)에서 `editor_set_action_groups`로 지정한 뒤 `editor_save` `sdd-v06-rt` → `editor_load`(`part_count` 6) → `wait_ready`. 불러온 `editor_get_ship`의 부품 id·이름·부모·대칭·위치가 저장 전과 같았고, 부품 6개의 `editor_get_actions`가 `before`와 모든 줄에서 같았다. 태양전지 둘의 `ExtendPanelsAction` `["light","3"]`, `ExtendAction` `["brakes","abort","1"]`, 그립 패드 `G1`의 부품 자체 동작 `["6"]`(짝 `G2`는 `[]`), 도킹 포트 `ToggleAction` `["light"]`, 나머지 동작은 모두 `[]`.</td></tr>
+  <tr><td>R06-A22</td><td>발사 뒤 `action_group` 단계로 그룹을 켜면 지정한 전개 동작이 실행된다</td><td class="pass">통과</td><td>실제 MCP 호출과 비행 세이브 파일 읽기. `sdd-v06-deploy`(`probeCoreOcto.v2` + `solarPanels2` 대칭 2, `ExtendPanelsAction`을 그룹 `1`에, 짝도 `["1"]`) `debug_launch` → `wait_ready`(FLIGHT) → `debug_save` `sdd-v06-before`: 두 태양전지 `deployState = RETRACTED`. `submit_plan` `action_group` `{"group":"1","state":"on"}` + `wait` 10초 → 계획 `completed`, 사건 `action_group_changed`(`group` `"1"`, `state` true). `debug_save` `sdd-v06-after`: 두 태양전지 `deployState = EXTENDED`.</td></tr>
+  <tr><td>R06-A23</td><td>편집 성공 뒤 남는 부품의 동작별 그룹이 편집 바로 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출. 기체 B(부품 9개)에 부품 자체 동작 `ToggleSameVesselInteraction`으로 표지 `1`~`7`을 단 뒤(`mark0`) 편집 8개를 차례로 불러, 편집마다 같은 id로 남은 부품(첫 7번은 아홉 부품 전부, 제거·교체 뒤에는 남은 부품 전부)의 `editor_get_actions`를 모두 불러 `mark0`과 비교했다. 모든 비교에서 표지 `1`~`7`과 도킹 포트의 `light`, 나머지 `[]`가 그대로였다. 성공한 편집 도구 8개: `editor_attach_surface`, `editor_move`, `editor_set_stage`, `editor_swap_stages`, `editor_set_part_settings`, `editor_remove`, `editor_replace`, `editor_set_root`(순서 11의 7개 전부와 순서 12의 `editor_set_root`). 순서 11의 거절된 편집은 없었다.</td></tr>
+  <tr><td>R06-A24</td><td>거절된 편집 뒤 부품마다 동작별 그룹이 요청 전과 같다</td><td class="pass">통과</td><td>실제 MCP 호출. `editor_remove` id=100001(루트): `bad_request`("part 100001 is the root part and cannot be removed; use editor_new to start over"). `editor_attach_node` target=100001 target_node=`top`: `bad_request`("node 'top' of part 100001 is already used by part 100011"). 거절 바로 뒤 남은 부품 8개(`L`은 이미 제거됨, 교체로 생긴 도킹 포트 100011 포함)의 `editor_get_actions`가 요청 전과 같았다.</td></tr>
+  <tr><td>R06-A25</td><td>새로 붙인 부품과 교체로 생긴 부품의 동작이 게임 기본 그룹에 든다</td><td class="pass">통과</td><td>실제 MCP 호출과 기본 제공 craft 파일 읽기. `mk1-3pod` 루트 `M`(100001), `editor_attach_node` `dockingPort2` `D2`(100002)·`fuelTank` `F`(100003), `editor_attach_surface` `dockingPort2` 대칭 2(`D3` 100004, `D4` 100005; 대칭으로 둘이 생김). `M`·`D2`·`D3`·`D4`의 `ModuleColorChanger` `ToggleAction`이 모두 `["light"]`, 그 부품들의 다른 모든 동작과 `F`의 모든 동작이 `[]`. `editor_replace` id=`D2` → `mk1pod.v2`(`M2` 100006, 응답 `removed` [100002]): `M2`의 `ToggleAction`이 `["light"]`, 다른 모든 동작 `[]`. 순서 15의 `Ships/VAB/Kerbal X.craft`(게임 설치 폴더 기준)의 `mk1-3pod_*` 부품 `ModuleColorChanger`의 `ToggleAction` `actionGroup = Light`와 같다. 단, 게시 전 값과의 비교는 하지 못했다(아래).</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details>
+  <summary><b>R06-A21</b> 저장·불러오기 뒤 그룹 유지 (실제 MCP 호출)</summary>
+  <ul>
+    <li>기체 S 만들기: `editor_place_root` `probeCoreOcto.v2`(100001), `editor_attach_surface` `solarPanels2` 높이 0 각도 90 대칭 2(`A1` 100002, `A2` 100003), `editor_attach_surface` `sGripPad` 높이 0 각도 0 대칭 2(`G1` 100004, `G2` 100005), `editor_attach_node` top `dockingPort2`(`D` 100006). 모두 성공했고 대칭 짝이 `editor_get_ship`에 서로 들어 있었다.</li>
+    <li>지정(`editor_set_action_groups`, `symmetry` 없음): `A1` 모듈 0 `ExtendPanelsAction` add `["3","light"]` → `A2`도 같은 값. `A1` `ExtendAction` add `["1","gear","brakes","abort"]` 뒤 remove `["gear"]` → 두 부품 `["brakes","abort","1"]`. `G1` 부품 자체의 `ToggleSameVesselInteraction` add `["6"]` → `G1`만 바뀜(`G2`는 `[]`, 응답 `parts`가 `G1` 하나).</li>
+    <li>`before`: 위 값과 같고 도킹 포트 `D`의 모듈 2 `ToggleAction` `["light"]`, 그 밖의 모든 동작 `[]`. 부품 순서 100001~100006.</li>
+    <li>`editor_save` `sdd-v06-rt` → `editor_load`(`source` save, `part_count` 6) → `wait_ready`. 불러온 부품 순서와 id가 저장 전과 같았다. `after`가 `before`와 부품 6개 모두 같았다.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>R06-A22</b> 발사 뒤 작동 (실제 MCP 호출 + 비행 세이브 읽기)</summary>
+  <ul>
+    <li>기체: `probeCoreOcto.v2` + `solarPanels2` 둘(100002, 100003). `editor_set_action_groups` id=100002 모듈 0 `ExtendPanelsAction` add `["1"]`, `editor_get_actions`로 두 태양전지가 `["1"]`임을 확인. `editor_save` `sdd-v06-deploy`.</li>
+    <li>발사: `debug_launch` craft `sdd-v06-deploy` facility VAB → `{"accepted":true,"site":"LaunchPad"}`, `wait_ready` FLIGHT. `get_flight_events`의 `last_seq` 2. `debug_save` `sdd-v06-before.sfs` 2168행·2288행 `deployState = RETRACTED`, `ExtendPanelsAction`의 `actionGroup = Custom01`(저장 파일에 지정이 그대로 있음).</li>
+    <li>`submit_plan`(계획 id 1): 단계 `action_group` 그룹 `1` `on`, `wait` 10초. `wait_flight_events`로 사건 `plan_submitted`(seq 3), `step_started`(4), `action_group_changed`(5, group `"1"`, state true), `step_completed`(6), `step_started`(7), `step_completed`(8)를 받았다. `get_status`의 계획 `state` `completed`, `end_reason` `completed`.</li>
+    <li>`debug_save` `sdd-v06-after.sfs` 2168행·2288행 `deployState = EXTENDED`. 계획이 끝난 뒤 UT 3793.16, 상황 PRELAUNCH, 고도 73.1 m.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>R06-A23·R06-A24</b> 편집 뒤 지정 유지, 거절된 편집 (실제 MCP 호출)</summary>
+  <ul>
+    <li>기체 B: `probeCoreOcto.v2` `P` 100001, `fuelTank` `T` 100002(P의 bottom), `liquidEngine.v2` `E` 100003(T의 bottom), `dockingPort2` `D` 100004(P의 top), `radialDecoupler` 대칭 2 `R1`·`R2` 100005·100006(T 표면), `solarPanels2` 대칭 2 `S1`·`S2` 100007·100008(P 표면), `strutConnector` `L` 100009(`editor_attach_link` T→E, 높이 -0.3). 모두 성공.</li>
+    <li>`mark0`: `ToggleSameVesselInteraction` add `P` `["1"]`, `T` `["2"]`, `E` `["3"]`, `D` `["4"]`, `R1` `["5"]`(`R2`도), `S1` `["6"]`(`S2`도), `L` `["7"]`. 나머지 모든 동작 `[]`, `D`의 `ToggleAction`만 `["light"]`(새 부품의 게임 기본 그룹).</li>
+    <li>편집 순서와 새로 생긴 부품: 1) `editor_attach_surface` T에 `solarPanels2`(100010, 새 부품) 2) `editor_move` S1 [0,0.05,0](짝 `S2`도 움직임) 3) `editor_set_stage` R1 stage 2(응답에서 단계는 1 그대로, 단계 번호 재정렬로 보임. 호출은 성공하고 `changed` [100005,100006]) 4) `editor_swap_stages` 0↔1(`editor_get_stages`에 단계 1(디커플러)·0(엔진) 둘이 있었음. 응답 `changed` [100003,100005,100006]) 5) `editor_set_part_settings` T `LiquidFuel` 100 6) `editor_remove` L(100009) 7) `editor_replace` D → `dockingPort2`(새 id 100011, 표지 `4`는 옮기지 않음, 범위 밖).</li>
+    <li>편집마다 같은 id로 남은 부품 전부의 `editor_get_actions`를 불러 `mark0`과 견줬다. 모두 같았다. 교체로 생긴 100011은 표지 없이 `ToggleAction` `["light"]`, 나머지 `[]`였다.</li>
+    <li>거절: `editor_remove` id=100001 → `bad_request`, `editor_attach_node` target=100001 target_node=`top` part=`fuelTank` → `bad_request`. 둘 뒤에 남은 부품 8개를 불러 요청 전과 같음을 확인했다.</li>
+    <li>마지막 편집 `editor_set_root` id=100002: 성공(`changed` [100001,100002], 루트가 `fuelTank`로 바뀜). 같은 id의 부품 8개(100001, 100002, 100003, 100005, 100006, 100007, 100008, 100011)가 모두 `mark0`(또는 직전 값)과 같았다.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>R06-A25</b> 새 부품의 기본 그룹 (실제 MCP 호출 + 기본 제공 craft 읽기)</summary>
+  <ul>
+    <li>`M` `mk1-3pod`의 동작: 부품 자체 3개 `[]`, `ModuleCommand`(0) `MakeReferenceToggle` `[]`, `ModuleReactionWheel`(1) 4개 `[]`, `ModuleColorChanger`(2) `ToggleAction` `["light"]`, `ModuleScienceExperiment`(3) 2개 `[]`, `ModuleScienceContainer`(4) `CollectAllAction` `[]`, `ModuleRCSFX`(10) `ToggleAction` `[]`.</li>
+    <li>`D2`·`D3`·`D4` `dockingPort2`: `ModuleColorChanger`(2) `ToggleAction` `["light"]`, `ModuleDockingNode`(0)의 동작 8개와 부품 자체 3개 모두 `[]`. `F` `fuelTank`: 동작 3개 모두 `[]`.</li>
+    <li>`M2` `mk1pod.v2`(교체로 생긴 부품): `ModuleColorChanger`(2) `ToggleAction` `["light"]`, 나머지 11개 동작 `[]`.</li>
+    <li>게임 에디터로 만든 값: `Ships/VAB/Kerbal X.craft` 15행 `part = mk1-3pod_4294320818`의 `ModuleColorChanger` MODULE 안 `ToggleAction`의 `actionGroup = Light`.</li>
+    <li>이 기준을 보려고 `R06-A21`~`R06-A23`의 새 부품에서도 `dockingPort2`의 `ToggleAction`이 `["light"]`로 나오는 것을 같이 보았다(`D`, 교체로 생긴 100011).</li>
+  </ul>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>`R06-A25`의 "고치기 전 값과 견줌": 이미 `T06_03` 변경이 게시되어 있어 옛 빌드의 `ToggleAction`이 `None`이던 것을 이번에 다시 보지 못했다. 태스크 작성 때 실행으로 확인한 값(옛 craft에서 `None`, 지운 craft에서 `Light`)에 기댄다. 수용 기준의 판정(새 부품이 `light`에 든다)에는 영향이 없다.</li>
+  <li>태스크 위험 1: `R06-A25`가 보는 부품(`mk1-3pod`, `mk1pod.v2`, `dockingPort2`, `fuelTank`) 밖에서 `ACTIONS`를 뺀 뒤 게임 에디터와 같은 값이 되는지(`ModuleAnimateGeneric`을 쓰는 부품 등)는 확인하지 못했다.</li>
+  <li>`R06-A23`의 `editor_set_stage`: 요청한 단계 2를 준 뒤에도 응답의 부품 단계가 1 그대로였다(단계 번호가 0부터 다시 매겨진 결과로 보이나 확인하지 않았다). 이 호출은 성공했고 그룹은 유지됐지만, 단계가 실제로 바뀌는 경우의 그룹 유지는 `editor_swap_stages`(단계가 실제로 바뀜)로 보았다.</li>
+  <li>`R06-A22`: 기류에서 가려지지 않은 태양전지 한 종류(`solarPanels2`)만 시험했다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>검증 경로: 모든 판정은 실제 `mcp__kspbridge__*` 호출(`get_status`, `wait_ready`, `editor_enter`, `editor_new`, `editor_place_root`, `editor_attach_node`, `editor_attach_surface`, `editor_attach_link`, `editor_get_ship`, `editor_get_actions`, `editor_set_action_groups`, `editor_save`, `editor_load`, `editor_move`, `editor_set_stage`, `editor_get_stages`, `editor_swap_stages`, `editor_set_part_settings`, `editor_remove`, `editor_replace`, `editor_set_root`, `editor_leave`, `debug_launch`, `debug_save`, `get_flight_events`, `submit_plan`, `wait_flight_events`, `debug_space_center`)와 저장 파일 읽기(비행 세이브 둘, 기본 제공 `Kerbal X.craft`)로 했다. 서버·모드를 직접 호출한 결과로 판정한 것은 없다.</li>
+    <li>시작 `get_status`: SPACECENTER, `ready` true, 비행·계획 없음, 모드 `mod_logic` 0.1.349.11391, 세대 2. 세이브 `Test`(샌드박스)는 Orchestrator가 확인한 것으로 보았다.</li>
+    <li>게시: 이 검증 중 다시 게시하지 않았다. KSP·Loader를 건드리지 않았다.</li>
+    <li>남긴 것: 열린 장면 SPACECENTER. 발사한 시험 기체 `sdd-v06-deploy`(상황 PRELAUNCH)는 세이브 `Test`의 `saves/Test/persistent.sfs`에 `VESSEL`로 남았다(발사대, 사람이 정리). 이전 세이브나 `persistent.sfs`는 되돌리지 않았다.</li>
+    <li>지운 것: 시험 craft `saves/Test/Ships/VAB/sdd-v06-rt.craft`, `sdd-v06-deploy.craft`, 사진 `thumbs/Test_VAB_sdd-v06-rt.png`, 비행 세이브 `saves/Test/sdd-v06-before.sfs`·`sdd-v06-after.sfs`와 그 `.loadmeta`. `sdd-v06*` 검색 결과 없음. 기본 제공 craft와 다른 파일은 건드리지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V06_02 에디터 액션 그룹 지정·해제 도구</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .wait { color: #1d4ed8; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #8a6100; background: #fdfaf2; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V06_02 에디터 액션 그룹 지정·해제 도구</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 18건(`R06-A4`~`R06-A20`, `R06-A27`)이 모두 통과했다. 샌드박스 `Test`에서 한 기준에 더해 경력 세이브 가에서 `R06-A10`, 세이브 나에서 `R06-A9`를 확인했고, `R06-A15`는 샌드박스·가·나 세 곳에서 모두 통과했다. 세이브 `Test` 복귀(순서 17)도 확인했고(`get_status` SPACECENTER, `ready=true`), 4절 문서 맞춤을 마쳤다.</strong></p>
+  <p class="counts"><span class="pass">통과 18</span><span class="fail">미달 0</span><span class="skip">미확인 0</span><span class="wait">대기 0</span></p>
+  <p>정해야 할 것: 없음.</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T06_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-16</td></tr>
+  <tr><th>확인한 커밋</th><td>e4140f2 + 작업 트리(T06_01~T06_03 구현이 든 작업 트리, 모드·서버 게시본 세대 2)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R06-A4</td><td>동작을 그룹에 더하면 응답과 뒤 조회가 그 그룹을 보인다</td><td class="pass">통과</td><td>실제 MCP 호출(순서 4). `A1`(100002)의 `ModuleDeployableSolarPanel`(모듈 번호 0) `ExtendPanelsAction`에 add=`["3"]` → 응답과 뒤 `editor_get_actions` 모두 `["3"]`, 이어 add=`["light"]` → 둘 다 `["light","3"]`.</td></tr>
+  <tr><td>R06-A5</td><td>빼면 응답과 뒤 조회에서 사라진다</td><td class="pass">통과</td><td>실제 MCP 호출(순서 4). remove=`["3"]` → 응답과 뒤 조회 모두 `["light"]`.</td></tr>
+  <tr><td>R06-A6</td><td>이미 그 상태인 더하기·빼기는 성공이고 변화 없음</td><td class="pass">통과</td><td>실제 MCP 호출(순서 4). add=`["light"]`(이미 든 그룹), remove=`["3"]`(들지 않은 그룹) 모두 `ok`, 응답과 뒤 조회가 `["light"]` 그대로.</td></tr>
+  <tr><td>R06-A7</td><td>14개 이름을 받는다</td><td class="pass">통과</td><td>실제 MCP 호출(순서 5). `ExtendAction`에 14개 이름 한 요청으로 add → 성공, `groups`가 `["gear","light","brakes","abort","1",…,"10"]`. 같은 14개로 remove → 성공, `[]`.</td></tr>
+  <tr><td>R06-A8</td><td>받지 않는 이름은 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출(순서 6). `stage`, `sas`, `rcs`, `Light`, `Custom01`, `0`, `11`, `""`, `["light","none"]`, remove `["sas"]` 열 요청 모두 `bad_request`이고 이유에 그 이름이 들어 있다(예: `'add' has the group name 'stage', which cannot be assigned; use one of: 1, 2, …, abort`).</td></tr>
+  <tr><td>R06-A9</td><td>경력 세이브 나: 기본 그룹은 되고 사용자 그룹은 거절</td><td class="pass">통과</td><td>실제 MCP 호출(순서 16). 세이브 나(`Test2_VAB05`, 에디터 시설 `lvl` 0.5, 사용자가 불러 우주센터에 둠; `get_status` SPACECENTER, `ready=true`)에서 `editor_enter` VAB, `editor_new`, `editor_place_root` `mk1pod.v2`(id 100001). 부품 자체 동작 `ToggleSameVesselInteraction`에서: add `["1"]`, add `["10"]`, remove `["1"]`은 `bad_request`(`the action groups 1 are locked at this editor's facility level`, `…groups 10 are locked…`). add `["light"]`는 성공(`["light"]`), 이어 add `["gear"]`는 성공(`["gear","light"]`), remove `["light"]`는 성공(`["gear"]`). 마지막 `editor_get_actions`도 `["gear"]`였고 그 부품의 다른 동작은 그대로였다(`ModuleColorChanger` `ToggleAction`의 기본 `["light"]` 포함). 기대(사용자 그룹 잠김, 기본 그룹 열림)와 같았다.</td></tr>
+  <tr><td>R06-A10</td><td>경력 세이브 가: 14개 그룹 모두 거절</td><td class="pass">통과</td><td>실제 MCP 호출(순서 15). 사용자가 불러온 경력 세이브 가(우주센터, `get_status` `scene=SPACECENTER`, `ready=true`)에서 `editor_enter` VAB, `editor_new`(`part_count` 0), `editor_list_parts`(9개뿐이라 미연구 부품이 빠지는 경력 세이브), `editor_place_root` `mk1pod.v2`. 그 부품 자체 동작 `ToggleSameVesselInteraction`(id 100001)에 add `["1"]`, add `["10"]`, add `["gear"]`, add `["light"]`, add `["brakes"]`, add `["abort"]`, remove `["1"]`, remove `["light"]` 여덟 요청이 모두 `bad_request`였고 이유가 잠금이었다(예: `the action groups gear are locked at this editor's facility level`, `…groups 1 are locked…`).</td></tr>
+  <tr><td>R06-A11</td><td>지정할 수 있는 동작이 아니면 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출(순서 7). `module_index`=99, -1, 모듈 0의 `NoSuchAction`, 모듈 번호 생략+`ExtendPanelsAction`, 모듈 0+`ToggleSameVesselInteraction`, `D`(100006)의 모듈 0 `DecoupleAction` 여섯 요청 모두 `bad_request`(예: `part 100002 has no assignable action 'NoSuchAction' in module 0; see editor_get_actions`, `'module_index' must be a whole number from 0`).</td></tr>
+  <tr><td>R06-A12</td><td>대칭 짝의 같은 동작도 바뀐다</td><td class="pass">통과</td><td>실제 MCP 호출(순서 8). `A1` `RetractAction` add=`["4"]`(`symmetry` 없음) → 응답 `parts`가 [100002, 100003] 순(요청한 부품이 먼저), 둘의 `RetractAction`이 `["4"]`. 뒤 조회도 둘 다 `["4"]`.</td></tr>
+  <tr><td>R06-A13</td><td>`symmetry`=false면 짝은 그대로</td><td class="pass">통과</td><td>실제 MCP 호출(순서 9). `A1`의 부품 자체 동작 `SetSameVesselInteraction` add=`["5"]`, `symmetry`=false → `parts`가 [100002]뿐, `A1` `["5"]`, 뒤 조회에서 `A2`의 같은 동작은 `[]`.</td></tr>
+  <tr><td>R06-A14</td><td>`mapActionsToSymmetryParts`가 거짓인 부품은 그 부품만</td><td class="pass">통과</td><td>실제 MCP 호출(순서 10). `G1`(100004, `sGripPad`)의 `ToggleSameVesselInteraction` add=`["6"]`, `symmetry` 없음 → `parts`가 [100004]뿐, `G1` `["6"]`, 뒤 조회에서 `G2`(100005)의 같은 동작은 `[]`. 위험 2의 가정(cfg 읽음)이 실제로 맞았다.</td></tr>
+  <tr><td>R06-A15</td><td>거절 뒤 모든 부품의 동작 그룹이 거절 전과 같다</td><td class="pass">통과</td><td>샌드박스 부분은 실제 MCP 호출(순서 13)로 통과. 4~10번 성공 뒤 여섯 부품의 `editor_get_actions`(`snap2`)를 적고, 6·7·11·12번의 거절 요청 24건(6번 열 건, 7번 여섯 건, 11번 두 건, 12번 여섯 건)을 그대로 다시 불렀다. 모두 `bad_request`였고 뒤 여섯 부품 조회가 `snap2`와 응답 전체가 같았다(`A1`: Set=`5`, ExtendPanels=`gear`, Retract=`4`; `A2`: Retract=`4`; `G1`: Toggle=`6`; `P`·`G2`는 전부 `[]`; `D`는 기본 `light`만). 경력 세이브 가 부분(순서 15)도 통과: 여덟 요청이 거절된 뒤 `mk1pod.v2`의 `editor_get_actions`가 요청 전과 응답 전체가 같았다(모든 동작 `[]`, `ModuleColorChanger` `ToggleAction`만 기본 `["light"]`). 경력 세이브 나 부분(순서 16)도 통과: 사용자 그룹 요청 add `"1"`, add `"10"`, remove `"1"` 세 건이 거절된 뒤 `mk1pod.v2`의 `editor_get_actions`가 요청 전과 응답 전체가 같았다(모든 동작 `[]`, `ToggleAction`만 기본 `["light"]`).</td></tr>
+  <tr><td>R06-A16</td><td>동작이 든 그룹 말고는 아무것도 바뀌지 않는다</td><td class="pass">통과</td><td>실제 MCP 호출(순서 14). 4~10번의 성공을 모두 마친 뒤 `editor_get_ship`(질량 0.204, 부품 여섯의 위치·부모·대칭 그대로), 부품마다 `editor_get_part_settings`, `editor_get_stages`(`[]`), `editor_get_crew`가 3번의 `snap1`과 응답 전체가 같았다.</td></tr>
+  <tr><td>R06-A17</td><td>없는 부품은 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출(순서 11). `editor_get_actions` id=99999999와 `editor_set_action_groups` id=99999999 모두 `bad_request`(`no part with id 99999999 in the ship; see editor_get_ship`).</td></tr>
+  <tr><td>R06-A18</td><td>바꿀 그룹이 없거나 겹치면 `bad_request`</td><td class="pass">통과</td><td>실제 MCP 호출(순서 12). (가) 둘 다 생략, (나) `[]`·`[]`, (다) add 생략·remove `[]`, (라) add `[]`·remove 생략은 `pass groups in 'add' and/or 'remove'`, (마) add `["1"]`·remove `["1"]`은 `the same group is in both 'add' and 'remove': 1`, (바) add `["1","2"]`·remove `["2"]`은 `…: 2`. 여섯 모두 `bad_request`.</td></tr>
+  <tr><td>R06-A19</td><td>응답 `parts`가 바뀐 부품이고 줄마다 뒤 조회와 같다</td><td class="pass">통과</td><td>실제 MCP 호출(순서 8·9·10). 응답 `parts`의 id 집합이 {100002,100003}, {100002}, {100004}이고 줄마다 바로 뒤 그 부품의 `editor_get_actions`와 같았다. 대칭 짝에 그 동작이 없어 건너뛰어지는 경우는 이 PC의 부품으로 만들 수 없어 확인하지 못했다(기준에 적힌 한계).</td></tr>
+  <tr><td>R06-A20</td><td>우주센터에서는 `not_ready`</td><td class="pass">통과</td><td>실제 MCP 호출(순서 14). `editor_leave`, `wait_ready`(SPACECENTER) 뒤 `editor_get_actions` id=1과 `editor_set_action_groups` id=1, `ExtendPanelsAction`, add=`["1"]` 모두 `not_ready`(`editor tools need the editor scene (now SPACECENTER); call editor_enter`).</td></tr>
+  <tr><td>R06-A27</td><td>도구 설명에 `R06-R21`이 적으라는 내용이 있다</td><td class="pass">통과</td><td>`ToolSearch`(`select:mcp__kspbridge__editor_set_action_groups`)가 불러온 설명에 (1) 받는 그룹 이름 14개(`"1"`~`"10"`, gear, light, brakes, abort)와 stage·sas·rcs는 받지 않는다는 것, (2) 대칭 짝에도 `symmetry` 기본 true로 같은 변경을 하고 `symmetry=false`로 끄며 `mapActionsToSymmetryParts`가 거짓인 부품(예: 그립 패드)은 그 부품만이라는 것, (3) 지정이 craft에 저장되고 발사 뒤 그 그룹 이름의 `action_group` 단계가 동작을 실행한다는 것이 들어 있다. 입력의 `module_index`·`action`은 `editor_get_actions`의 값이라고 적혀 있다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음.</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details>
+  <summary><b>시험 기체와 부품 id</b> (실제 MCP 호출)</summary>
+  <ul>
+    <li>세이브 `Test` 우주센터(`get_status`: SPACECENTER, ready, 비행·계획 없음, 모드 세대 2)에서 `editor_enter` VAB, `editor_new`로 빈 기체(`part_count` 0)를 만들었다.</li>
+    <li>`probeCoreOcto.v2`=`P`(100001), `solarPanels2` 둘=`A1`(100002)·`A2`(100003), `sGripPad` 둘=`G1`(100004)·`G2`(100005), `dockingPort2`=`D`(100006). `A1`·`A2`와 `G1`·`G2`가 서로의 `symmetry`에 들었다.</li>
+    <li>`A1`의 `ModuleDeployableSolarPanel`의 모듈 번호는 0이었다(태스크 문서는 "3번에서 적은 값"이라고만 적었다). `D`의 동작에 `DecoupleAction`이 없고(`noLongerAssignable`) `ModuleDockingNode`는 모듈 0이었다.</li>
+    <li>`snap0`에서 `A1`의 `ExtendPanelsAction`·`ExtendAction`·`RetractAction`과 부품 자체 동작의 `groups`는 모두 `[]`였다. `D`의 `ModuleColorChanger`(모듈 2) `ToggleAction`은 기본으로 `["light"]`가 들어 있었다.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>R06-A27</b> 도구 설명 (실제 MCP 클라이언트 도구 목록)</summary>
+  <p>게시 뒤 `ToolSearch`로 읽은 설명 첫머리: 동작을 그룹에 넣고 빼며 add·remove의 다른 그룹은 그대로 둔다. "Pass at least one group in add or remove, and not the same group in both." 이미 든 그룹 더하기·들지 않은 그룹 빼기는 변화 없는 성공. "Refused (nothing changes) for an unknown part or action, an unknown group name, groups the game keeps locked at the editor's facility level, or when nothing is to change."</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>세이브 나의 에디터 시설 레벨이 0.5라는 것은 Orchestrator가 `persistent.sfs`를 고쳤다는 말에 기댔다(상태 응답으로는 열린 세이브를 알 수 없다). 다만 사용자 그룹은 잠기고 기본 그룹은 열린 응답이 그와 맞는다. 이 시험은 세이브가 요구한 기본 그룹 `light`·`gear` 더하기·빼기만 보았고 `brakes`·`abort`는 세이브 나에서 시험하지 않았다(태스크 순서 16이 정한 범위).</li>
+  <li>세이브 가가 새 경력·시설 레벨 최저라는 것은 사용자의 말에 기댔다(상태 응답으로는 열린 세이브를 알 수 없다). 다만 잠금 이유 응답과 부품 목록(9개)이 그와 맞는다.</li>
+  <li>대칭 짝이 그 동작을 가지지 않아 건너뛰어지는 경우(`R06-A19`의 한계), 진행 중인 편집이 있어 `RequireNoPending()`이 `not_ready`를 내는 경우(태스크 위험 6): 이 PC의 부품과 MCP 도구로 만들 수 없어 실행하지 않았다.</li>
+</ul>
+
+<h2>사용자가 준비할 것</h2>
+<ul>
+  <li>없음. 세이브 가(순서 15)·세이브 나(순서 16)·`Test` 복귀(순서 17)를 모두 마쳤다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>검증 경로: 모든 판정은 실제 `mcp__kspbridge__*` 호출(`get_status`, `editor_enter`, `wait_ready`, `editor_new`, `editor_get_ship`, `editor_place_root`, `editor_attach_surface`, `editor_attach_node`, `editor_get_actions`, `editor_set_action_groups`, `editor_get_part_settings`, `editor_get_stages`, `editor_get_crew`, `editor_leave`)과 도구 목록 설명(`ToolSearch`)으로 했다. 서버·모드를 직접 호출한 결과로 판정한 것은 없다.</li>
+    <li>게시: 이 검증에서는 다시 게시하지 않았다. `T06_01` 검증 때 작업 트리 전체를 게시한 모드·서버 세대 2를 그대로 썼다.</li>
+    <li>순서 17: 사용자가 세이브 `Test`(샌드박스)를 다시 열었다고 알린 뒤 `get_status`가 `scene=SPACECENTER`, `ready=true`, 비행·계획 없음을 돌려줬다. 열린 세이브가 `Test`인지는 상태 응답으로 알 수 없어 사용자의 말에 기댔다.</li>
+    <li>KSP는 순서 15~16 사이 15:45에 새로 떴다(세대 `n` 2 → 1, 모드 논리 버전 0.1.349.11391은 같음). Orchestrator가 이전 로그가 정상 종료 흐름이고 `Crash!!!`가 없으며 검증 에이전트가 끈 것이 아님을 확인했다. 같은 게시본이라 판정에 영향이 없다.</li>
+    <li>남긴 것: 열린 장면은 SPACECENTER(세이브 `Test`). 시험 기체는 어느 세이브에서도 저장하지 않았고(`editor_leave`로 버림) craft 파일을 만들지 않았다. 세이브는 바꾸지 않았다. KSP·Loader는 건드리지 않았다.</li>
+    <li>문서 맞춤(4절): `R06` 스펙의 요구사항 `R06-R2`~`R06-R15`·`R06-R21`을 "반영", 수용 기준 `R06-A4`~`R06-A20`·`R06-A27`의 "최신 검증"을 `V06_02`, "지금 동작", `T06_02` 번호 대장 줄을 "끝남". `C06-E1`·`C06-I1`·`C06-I2`를 "반영"하고 `C06-I2` "코드" 칸을 채움. `D06_01`~`D06_04`의 "코드" 절. `T06_02` 상태 "끝남".</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

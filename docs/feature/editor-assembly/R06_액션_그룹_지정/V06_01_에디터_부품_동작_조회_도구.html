@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V06_01 에디터 부품 동작 조회 도구</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V06_01 에디터 부품 동작 조회 도구</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 3건(`R06-A1`, `R06-A2`, `R06-A26`)이 모두 통과했다. 실제 `mcp__kspbridge__editor_get_actions` 호출로 부품 11개(시험 craft 10개 + `dockingPort2`)의 동작·모듈 번호·그룹을 저장한 craft 파일과 줄마다 견주어 모두 맞았고, 도구 설명에 기준이 적으라는 세 내용이 들어 있다.</strong></p>
+  <p class="counts"><span class="pass">통과 3</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T06_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-16</td></tr>
+  <tr><th>확인한 커밋</th><td>e4140f2 + 작업 트리(작업 트리에는 이 태스크의 변경과 함께 `T06_02` 구현이 진행 중인 변경이 들어 있었다. 아래 "환경과 남긴 것" 참고)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R06-A1</td><td>`editor_get_actions`가 준 동작마다 그룹이 저장한 craft 파일의 그 동작 그룹과 같다</td><td class="pass">통과</td><td>실제 MCP 호출. 그룹을 손으로 넣은 craft를 불러와 다시 저장한 파일의 `actionGroup`(`Stage`, `RCS, SAS`, `Abort, Custom03`, `SAS`, `RCS`, `Custom02`, `None`)이 응답 `groups`(`["stage"]`, `["rcs","sas"]`, `["abort","3"]`, `["sas"]`, `["rcs"]`, `["2"]`, `[]`)와 부품 10개의 모든 줄에서 같았다.</td></tr>
+  <tr><td>R06-A2</td><td>`editor_get_actions`가 준 동작이 그 부품의 지정할 수 있는 동작 전부와 같다</td><td class="pass">통과</td><td>실제 MCP 호출. 표본 부품 7종(+ 시험 craft의 `sensorGravimeter`, 같은 부품 한 쌍씩)과 `dockingPort2`에서 응답의 (모듈 번호, 동작 이름) 집합이 저장한 파일의 모든 동작 노드에서 `active = False`와 `DecoupleAction`을 뺀 집합과 같았다. 부품 자체 동작 셋이 먼저 나오고 `title`은 모두 비어 있지 않았다.</td></tr>
+  <tr><td>R06-A26</td><td>`editor_get_actions` 도구 설명에 `R06-R20`이 적으라는 내용이 있다</td><td class="pass">통과</td><td>`ToolSearch`(`select:mcp__kspbridge__editor_get_actions`)가 불러온 설명에 (1) 부품 하나의 지정할 수 있는 동작과 든 그룹을 준다, (2) `editor_set_action_groups`로 그 모듈 번호·동작을 넣고 뺀다, (3) `stage`·`sas`·`rcs`는 목록에 있을 수 있으나 `editor_set_action_groups`로 넣고 빼지 못한다가 들어 있다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details>
+  <summary><b>R06-A1</b> 응답의 그룹이 저장한 craft 파일과 같다 (실제 MCP 호출 + 저장한 파일 읽기)</summary>
+  <ul>
+    <li>시험 craft: 기본 제공 `Ion-Powered Space Probe.craft`를 세이브 `Test`의 `Ships/VAB`에 `sdd-v06-groups.craft`로 복사하고 `actionGroup = None`인 줄 앞 다섯 줄을 차례로 `Stage`, `SAS, RCS`, `Custom03, Abort`, `SAS`, `RCS`로 바꿨다(`diff`로 이 다섯 줄만 다름을 확인). `editor_enter` VAB, `wait_ready`(EDITOR), `editor_load`(부품 10개), `editor_save` `sdd-v06-groups-rt`.</li>
+    <li>`editor_get_ship`으로 부품 10개의 id를 얻어 부품마다 `editor_get_actions`를 불렀다. 저장한 파일은 부품의 `ACTIONS`와 `MODULE`별 `ACTIONS` 노드를 줄마다 읽어 견줬다(`MODULE` 블록 순서 = `module_index`).</li>
+    <li>`probeCoreOcto.v2`: `ModuleCommand`(0) `MakeReferenceToggle` Stage → `["stage"]`, `HibernateToggle` `RCS, SAS` → `["rcs","sas"]`; `ModuleReactionWheel`(1) `CycleAction` `Abort, Custom03` → `["abort","3"]`, `Activate` `SAS` → `["sas"]`, `Deactivate` `RCS` → `["rcs"]`, `Toggle` `None` → `[]`. `commDish`: `ModuleDeployableAntenna`(0) `ExtendPanelsAction` `Custom02` → `["2"]`. 나머지 줄은 모두 `None` → `[]`.</li>
+    <li>그룹 값이 `None`이 아닌 노드 가운데 응답에 줄이 없는 것: 없음(`active = False`인 노드는 모두 `None`이었다).</li>
+    <li>`dockingPort2`를 기본으로 놓은 기체(`editor_new` → `editor_place_root` → `editor_save`)에서도 `ModuleColorChanger`(2) `ToggleAction`이 파일 `Light`와 응답 `["light"]`로 같았다.</li>
+    <li>`MODULE` 블록 수와 응답의 모듈 번호 범위 차이: 없음. 응답에 없는 모듈 번호(`probeCoreOcto.v2`의 2)는 동작 노드가 없는 모듈이었다.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>R06-A2</b> 응답의 동작 집합이 지정할 수 있는 동작 전부와 같다 (실제 MCP 호출 + 저장한 파일 읽기)</summary>
+  <ul>
+    <li>`probeCoreOcto.v2`: 응답 10줄 = 파일 11개 노드에서 `active = False`인 `ModuleDataTransmitter`(4) `StartTransmissionAction`을 뺀 것. 부품 자체 `ToggleSameVesselInteraction`·`SetSameVesselInteraction`·`RemoveSameVesselInteraction`이 맨 먼저, 이어 모듈 번호 0, 1, 3 순.</li>
+    <li>`rtg`(둘): 파일의 `ModuleGenerator`(0) 동작 셋이 모두 `active = False`라 응답에는 부품 자체 동작 셋만 있다.</li>
+    <li>`xenonTank`, `batteryPack`(둘): 부품 자체 동작 셋만 있고 파일도 같다. `ionEngine`: `ModuleEnginesFX`(0) 네 동작. `commDish`: 안테나(0) 셋과 `ModuleDataTransmitter`(1) 하나. `sensorThermometer`·`sensorGravimeter`: `ModuleEnviroSensor`(0) 하나, `ModuleScienceExperiment`(1) 둘. 모두 파일 집합과 같다.</li>
+    <li>`dockingPort2`: 파일에는 `ModuleDockingNode`(0)의 동작이 `DecoupleAction`을 포함해 9개인데 응답에는 `DecoupleAction`만 없고 나머지 8개가 있다. 이 PC의 `ADVANCED_TWEAKABLES`가 켜져 있어 `ToggleLockedAction`이 응답에 있고 파일에도 있다.</li>
+    <li>`title`은 모든 줄에서 비어 있지 않은 문자열(게임 언어 한국어)이었다.</li>
+    <li>집합 대조에 쓴 표본의 `MODULE`에 `isEnabled = False`는 없었다(`grep` 0건).</li>
+    <li>덧붙임(수용 기준 밖): 응답이 `bad_request`(없는 id 999)와 `not_ready`(SPACECENTER에서 호출)로 나오는 것도 실제 호출로 보았다. `R06-A17`·`R06-A20`의 `editor_set_action_groups` 쪽은 `T06_02`에서 본다.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>R06-A26</b> 도구 설명 (실제 MCP 클라이언트 도구 목록)</summary>
+  <p>`mcp__kspbridge__editor_get_actions`의 설명을 `ToolSearch`로 불러 읽었다(게시 뒤 처음 불렀을 때 바로 보였고 옛 설명이 아니었다). 입력 `id`의 설명은 "Part id from editor_get_ship"이다. 설명은 사용법만 적고 그룹 14개 이름의 나열은 없다(`T06_02`의 설명에 적는다는 태스크 설계와 같다).</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>`ADVANCED_TWEAKABLES`가 꺼졌을 때 고급 조절 동작이 빠지는 것, 꺼진 모듈(`isEnabled = False`)의 동작이 빠지는 것: 이 PC에서 설정을 바꾸지 않고 그런 부품도 없어 확인하지 못했다. `D06_03`의 게임 코드 읽음에만 기댄다(태스크 위험 4·5가 정한 확인하지 못하는 것이며 수용 기준 판정에는 쓰지 않았다).</li>
+  <li>`REPLACEWITHDEFAULT` 등 이름 표에 없는 그룹 비트가 든 동작의 `groups` 표시: 게임 데이터에서 일어나지 않아 실행으로 보지 못했다(단위 시험으로만).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>검증 경로: 모든 판정은 실제 `mcp__kspbridge__*` 호출(`get_status`, `wait_ready`, `editor_enter`, `editor_load`, `editor_save`, `editor_get_ship`, `editor_get_actions`, `editor_new`, `editor_place_root`, `editor_leave`)과 저장한 craft 파일 읽기로 했다. 서버·모드를 직접 호출한 결과로 판정한 것은 없다.</li>
+    <li>게시 전 `get_status`: SPACECENTER, ready, 비행·계획 없음. `dotnet build KspBridge.slnx` 오류 0 경고 0. `dotnet test KspBridge.slnx` 모든 시험 프로젝트 실패 0(`KspBridge.Mod.Modules.Editor.Tests` 190건 통과).</li>
+    <li>게시: `dotnet publish src/KspBridge.Mod.Core`(Mod 모듈 전체, `mod.data.versions.mod_logic` 0.1.349.5517 → 0.1.349.11391, `generation.n` 1 → 2), `dotnet publish src/KspBridge.Server.Modules.Editor`(서버 모듈 폴더 `H:\KspBridge.Server.MCP\modules`에 manifest 갱신, 서버 `generation` 1 → 2). 게시 뒤 `ready=true`, 장면 SPACECENTER 그대로.</li>
+    <li>작업 트리 주의: 확인 시점의 작업 트리에는 `T06_02`용 변경(`PartActions.Set`, `editor_set_action_groups` 등)이 이미 들어 있어 이 게시본에 함께 나갔다(`editor_set_action_groups`가 도구 목록에 보임). 이 보고서는 `editor_set_action_groups`를 쓰지 않았고 그 동작은 판정하지 않았다. 단위 시험이 155건 + 새 시험보다 많은 190건인 것도 이 때문이다.</li>
+    <li>남긴 것: 열린 장면은 SPACECENTER. 시험 craft 파일 `sdd-v06-groups.craft`, `sdd-v06-groups-rt.craft`, `sdd-v06-dock.craft`와 사진 `thumbs/Test_VAB_sdd-v06-groups.png`는 모두 지웠다(`sdd-v06*` 검색 결과 없음). 세이브는 바꾸지 않았다. KSP·Loader는 건드리지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
