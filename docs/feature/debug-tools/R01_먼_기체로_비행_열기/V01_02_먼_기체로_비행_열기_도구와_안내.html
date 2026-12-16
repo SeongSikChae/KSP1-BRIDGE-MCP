@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 먼 기체로 비행 열기 도구와 안내</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 먼 기체로 비행 열기 도구와 안내</h1>
+
+<div class="summary">
+  <p><strong><code>debug_fly_vessel</code>이 비행 장면과 우주센터에서 소유 기체(로드됨·로드 안 됨·궤도)를 열고, 실행 중 계획을 <code>new_flight</code>로 끝내며, 잘못된 입력·소유하지 않은 기체·에디터를 실패 전후 상태 변화 없이 거절해, 수용 기준 16개가 모두 통과다.</strong></p>
+  <p class="counts"><span class="pass">통과 16</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음(참고로 아래 "확인하지 못한 것"과 <code>R01-A2</code>의 <code>force</code> 사용을 읽을 것)</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-16</td></tr>
+  <tr><th>확인한 커밋</th><td>903751b + 작업 트리(구현 변경은 아직 커밋되지 않음)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+  <tr><th>시작 방법</th><td>사용자가 고른 "A: 첫 발사 뒤 복귀점"으로 시험 상태 <code>S1</code>의 순서를 바꿨다(<code>V01_01</code> "자세히")</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>검증 경로: 「MCP」는 실제 <code>mcp__kspbridge__*</code> 호출, 「단위 시험」은 <code>dotnet test tests/KspBridge.Mod.Modules.Debug.Tests/KspBridge.Mod.Modules.Debug.Tests.csproj</code>(총 73개, 실패 0, 끝 코드 0), 「실행」은 저장소 파일 읽기. <code>Vq</code>=<code>2708531065</code>(궤도 Kerbal X), <code>Vp</code>=<code>2885036395</code>(발사대 Kerbal X), <code>Va</code>=<code>1435349235</code>(Aeris 3A).</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>활성이 아닌 소유 기체로 열면 <code>reloading</code> 참과 같은 id·이름</td><td class="pass">통과</td><td>MCP: 비행 장면에서 <code>Vp</code>(<code>force</code> 참)와 <code>Vq</code>로, 우주센터에서 <code>Vq</code>로 불러 모두 <code>ok</code> 참, <code>reloading</code> 참, <code>id</code>·<code>name</code>("Kerbal X")이 직전 목록 항목과 같았다.</td></tr>
+  <tr><td>R01-A2</td><td>로드된 기체와 로드 안 된 기체 모두 성공</td><td class="pass">통과</td><td>MCP: 로드된 <code>Vp</code>(<code>force</code> 참 — 아래 "자세히")와 로드 안 된 <code>Vq</code>가 모두 <code>ok</code> 참, <code>reloading</code> 참. <code>force</code>를 안 준 호출로도 로드 안 된 <code>Vq</code>·<code>Vp</code>(<code>E3</code>, <code>E4</code>)가 성공했다.</td></tr>
+  <tr><td>R01-A3</td><td>열린 뒤 <code>wait_ready</code> <code>FLIGHT</code>, <code>active</code> 참이 하나이고 요청 id</td><td class="pass">통과</td><td>MCP: <code>Vp</code>·<code>Vq</code>(비행 장면), 계획 중 <code>Vp</code>, 우주센터의 <code>Vq</code>, 추가로 우주센터의 PRELAUNCH <code>Vq</code> 호출까지 다섯 번 모두 <code>wait_ready</code>가 <code>FLIGHT</code>로 성공하고, 이어 읽은 목록에서 <code>active</code> 참이 하나이며 요청 id였다.</td></tr>
+  <tr><td>R01-A5</td><td>활성 기체 요청은 <code>reloading</code> 거짓이고 아무것도 안 바뀐다</td><td class="pass">통과</td><td>MCP: (가) 계획 실행 중 <code>Vq</code>(활성) 호출: <code>reloading</code> 거짓, 직후 <code>get_status</code>가 <code>FLIGHT</code>·<code>ready</code> 참·기체 Kerbal X <code>ORBITING</code>·계획 1 <code>running</code>, <code>get_plan</code>도 같은 계획 실행 중(<code>remaining_s</code>만 줄어듦), <code>persistent.sfs</code> 수정 시각 같음. (나) 우주센터에서 연 뒤 비행 장면에서 <code>Vq</code>(PRELAUNCH)를 다시 불러 <code>reloading</code> 거짓이고 직후 <code>get_status</code> <code>FLIGHT</code>·<code>ready</code> 참, 목록의 <code>active</code> 참이 그 id.</td></tr>
+  <tr><td>R01-A6</td><td>에디터에서 <code>not_ready</code>와 장면 이름</td><td class="pass">통과</td><td>MCP: 장면 <code>EDITOR</code>에서 <code>ok</code> 거짓, <code>not_ready</code>, 메시지 "fly_vessel needs the space center (SPACECENTER) or the flight scene (FLIGHT) (now EDITOR)".</td></tr>
+  <tr><td>R01-A8</td><td>id 없음·1.5·-1·4294967296·"abc"는 <code>bad_request</code></td><td class="pass">통과</td><td>MCP: 다섯 호출 모두 <code>ok</code> 거짓, <code>bad_request</code>, <code>data</code> 없음. 메시지는 "'id' is required", 같은 "'id' must be a vessel id … (an integer 0..4294967295)" 셋(1.5, -1, 4294967296), "'id' must be a number"(문자열). 입력 스키마에 형이 없어도 <code>id</code>를 숫자로 보낸 정상 호출은 모두 받아들여졌다(<code>D01_13</code>의 위험이 드러나지 않음).</td></tr>
+  <tr><td>R01-A9</td><td>목록에 없는 id는 <code>bad_request</code></td><td class="pass">통과</td><td>MCP: <code>123456</code>으로 <code>ok</code> 거짓, <code>bad_request</code>, "no vessel has this id".</td></tr>
+  <tr><td>R01-A10</td><td>소유하지 않은 기체는 <code>force</code>와 상관없이 <code>bad_request</code></td><td class="pass">통과</td><td>MCP: 소행성 <code>2717421796</code>(<code>owned</code> 거짓)을 <code>force</code> 없이, 이어 <code>force</code> 참으로 불러 둘 다 <code>bad_request</code>, "vessel '소행성 YRJ-552' is not owned by the player".</td></tr>
+  <tr><td>R01-A11</td><td>판정: 저장 가능 검사 실패면 거절하고 메시지에 결과 이름</td><td class="pass">통과</td><td>단위 시험: <code>Decide_FlightNotActiveFailedCheckRejectsWithStatusName</code>, <code>Decide_NotOwnedWithFailedCheck_RejectsWithStatusName</code> 통과. 게임에서도 우연히 한 번 보았다(아래 "자세히", 참고).</td></tr>
+  <tr><td>R01-A12</td><td>판정: <code>force</code> 참이면 검사 결과와 무관하게 다시 열기</td><td class="pass">통과</td><td>단위 시험: <code>Decide_FlightNotActiveForceProceedsWhateverTheCheck</code> 통과.</td></tr>
+  <tr><td>R01-A13</td><td>판정: 저장할 게임 상태에 없으면 거절</td><td class="pass">통과</td><td>단위 시험: <code>Decide_NotInSavedStateRejects</code>와 <code>FindSavedIndex_*</code> 다섯 개 통과.</td></tr>
+  <tr><td>R01-A14</td><td>실패 호출 뒤 장면·계획·<code>persistent.sfs</code>·활성 기체가 그대로</td><td class="pass">통과</td><td>MCP: <code>E1</code>(오류 입력·없는 id·소유하지 않은 기체, 아홉 호출 묶음) 전후로 <code>persistent.sfs</code> 수정 시각이 모두 12:07:25.398, 장면 <code>FLIGHT</code>·<code>ready</code>, 계획 <code>current</code> 없음이 같고, 뒤 목록에서 <code>active</code> 참이 <code>Va</code> 그대로. <code>E5</code>(에디터) 호출 전후 수정 시각 12:09:36.776, 계획 상태 같음, 장면 <code>EDITOR</code> 그대로.</td></tr>
+  <tr><td>R01-A15</td><td>계획 실행 중 열기는 성공하고 계획이 <code>new_flight</code>로 끝난다</td><td class="pass">통과</td><td>MCP: <code>submit_wait</code>(300초)로 계획 1을 낸 뒤 <code>Vp</code>를 부르니 <code>ok</code> 참, <code>reloading</code> 참. <code>wait_ready</code> 뒤 <code>get_plan</code>의 <code>last</code>가 <code>id</code> 1, <code>state</code> <code>aborted</code>, <code>end_reason</code> <code>new_flight</code>.</td></tr>
+  <tr><td>R01-A20</td><td>도구 설명에 <code>wait_ready</code>가 있고 반복 <code>get_status</code> 안내가 없다</td><td class="pass">통과</td><td>MCP(새 서브에이전트가 ToolSearch로 받은 <code>description</code> 원문): "…so call wait_ready afterwards (it answers with scene=FLIGHT once ready)…"가 있고 <code>get_status</code>를 되풀이해 부르라는 문장이 없다.</td></tr>
+  <tr><td>R01-A22</td><td><code>ReadMe.md</code> 도구 표</td><td class="pass">통과</td><td>실행: <code>ReadMe.md</code> 116행이 <code>debug_list_vessels</code> 줄이고 "우주센터·비행 장면의 기체 목록 …"을, 118행이 <code>debug_fly_vessel</code> 줄을 담았다.</td></tr>
+  <tr><td>R01-A24</td><td>판정: 활성 소유 기체는 무엇이 와도 아무것도 바꾸지 않음</td><td class="pass">통과</td><td>단위 시험: <code>Decide_ActiveOwnedIsAlreadyWhateverElse</code> 통과. 게임에서도 <code>R01-A5</code>의 활성 기체 호출이 <code>reloading</code> 거짓이었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>적힌 방법과 다르게 한 곳: <code>E2</code>에서 <code>force</code> 참 사용</b></summary>
+  <p><code>S1</code> 직후 활성 기체는 활주로의 Aeris 3A(<code>PRELAUNCH</code>)였다. 이 기체는 브레이크 없이 활주로를 천천히 굴러(<code>get_flight</code> 지면 속도 0.47 m/s, 다음 읽기 0.63 m/s로 오히려 늘어남) <code>force</code> 없는 <code>Vp</code> 호출이 두 번 모두 <code>bad_request</code>, "the game does not allow leaving the flight now (NOT_WHILE_MOVING_OVER_SURFACE); pass force=true to open the vessel anyway"로 거절됐다. 거절 전후 <code>persistent.sfs</code> 수정 시각은 같았다. 게임이 지면 위 움직임 때문에 저장 가능 검사를 통과시키지 않은 것이고 도구가 의도대로 거절한 것으로 본다. 이 거절은 <code>R01-R8</code>(메시지에 검사 결과 이름)을 실제 게임에서 본 것이다. <code>E2</code>를 이어 가려고 이 한 호출만 <code>force</code> 참으로 불렀다. 지상(대기 밖이 아닌 활주로 위, 승무원 탑승 PRELAUNCH)이라 승무원 사망 위험은 경고된 대기 비행과 다르다고 보았다. <code>force</code> 없는 열기는 그 뒤 <code>Vq</code>(비행 장면, <code>E2</code>), <code>Vp</code>(계획 실행 중, <code>E3</code>), 우주센터 <code>Vq</code>(<code>E4</code>)에서 모두 성공했다.</p>
+</details>
+<details>
+  <summary><b>호출 순서와 본 값(요약)</b></summary>
+  <ul>
+    <li><code>E1</code>: <code>Va</code> 활성, <code>S1</code> 직후. 호출 아홉 개를 연달아 부르고 앞뒤에 수정 시각·계획·상태를 읽었다(호출마다가 아니라 묶음 앞뒤 한 쌍). 호출마다 읽지 않은 것은 실패한 호출은 저장을 부르지 않으므로 수정 시각이 바뀌지 않는다는 구조에 기댄 단순화이며, 묶음 앞뒤가 같으므로 어느 호출도 바꾸지 않은 것은 맞다.</li>
+    <li><code>E2</code>: <code>L1</code>(<code>Va</code> 활성) → <code>Vp</code> 거부 2회 → <code>force</code> 참으로 <code>Vp</code> 성공 → <code>L2</code>(<code>Vp</code> 활성, <code>Va</code>·<code>Vp</code> 지상 <code>LANDED</code>) → <code>Vp</code> 재호출 <code>reloading</code> 거짓(전후 수정 시각 12:08:26.939 같음, 계획 없음 같음) → <code>Vq</code> 성공 → <code>L3</code>(<code>Vq</code> 활성 <code>loaded</code> 참, <code>Vp</code>·<code>Va</code> <code>loaded</code> 거짓, 거리 약 24만 m).</li>
+    <li><code>E3</code>: <code>submit_wait</code> 300초(계획 1, 시작 UT 1366) → <code>Vq</code>(활성) <code>reloading</code> 거짓, 전후 수정 시각 12:08:46.471 같음, <code>get_plan</code> 계획 1 <code>running</code> → <code>Vp</code> 성공 → <code>wait_ready</code> → 목록 <code>Vp</code> 활성 → <code>get_plan</code> <code>last</code> 계획 1 <code>aborted</code>/<code>new_flight</code>("scene load requested: FLIGHT", 종료 UT 1378.46).</li>
+    <li><code>E4</code>: <code>debug_space_center</code> → <code>wait_ready</code> <code>SPACECENTER</code> → 목록(<code>V01_01</code>) → <code>Vq</code> 성공 → <code>wait_ready</code> <code>FLIGHT</code> → 목록 <code>Vq</code> 활성(<code>Vp</code>·<code>Va</code>는 거리 약 18만 m의 <code>loaded</code> 거짓).</li>
+    <li><code>E5</code>: <code>debug_space_center</code> → <code>editor_enter</code> VAB → <code>wait_ready</code> <code>EDITOR</code> → <code>Vp</code> 호출 <code>not_ready</code>(<code>EDITOR</code>), 전후 수정 시각 12:09:36.776·계획 상태 같음 → <code>editor_leave</code> → <code>wait_ready</code> <code>SPACECENTER</code>.</li>
+    <li>추가 확인(<code>R01-A5</code> 정식 읽기를 채우려고): 되돌리기 뒤 우주센터에서 <code>Vq</code>(PRELAUNCH)를 열고(<code>reloading</code> 참, 목록 <code>active</code> 참 하나) 다시 같은 id로 부르니 <code>reloading</code> 거짓, 직후 <code>get_status</code> <code>FLIGHT</code>·<code>ready</code> 참, 목록 <code>active</code> 참이 <code>Vq</code>. 이어 한 번 더 되돌렸다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>단위 시험</b> 총 73개, 실패 0</summary>
+  <p><code>dotnet test tests/KspBridge.Mod.Modules.Debug.Tests/KspBridge.Mod.Modules.Debug.Tests.csproj</code>가 "통과! 실패 0, 통과 73, 전체 73"(변경 전 54개)을 냈다. <code>FlyVesselCheckTests</code> 16개(<code>ReadId_AcceptsTheEndsOfTheRange</code>, <code>ReadId_RejectsOutOfRangeFractionAndNaN</code>, <code>FindSavedIndex_*</code> 5개, <code>Decide_*</code> 9개)와 <code>VesselScenesTests</code> 3개가 새 시험이다. 이번 세션에서는 이 프로젝트의 시험만 돌렸고 <code>dotnet test KspBridge.slnx</code>와 <code>dotnet build KspBridge.slnx</code>는 돌리지 않았다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>대기 안·가속 중 저장 가능 검사 거절과 기체 수 상한으로 저장에서 빠지는 기체의 거절: 게임에서 만들지 않기로 했으므로(<code>D01_01</code>) 단위 시험으로만 판정했다. 활주로의 지면 속도 거절은 우연히 한 번 보았을 뿐 의도한 시험이 아니다.</li>
+  <li>승무원 없는 EVA 기록이 앞에 있을 때 순번이 어긋나는 위험(<code>D01_06</code>): 이 세이브에는 그런 기체가 없어 드러나지 않았다.</li>
+  <li><code>dotnet build KspBridge.slnx</code>·<code>dotnet test KspBridge.slnx</code> 전체: 이번 검증에서 다시 돌리지 않았다(Debug 시험 프로젝트와 게시는 성공).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 실행 중, 저장 슬롯 <code>Test</code>, Mod 논리 <code>0.1.349.5517</code>(앞 시도에서 게시). 게임 안 확인은 모두 실제 <code>mcp__kspbridge__*</code> 호출이다. 설명 읽기는 새 서브에이전트의 ToolSearch로 했다. 직접 호출·스크립트 진단은 하지 않았다(<code>persistent.sfs</code> 수정 시각 읽기만 읽기 전용으로 했다).</li>
+    <li>시험이 더한 기체: Kerbal X 2개와 Aeris 3A 1개(<code>V01_01</code>의 <code>S1</code>). 열기는 <code>persistent</code>를 성공마다 덮었다. <code>sdd-debug-tools-before</code>로 <code>debug_load</code> 뒤 <code>debug_space_center</code>로 두 번 되돌렸다.</li>
+    <li>끝난 뒤: 장면 SPACECENTER, <code>ready</code> 참, 활성 기체 없음, 계획 <code>current</code> 없음(<code>last</code>는 <code>E3</code>의 계획 1, <code>new_flight</code>). 목록 11개: 소행성 9, 혜성 1, 소유 Kerbal X 1개(<code>PRELAUNCH</code>, 발사대, 사용자가 알고 고른 결과).</li>
+    <li>참고: 장면을 바꾼 직후 <code>wait_ready</code> 성공 다음 <code>debug_list_vessels</code>가 <code>not_ready</code>("scene … is loading")로 거절된 일이 두 번 있었다(<code>V01_01</code> "자세히").</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음. 앞선 시도(2026-12-16, 우주센터에서 <code>S1</code> 1번 조건 불충족으로 멈춤, 게임 변경 없음)가 있었고 이 보고서가 첫 정식 판정이다.</li>
+</ul>
+
+</body>
+</html>
