@@ -1,6 +1,7 @@
 using KspBridge.Server.Contracts;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 [assembly: KspBridgeModule("debug")]
@@ -84,9 +85,10 @@ namespace KspBridge.Server.Modules.Debug
             => result.Ok && result.Data is JsonObject data && data["pending"] is JsonValue pending && pending.TryGetValue(out bool p) && p;
 
         [McpServerTool(Name = "debug_list_vessels", ReadOnly = true, Idempotent = true)]
-        [Description("List the vessels in the flight scene for testing: id (persistentId, for debug_switch_vessel), name, type, " +
-                     "situation, body, loaded (in the scene, so switchable without a reload), owned, active, distance_m from the active " +
-                     "vessel. Changes nothing. not_ready outside a ready flight scene.")]
+        [Description("List the vessels the game has loaded for testing, in the space center or the flight scene: id (persistentId, for " +
+                     "debug_switch_vessel), name, type, situation, body, loaded (in the scene, so switchable without a reload), owned, " +
+                     "active, distance_m from the active vessel. In the space center active is always false and distance_m is null. " +
+                     "Changes nothing. not_ready outside the space center and a ready flight scene.")]
         public async Task<string> DebugListVessels(CancellationToken cancellationToken)
             => (await bridge.CallAsync("debug", "list_vessels", null, cancellationToken)).ToJson();
 
@@ -101,6 +103,28 @@ namespace KspBridge.Server.Modules.Debug
             [Description("Switch even when the game's save check would refuse it")] bool force = false,
             CancellationToken cancellationToken = default)
             => (await bridge.CallAsync("debug", "switch_vessel", new JsonObject { ["id"] = id, ["force"] = force }, cancellationToken)).ToJson();
+
+        [McpServerTool(Name = "debug_fly_vessel", Destructive = true)]
+        [Description("Open the flight scene again with an owned vessel as the active vessel, also a vessel far away that debug_switch_vessel " +
+                     "cannot reach (the Tracking Station's Fly). Works in the space center and in the flight scene. Saves persistent first. " +
+                     "Answers {id, name, reloading}: reloading true means the flight scene is being opened with that vessel, so call " +
+                     "wait_ready afterwards (it answers with scene=FLIGHT once ready); reloading false means the vessel was already the " +
+                     "active vessel and nothing changed. A running plan ends with end_reason new_flight. not_ready outside the space " +
+                     "center and a ready flight scene. bad_request, with nothing changed, for an id that is missing or not an integer " +
+                     "0..4294967295, a vessel that does not exist or is not owned, a vessel the game would not save, or, in the flight " +
+                     "scene for a vessel that is not active, when the game's save check refuses (in atmosphere, under acceleration, moving " +
+                     "over the surface, about to crash, on a ladder; the message names the check result) unless force=true. force=true " +
+                     "skips only that check: leaving a vessel that flies in the atmosphere can make the game destroy it and mark its crew dead.")]
+        public async Task<string> DebugFlyVessel(
+            [Description("Vessel id from debug_list_vessels (an integer 0..4294967295). Required.")] JsonElement? id = null,
+            [Description("Open the vessel even when the game's save check would refuse it (flight scene only)")] bool force = false,
+            CancellationToken cancellationToken = default)
+        {
+            JsonObject args = new() { ["force"] = force };
+            if (id is JsonElement idValue)
+                args["id"] = JsonNode.Parse(idValue.GetRawText());
+            return (await bridge.CallAsync("debug", "fly_vessel", args, cancellationToken)).ToJson();
+        }
 
         [McpServerTool(Name = "debug_save", Destructive = true)]
         [Description("Save the current flight to <name>.sfs in this save folder (like F5, default name quicksave; overwrites). Does " +

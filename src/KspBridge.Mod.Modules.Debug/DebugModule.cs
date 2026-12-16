@@ -29,6 +29,7 @@ namespace KspBridge.Mod.Modules.Debug
             context.AddHandler("set_orbit.result", SetOrbitResult);
             context.AddHandler("list_vessels", _ => ListVessels());
             context.AddHandler("switch_vessel", SwitchVessel);
+            context.AddHandler("fly_vessel", FlyVessel);
             context.AddHandler("save", Save);
             context.AddHandler("load", Load);
             context.Subscriptions.Add(GameEvents.onGameSceneLoadRequested, scene => pendingOrbit?.Cancel("the scene changed to " + scene));
@@ -275,10 +276,27 @@ namespace KspBridge.Mod.Modules.Debug
 
         private static bool IsOwned(Vessel v) => v.DiscoveryInfo != null && v.DiscoveryInfo.Level == DiscoveryLevels.Owned;
 
+        /// <summary>
+        /// Requires the space center or a ready flight scene, in that order of checks: the scene, then a ready game, then (in
+        /// flight) an active vessel. Returns the active vessel in flight and null in the space center.
+        /// </summary>
+        private Vessel RequireVesselScene(string what)
+        {
+            if (!VesselScenes.Accepts(context.Session.Scene))
+                throw BridgeException.NotReady(VesselScenes.RefusalMessage(what, context.Session.Scene));
+            RequireReadyGame();
+            if (!context.Session.InFlight)
+                return null;
+            Vessel active = FlightGlobals.fetch != null ? FlightGlobals.ActiveVessel : null;
+            if (active == null)
+                throw BridgeException.NotReady(what + " needs an active vessel in the flight scene (now " + context.Session.Scene + ")");
+            return active;
+        }
+
         private object ListVessels()
         {
-            Vessel active = RequireFlight("list_vessels");
-            Vector3d activePos = active.GetWorldPos3D();
+            Vessel active = RequireVesselScene("list_vessels");
+            Vector3d activePos = active != null ? active.GetWorldPos3D() : default(Vector3d);
             List<object> vessels = new List<object>();
             foreach (Vessel v in FlightGlobals.Vessels)
             {
@@ -293,11 +311,75 @@ namespace KspBridge.Mod.Modules.Debug
                     ["body"] = v.mainBody != null ? v.mainBody.bodyName : null,
                     ["loaded"] = v.loaded,
                     ["owned"] = IsOwned(v),
-                    ["active"] = v == active,
-                    ["distance_m"] = (v.GetWorldPos3D() - activePos).magnitude,
+                    ["active"] = active != null && v == active,
+                    ["distance_m"] = active != null ? (object)(v.GetWorldPos3D() - activePos).magnitude : null,
                 });
             }
             return new Dictionary<string, object> { ["vessels"] = vessels };
+        }
+
+        /// <summary>
+        /// Opens the flight scene again with an owned vessel as the active vessel, also one far away: saves persistent and starts the
+        /// flight from it, as the game's Tracking Station "Fly" does. The index is the vessel's place in the saved list
+        /// (FlyVesselCheck.FindSavedIndex), not in the current vessel list, because a destroyed vessel or one dropped by the vessel
+        /// count limit ahead of it shifts the current index off the file's and opens another vessel. A vessel that is
+        /// already active changes nothing. Every refusal happens before the save is written. A running plan ends with new_flight
+        /// through the core session tracking when the flight scene load is requested.
+        /// </summary>
+        private object FlyVessel(Dictionary<string, object> args)
+        {
+            RequireVesselScene("fly_vessel");
+            string idProblem = FlyVesselCheck.ReadId(args.Num("id", required: true).Value, out uint id);
+            if (idProblem != null)
+                throw BridgeException.BadRequest(idProblem);
+            bool force = args.Bool("force");
+
+            Vessel active = context.Session.InFlight ? FlightGlobals.ActiveVessel : null;
+            Vessel target = null;
+            List<SaveCandidate> candidates = new List<SaveCandidate>();
+            foreach (Vessel v in FlightGlobals.Vessels)
+            {
+                if (v == null)
+                    continue;
+                candidates.Add(new SaveCandidate
+                {
+                    PersistentId = v.persistentId,
+                    Destroyed = v.state == Vessel.State.DEAD,
+                    IsPersistent = v.isPersistent,
+                    IsCommandable = v.isCommandable,
+                });
+                if (target == null && v.persistentId == id)
+                    target = v;
+            }
+            int savedIndex = FlyVesselCheck.FindSavedIndex(candidates, GameSettings.MAX_VESSELS_BUDGET, id);
+
+            bool inFlight = context.Session.InFlight;
+            string clearToSave = null;
+            if (inFlight && !force && target != null && target != active)
+                clearToSave = FlightGlobals.ClearToSave(logMsg: false).ToString();
+
+            SwitchDecision decision = FlyVesselCheck.Decide(new FlyFacts
+            {
+                Found = target != null,
+                Owned = target != null && IsOwned(target),
+                Active = target != null && target == active,
+                InFlight = inFlight,
+                InSavedState = savedIndex >= 0,
+                Name = target != null ? target.GetDisplayName() : null,
+            }, force, clearToSave);
+
+            switch (decision.Outcome)
+            {
+                case SwitchOutcome.Already:
+                    return new Dictionary<string, object> { ["id"] = id, ["name"] = target.GetDisplayName(), ["reloading"] = false };
+                case SwitchOutcome.Reject:
+                    throw BridgeException.BadRequest(decision.Reason);
+            }
+
+            context.Log("debug fly_vessel " + target.GetDisplayName() + (force ? " (force)" : ""));
+            GamePersistence.SaveGame("persistent", HighLogic.SaveFolder, SaveMode.OVERWRITE);
+            FlightDriver.StartAndFocusVessel("persistent", savedIndex);
+            return new Dictionary<string, object> { ["id"] = id, ["name"] = target.GetDisplayName(), ["reloading"] = true };
         }
 
         /// <summary>
