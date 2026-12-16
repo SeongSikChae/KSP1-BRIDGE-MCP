@@ -59,7 +59,15 @@ namespace KspBridge.Mod.Modules.Editor
             context.AddHandler("replace", args => editor.Replace(RequireEditor(), Id(args, "id"), args.Str("part", required: true)));
             context.AddHandler("move", args => editor.Move(RequireEditor(), Id(args, "id"), Vector(args, "offset"), Vector(args, "rotate")));
             context.AddHandler("part_settings", args => ShipEditor.PartSettingsOf(RequireEditor(), Id(args, "id")));
-            context.AddHandler("set_part_settings", args => editor.SetPartSettings(RequireEditor(), Id(args, "id"),
+            context.AddHandler("actions", args => ShipEditor.ActionsOf(RequireEditor(), Id(args, "id")));
+            context.AddHandler("set_action_groups", args =>
+            {
+                ShipConstruct ship = RequireEditor();
+                editor.RequireNoPending();
+                return ShipEditor.SetActionGroups(ship, Id(args, "id"), ModuleIndex(args), args.Str("action", required: true),
+                    args.Arr("add"), args.Arr("remove"), args.Bool("symmetry", true));
+            });
+            context.AddHandler("set_part_settings",args => editor.SetPartSettings(RequireEditor(), Id(args, "id"),
                 args.Arr("resources"), args.Arr("fields"), args.Bool("symmetry", true)));
             context.AddHandler("stages", _ => Staging.Describe(RequireEditor()));
             context.AddHandler("set_stage", args => editor.SetStage(RequireEditor(), Id(args, "id"), args.Num("stage", required: true).Value));
@@ -103,6 +111,17 @@ namespace KspBridge.Mod.Modules.Editor
                 return null;
             if (double.IsNaN(value.Value) || value.Value != Math.Floor(value.Value) || value.Value < int.MinValue || value.Value > int.MaxValue)
                 throw BridgeException.BadRequest("'seat' must be a whole number");
+            return (int)value.Value;
+        }
+
+        /// <summary>A module number: a whole number from 0, or null when absent (the part's own action).</summary>
+        private static int? ModuleIndex(Dictionary<string, object> args)
+        {
+            double? value = args.Num("module_index");
+            if (!value.HasValue)
+                return null;
+            if (double.IsNaN(value.Value) || value.Value != Math.Floor(value.Value) || value.Value < 0 || value.Value > int.MaxValue)
+                throw BridgeException.BadRequest("'module_index' must be a whole number from 0");
             return (int)value.Value;
         }
 

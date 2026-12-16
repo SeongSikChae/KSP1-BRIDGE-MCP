@@ -580,6 +580,11 @@ namespace KspBridge.Mod.Modules.Editor
 
         public static object PartSettingsOf(ShipConstruct ship, uint id) => PartSettings.Describe(RequirePart(ship, id));
 
+        public static object ActionsOf(ShipConstruct ship, uint id) => PartActions.Describe(RequirePart(ship, id));
+
+        public static object SetActionGroups(ShipConstruct ship, uint id, int? moduleIndex, string action, List<object> add, List<object> remove, bool symmetry)
+            => PartActions.Set(RequirePart(ship, id), moduleIndex, action, add, remove, symmetry);
+
         /// <summary>Parts that had symmetry partners before and have different ones in the settled ship.</summary>
         private static IEnumerable<uint> SymmetryCleared(Dictionary<uint, PartRelation> before, ShipConstruct ship)
         {
@@ -681,9 +686,10 @@ namespace KspBridge.Mod.Modules.Editor
         /// PART node of a new part with the game's defaults, written straight from the loaded prefab (never instantiated or
         /// changed). Value lines follow ShipConstruct.SaveShip; MODULE and RESOURCE nodes are written by the prefab's own
         /// modules and resources, so their default state (variants, staging toggles, amounts) is what the game would place.
-        /// Cloning the prefab into a temporary ShipConstruct and calling SaveShip throws in the editor (T006). EVENTS,
-        /// ACTIONS and PARTDATA are left out: the loader keeps the prefab state without them. Position, links, stage and the
-        /// craftID are set afterwards by CraftDoc; persistentId 0 is renumbered by the loader.
+        /// Cloning the prefab into a temporary ShipConstruct and calling SaveShip throws in the editor (T006). The part's own
+        /// EVENTS, ACTIONS and PARTDATA are left out, and the ACTIONS node is removed from each MODULE: without it the loader
+        /// leaves every action in the group the game gives a newly created part (the prefab's own groups are not copied).
+        /// Position, links, stage and the craftID are set afterwards by CraftDoc; persistentId 0 is renumbered by the loader.
         /// </summary>
         public static CfgNode NewPartNode(AvailablePart info)
         {
@@ -721,7 +727,10 @@ namespace KspBridge.Mod.Modules.Editor
             {
                 ConfigNode saved = new ConfigNode("MODULE");
                 module.Save(saved);
-                node.AddNode(ToCfg(saved));
+                CfgNode moduleNode = ToCfg(saved);
+                foreach (CfgNode actions in moduleNode.GetNodes("ACTIONS"))
+                    moduleNode.RemoveNode(actions);
+                node.AddNode(moduleNode);
             }
             foreach (PartResource resource in prefab.Resources)
             {

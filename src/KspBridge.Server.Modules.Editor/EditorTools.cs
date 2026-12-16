@@ -312,6 +312,51 @@ namespace KspBridge.Server.Modules.Editor
             CancellationToken cancellationToken = default)
             => Call("part_settings", new JsonObject { ["id"] = id }, cancellationToken);
 
+        [McpServerTool(Name = "editor_get_actions", ReadOnly = true, Idempotent = true)]
+        [Description("Actions of a part that can be put in action groups, each with its module (module name and module_index, " +
+                     "null for the part itself), action name, display title and the groups it is in. Action groups already set in a " +
+                     "craft show here. Put an action in a group or take it out with editor_set_action_groups using this module_index " +
+                     "and action. Groups named stage, sas and rcs can be in the list but editor_set_action_groups cannot add or " +
+                     "remove them.")]
+        public Task<string> EditorGetActions(
+            [Description("Part id from editor_get_ship")] long id,
+            CancellationToken cancellationToken = default)
+            => Call("actions", new JsonObject { ["id"] = id }, cancellationToken);
+
+        [McpServerTool(Name = "editor_set_action_groups", Destructive = false)]
+        [Description("Put an action of a part in action groups and/or take it out of them: add the groups in add, remove those in " +
+                     "remove; other groups the action is in stay. Name the action with the module_index and action of " +
+                     "editor_get_actions (omit module_index for the part's own actions). Group names are the 14 groups of the " +
+                     "action_group step: \"1\" to \"10\", gear, light, brakes, abort; no other name is accepted (not stage, sas or " +
+                     "rcs). Pass at least one group in add or remove, and not the same group in both. Adding a group the action " +
+                     "is already in or removing one it is not in is fine and changes nothing. Symmetry partners get the same " +
+                     "change unless symmetry=false; a part whose settings do not map actions to its symmetry partners " +
+                     "(mapActionsToSymmetryParts false, e.g. grip pads) changes only itself. Refused (nothing changes) for an " +
+                     "unknown part or action, an unknown group name, groups the game keeps locked at the editor's facility " +
+                     "level, or when nothing is to change. Answers parts: the part asked for first, then each symmetry partner " +
+                     "changed, each like editor_get_actions. The assignment is stored in the craft when saved, and after launch " +
+                     "the action_group step with that group name runs the action.")]
+        public Task<string> EditorSetActionGroups(
+            [Description("Part id from editor_get_ship")] long id,
+            [Description("Action name from editor_get_actions")] string action,
+            [Description("module_index from editor_get_actions; omit for the part's own actions")] int? module_index = null,
+            [Description("Group names to add to: \"1\"-\"10\", gear, light, brakes, abort")] string[]? add = null,
+            [Description("Group names to remove from: \"1\"-\"10\", gear, light, brakes, abort")] string[]? remove = null,
+            [Description("Change the symmetry partners' same action too (default true)")] bool symmetry = true,
+            CancellationToken cancellationToken = default)
+        {
+            JsonObject args = new() { ["id"] = id, ["action"] = action, ["symmetry"] = symmetry };
+            if (module_index is not null)
+                args["module_index"] = module_index;
+            if (add is not null)
+                args["add"] = Names(add);
+            if (remove is not null)
+                args["remove"] = Names(remove);
+            return Call("set_action_groups", args, cancellationToken);
+        }
+
+        private static JsonArray Names(string[] names) => new JsonArray(names.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+
         [McpServerTool(Name = "editor_set_part_settings", Destructive = false)]
         [Description("Change resource amounts (0..max) and/or module fields of editor_get_part_settings. Values out of range or " +
                      "unknown settings are refused before anything changes. Symmetry partners get the same values unless " +
