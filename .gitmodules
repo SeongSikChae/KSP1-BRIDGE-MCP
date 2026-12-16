@@ -1,0 +1,4 @@
+[submodule "Blueprints"]
+	path = Blueprints
+	url = https://github.com/SeongSikChae/Biz.Bizadm.KSP.Blueprints.git
+	branch = main
