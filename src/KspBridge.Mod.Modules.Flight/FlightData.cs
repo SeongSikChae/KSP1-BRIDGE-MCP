@@ -50,7 +50,7 @@ namespace KspBridge.Mod.Modules.Flight
         public bool OnRails;
     }
 
-    /// <summary>The active vessel's state read from the game (<see cref="FlightSnapshot"/>), with no game types in it.</summary>
+    /// <summary>The active vessel's state read from the game (<see cref="FlightSnapshot"/>; <see cref="Comm"/> by <see cref="CommSnapshot"/>), with no game types in it.</summary>
     public sealed class FlightData
     {
         public string Vessel;
@@ -127,5 +127,8 @@ namespace KspBridge.Mod.Modules.Flight
 
         public List<ResourceTotal> Resources = new List<ResourceTotal>();
         public BodyData BodyInfo;
+
+        /// <summary>The communication state; null unless <see cref="FlightInclude.Comm"/> was asked for.</summary>
+        public CommFacts Comm;
     }
 }

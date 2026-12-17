@@ -13,11 +13,12 @@ namespace KspBridge.Mod.Modules.Flight
         Stages = 1,
         Resources = 2,
         Body = 4,
+        Comm = 8,
     }
 
     /// <summary>
-    /// Builds the get_flight answer from <see cref="FlightData"/> (pure). The default answer is a light summary; the stage table,
-    /// resource list and body constants are added only when asked for (D005). Delta-v values come from the game's calculator
+    /// Builds the get_flight answer from <see cref="FlightData"/> (pure). The default answer is a light summary; the optional sections (the stage table,
+    /// resource list, body constants and communication state) are added only when asked for (D005). Delta-v values come from the game's calculator
     /// (D003) and are null with a reason while it has no values yet (C3).
     /// </summary>
     public static class FlightReport
@@ -25,6 +26,7 @@ namespace KspBridge.Mod.Modules.Flight
         public const string IncludeStages = "stages";
         public const string IncludeResources = "resources";
         public const string IncludeBody = "body";
+        public const string IncludeComm = "comm";
 
         /// <summary>Parses the include argument (a list of names); unknown or non-text items are bad_request.</summary>
         public static FlightInclude ParseInclude(object raw)
@@ -32,7 +34,7 @@ namespace KspBridge.Mod.Modules.Flight
             if (raw == null)
                 return FlightInclude.None;
             if (!(raw is List<object> items))
-                throw BridgeException.BadRequest("'include' must be a list of names (stages, resources, body)");
+                throw BridgeException.BadRequest("'include' must be a list of names (stages, resources, body, comm)");
             FlightInclude include = FlightInclude.None;
             foreach (object item in items)
             {
@@ -47,8 +49,11 @@ namespace KspBridge.Mod.Modules.Flight
                     case IncludeBody:
                         include |= FlightInclude.Body;
                         break;
+                    case IncludeComm:
+                        include |= FlightInclude.Comm;
+                        break;
                     default:
-                        throw BridgeException.BadRequest("unknown include item " + Describe(item) + "; use stages, resources or body");
+                        throw BridgeException.BadRequest("unknown include item " + Describe(item) + "; use stages, resources, body or comm");
                 }
             }
             return include;
@@ -124,6 +129,8 @@ namespace KspBridge.Mod.Modules.Flight
                     .ToList();
             if ((include & FlightInclude.Body) != 0)
                 answer["body_info"] = BodyInfo(d.BodyInfo);
+            if ((include & FlightInclude.Comm) != 0)
+                answer["comm"] = CommReport.Build(d.Comm);
             return answer;
         }
 

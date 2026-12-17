@@ -149,6 +149,24 @@ namespace KspBridge.Mod.Modules.Flight.Tests
         }
 
         [TestMethod]
+        public void Build_AddsCommOnlyWhenTheCommBitIsSet()
+        {
+            FlightData d = Pad();
+            d.Comm = new CommFacts(true, null);
+
+            Assert.IsFalse(FlightReport.Build(d, FlightInclude.None).ContainsKey("comm"));
+            Assert.IsFalse(FlightReport.Build(d, FlightInclude.Stages | FlightInclude.Body).ContainsKey("comm"));
+
+            Dictionary<string, object> withComm = FlightReport.Build(d, FlightInclude.Comm);
+            CollectionAssert.AreEquivalent(DefaultKeys.Concat(new[] { "comm" }).ToArray(), withComm.Keys.ToArray());
+            Assert.AreEqual(true, Obj(withComm, "comm")["enabled"]);
+
+            Dictionary<string, object> withStages = FlightReport.Build(d, FlightInclude.Comm | FlightInclude.Stages);
+            Assert.IsTrue(withStages.ContainsKey("comm"));
+            Assert.IsTrue(withStages.ContainsKey("stages"));
+        }
+
+        [TestMethod]
         [DataRow(1, false, false, "none")]
         [DataRow(1, true, true, "none")]
         [DataRow(1.2, false, true, "rails")]
@@ -308,9 +326,16 @@ namespace KspBridge.Mod.Modules.Flight.Tests
             Assert.AreEqual(FlightInclude.None, FlightReport.ParseInclude(null));
             Assert.AreEqual(FlightInclude.Stages | FlightInclude.Body,
                 FlightReport.ParseInclude(new List<object> { "stages", "body" }));
+            Assert.AreEqual(FlightInclude.Comm, FlightReport.ParseInclude(new List<object> { "comm" }));
+            Assert.AreEqual(FlightInclude.Stages | FlightInclude.Comm,
+                FlightReport.ParseInclude(new List<object> { "stages", "comm" }));
 
-            Assert.AreEqual("bad_request", Assert.ThrowsExactly<BridgeException>(
-                () => FlightReport.ParseInclude(new List<object> { "orbit" })).Code);
+            BridgeException unknown = Assert.ThrowsExactly<BridgeException>(
+                () => FlightReport.ParseInclude(new List<object> { "orbit" }));
+            Assert.AreEqual("bad_request", unknown.Code);
+            StringAssert.Contains(unknown.Message, "comm");
+            BridgeException notAList = Assert.ThrowsExactly<BridgeException>(() => FlightReport.ParseInclude("stages"));
+            StringAssert.Contains(notAList.Message, "comm");
             Assert.AreEqual("bad_request", Assert.ThrowsExactly<BridgeException>(
                 () => FlightReport.ParseInclude(new List<object> { 3.0 })).Code);
             Assert.AreEqual("bad_request", Assert.ThrowsExactly<BridgeException>(

@@ -19,7 +19,7 @@ namespace KspBridge.Server.Modules.Flight
         [Description("Flight state of the active vessel (flight scene only; read-only). include adds further parts to the answer. " +
                      "list_flight_fields gives the fields of the answer and their meanings. Outside a ready flight scene: not_ready.")]
         public async Task<string> GetFlight(
-            [Description("Extra parts: any of stages, resources, body")] string[]? include = null,
+            [Description("Extra parts: any of stages, resources, body, comm")] string[]? include = null,
             CancellationToken cancellationToken = default)
         {
             JsonObject args = new();

@@ -14,7 +14,9 @@ namespace KspBridge.Server.Modules.Flight
         private const string StageEntry = "Field of each entry of stages: ";
         private const string Resource = "Field of each entry of resources: ";
         private const string Body = "Field of body_info: ";
-        private const string NotReady = "null while delta_v_ready is false.";
+        private const string Comm = "Field of comm: ";
+        private const string Path = "Field of each entry of path: ";
+        private const string NotReady= "null while delta_v_ready is false.";
         private const string StageAndStages = "Appears in two places. In stage: ";
 
         public static IReadOnlyList<ListItem> All { get; } =
@@ -155,6 +157,34 @@ namespace KspBridge.Server.Modules.Flight
             new("rotation_period_s", Body + "time the body takes to rotate once, in seconds."),
             new("atmosphere_top_m", Body + "altitude where the atmosphere ends, in m; null when there is no atmosphere."),
             new("soi_m", Body + "radius of the body's sphere of influence, in m; null for the Sun."),
+
+            new("comm",
+                "Part added only when asked for with include: the active vessel's communication (CommNet) state. When CommNet " +
+                "is off in the game, or the vessel has no communication connection object, every field of it except enabled " +
+                "is null."),
+            new("enabled", Comm + "whether CommNet is on in the game's difficulty settings."),
+            new("connected",
+                Comm + "whether the vessel is connected to a control source (a ground station or a vessel that is a control " +
+                "source); null when CommNet is off or the vessel has no communication connection object."),
+            new("connected_home",
+                Comm + "whether the vessel is connected to a ground station; null when CommNet is off or the vessel has no " +
+                "communication connection object."),
+            new("signal_strength",
+                "Appears in two places. In comm: signal strength of the vessel's control path, the product of the signal " +
+                "strengths of the links in path (no unit); null when CommNet is off or the vessel has no communication " +
+                "connection object. In each entry of path: signal strength of that link (no unit)."),
+            new("control_level",
+                Comm + "how much control the vessel has: NONE, PARTIAL_UNMANNED, PARTIAL_MANNED or FULL; null when CommNet is " +
+                "off or the vessel has no communication connection object."),
+            new("path",
+                Comm + "the links of the vessel's control path, one entry per link, the vessel's side first; an empty list " +
+                "when there is no path; null when CommNet is off or the vessel has no communication connection object."),
+            new("from",
+                Path + "name of the link's node on the vessel's side, localized as the game shows it when it writes a link as " +
+                "text; for the vessel's own node it is the same as vessel."),
+            new("to",
+                Path + "name of the link's node on the far side, localized as the game shows it when it writes a link as text."),
+            new("to_home", Path + "whether the link's far node is a ground station."),
         ];
     }
 }

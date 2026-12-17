@@ -11,7 +11,7 @@ namespace KspBridge.Mod.Modules.Flight
         internal static bool IsStaged(Part part)
             => (part.hasStagingIcon || (part.stackIcon != null && part.stackIcon.StageIcon != null)) && part.stagingOn;
 
-        /// <summary>Everything get_flight answers, with the staged parts, the resources and the game's delta-v values.</summary>
+        /// <summary>The get_flight values read from the game, with the staged parts, the resources and the game's delta-v values. The optional communication state is not taken here (see <see cref="CommSnapshot"/>).</summary>
         internal static FlightData Take(Vessel v)
         {
             FlightData d = TakeBasic(v);
