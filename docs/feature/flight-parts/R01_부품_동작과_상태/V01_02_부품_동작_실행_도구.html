@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 부품 동작 실행 도구</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 부품 동작 실행 도구</h1>
+
+<div class="summary">
+  <p><strong>도구 <code>invoke_part_event</code>를 게시해 실제 MCP 호출로 확인했고, 대상 수용 기준 9개가 모두 통과했다. 미달과 미확인은 없다.</strong></p>
+  <p class="counts"><span class="pass">통과 9</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-16</td></tr>
+  <tr><th>확인한 커밋</th><td>c7b0ab5 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A8</td><td>펼침 모듈의 <code>Extend</code>가 <code>events</code>에 있고 <code>RETRACTED</code>이며 기류에서 가려지지 않았을 때 실행하면 성공하고, 바로 뒤 <code>get_parts</code>의 <code>state</code>가 <code>RETRACTED</code>가 아니다</td><td class="pass">통과</td><td>태양전지 <code>P1</code>(<code>ModuleDeployableSolarPanel</code>, <code>RETRACTED</code>, <code>events</code>에 <code>Extend</code>)에 <code>invoke_part_event</code>가 <code>ok</code>였고, 바로 뒤 <code>get_parts</code>에서 <code>EXTENDING</code>, 이어 <code>EXTENDED</code>가 되었다. <code>shielded = False</code>는 같은 craft의 기준 세이브(<code>sdd52-parts-base.sfs</code>)의 <code>solarPanels2</code> 둘 모두에서 읽었다.</td></tr>
+  <tr><td>R01-A9</td><td>도킹 포트의 <code>Undock</code>을 실행하면 성공하고, 뒤 전체 조회에 그 포트의 부품과 <code>docked_part_id</code>의 부품 가운데 하나만 있다</td><td class="pass">통과</td><td>포트 <code>A</code>(<code>PreAttached</code>, <code>docked_part_id</code>가 <code>B</code>의 id)에 <code>Undock</code>이 <code>ok</code>였다. 뒤 전체 조회에는 <code>A</code>(<code>Disengage</code>, <code>docked_part_id</code> null)만 있고 <code>B</code>는 없다(14줄에서 13줄). <code>get_status</code>의 활성 기체는 <code>sdd52-parts</code>(<code>PRELAUNCH</code>), 계획은 앞서 <code>abort_plan</code>으로 끝난 <code>id</code> 5의 <code>aborted</code> 그대로다.</td></tr>
+  <tr><td>R01-A10</td><td>성공 응답의 <code>part</code>가 <code>C01-E1</code> 모양이고 <code>id</code>가 요청한 부품 id이며 <code>state</code>가 <code>RETRACTED</code>가 아니다</td><td class="pass">통과</td><td><code>P1</code> 응답의 <code>part</code>가 <code>id</code>·<code>name</code>·<code>title</code>·<code>events</code>·<code>resources</code>·<code>deployables</code>·<code>docking_ports</code> 7개 필드이고 <code>id</code>가 요청한 3300189139이며 <code>deployables[0].state</code>가 <code>EXTENDING</code>이다.</td></tr>
+  <tr><td>R01-A11</td><td>없는 모듈 번호, 그 모듈에 없는 이벤트, 있지만 실행할 수 있는 동작이 아닌 이벤트는 <code>bad_request</code>이고 자원 양이 그대로다</td><td class="pass">통과</td><td><code>P2</code>에 (a) 모듈 999, (b) <code>NoSuchEvent</code>, (c) <code>Retract</code>, (d) 모듈 -1과 1.5 모두 <code>bad_request</code>와 이유가 왔다. 다섯 호출 뒤 <code>get_parts</code>에서 <code>P2</code>는 <code>RETRACTED</code>, <code>events</code>는 <code>Extend</code> 하나, <code>resources</code>는 빈 배열 그대로다(패널은 자원이 없다).</td></tr>
+  <tr><td>R01-A12</td><td><code>P1</code>의 <code>Extend</code> 뒤 대칭 짝 <code>P2</code>의 <code>state</code>가 요청 전과 같다</td><td class="pass">통과</td><td><code>P1</code>이 <code>EXTENDING</code>인 바로 뒤 <code>get_parts</code>에서 <code>P2</code>는 <code>RETRACTED</code>였다. 이후 <code>P2</code>를 직접 <code>Extend</code>하기 전까지 <code>RETRACTED</code>를 유지했다.</td></tr>
+  <tr><td>R01-A13</td><td>활성 기체 부품의 id가 아닌 <code>id</code>의 <code>invoke_part_event</code>와 <code>ids</code>의 <code>get_parts</code>가 <code>bad_request</code>다</td><td class="pass">통과</td><td><code>invoke_part_event</code> 쪽은 이 보고서에서 큰 수 3301189139, -1, 1.5, 문자열 <code>"a"</code>가 모두 <code>bad_request</code>(이유 포함)였고 뒤 <code>get_parts</code>가 요청 전과 같다(<code>ElectricCharge</code>의 <code>amount</code> 제외). <code>get_parts</code> 쪽은 <code>V01_01</code>이 통과시켰다.</td></tr>
+  <tr><td>R01-A14</td><td>비행 장면이 아니면 <code>invoke_part_event</code>와 <code>get_parts</code>가 <code>not_ready</code>다</td><td class="pass">통과</td><td>우주센터에서 <code>invoke_part_event</code>가 <code>not_ready</code>, <code>"invoke_part_event needs the flight scene (now SPACECENTER)"</code>였다. <code>get_parts</code> 쪽은 <code>V01_01</code>이 통과시켰다.</td></tr>
+  <tr><td>R01-A15</td><td>계획(<code>wait</code>)이 실행 중일 때 <code>Extend</code>가 성공하고 뒤 <code>get_plan</code>에서 그 계획이 아직 실행 중이다</td><td class="pass">통과</td><td><code>wait</code> 300초 계획(<code>id</code> 5)이 <code>running</code>(남은 294.7초)인 동안 <code>P2</code>의 <code>Extend</code>가 <code>ok</code>(<code>EXTENDING</code>)였고 바로 뒤 <code>get_plan</code>도 <code>running</code>이었다. 이어 <code>abort_plan</code>으로 끝냈다.</td></tr>
+  <tr><td>R01-A17</td><td><code>invoke_part_event</code> 도구 설명에 <code>R01-R11</code>이 적으라는 내용이 있다</td><td class="pass">통과</td><td><code>ToolSearch</code>가 준 설명에 (1) "Takes the id, module_index and event exactly as get_parts gave them", (2) 실행 직후 상태를 주고 deploy animation이나 undock으로 갈라지는 기체처럼 뒤에 끝나는 결과는 <code>get_parts</code>로 다시 읽는다는 것, (3) 대칭 짝에는 보내지 않고 부품마다 실행한다는 것이 모두 있다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>준비</b> 빌드·시험·게시</summary>
+  <p>검증 경로: 명령 실행. <code>dotnet build KspBridge.slnx</code>가 경고 0·오류 0으로 끝났다. <code>dotnet test KspBridge.slnx</code>가 모든 시험 프로젝트에서 실패 0(<code>Mod.Modules.Parts.Tests</code> 64, <code>Mod.Modules.Flight.Tests</code> 53, <code>Server.Tests</code> 95 등)이었다.</p>
+  <p>게시 전 <code>get_status</code>: <code>SPACECENTER</code>, <code>ready</code> 참, 기체·계획 없음, <code>mod_logic</code> <code>0.1.349.23306</code>, <code>generation.n</code> 2, 서버 <code>generation</code> 3. <code>dotnet publish src/KspBridge.Mod.Core</code>와 <code>dotnet publish src/KspBridge.Server.Modules.Parts</code>(둘 다 끝 코드 0). 고정 호스트는 게시하지 않았다.</p>
+  <p>게시 후 <code>get_status</code>: <code>mod_logic</code> <code>0.1.349.24111</code>, <code>generation.n</code> 3, 서버 <code>generation</code> 4, <code>ready</code> 참, <code>last_error</code> null. 새 도구 <code>mcp__kspbridge__invoke_part_event</code>가 <code>ToolSearch</code>로 바로 불러와졌다(MCP 재연결 불필요).</p>
+</details>
+<details>
+  <summary><b>시험 기체</b> <code>sdd52-parts</code></summary>
+  <p><code>debug_launch</code> craft=<code>sdd52-parts</code> facility=<code>VAB</code> 뒤 <code>wait_ready</code>로 <code>FLIGHT</code>. craft는 <code>T01_01</code>이 만든 그대로다(탱크 1 <code>LiquidFuel</code> 90/180 잠김, 탱크 3 <code>LiquidFuel</code> 0). 새 비행이라 부품 id가 <code>T01_01</code> 때와 다르다. 이 확인의 id: <code>P1</code> 3300189139, <code>P2</code> 3659146626, 포트 <code>A</code> 2072646514, 포트 <code>B</code> 103612414. 기준선 <code>get_parts</code>는 14줄이고 <code>P1</code>·<code>P2</code>는 <code>module_index</code> 0의 <code>ModuleDeployableSolarPanel</code>(<code>RETRACTED</code>, <code>events</code>에 <code>Extend</code>), 포트 둘은 <code>PreAttached</code>이고 서로의 id가 <code>docked_part_id</code>, <code>events</code>에 <code>Undock</code>이 있다.</p>
+</details>
+<details>
+  <summary><b>R01-A8·A10·A12</b> 순서 3</summary>
+  <p><code>invoke_part_event</code> id=3300189139 module_index=0 event=<code>Extend</code> 응답: <code>part.deployables[0].state</code> <code>EXTENDING</code>, <code>events</code> 빈 배열(<code>Retract</code>는 <code>EXTENDED</code>가 된 뒤 <code>get_parts</code>에 나타남). 바로 뒤 <code>get_parts</code> ids=[<code>P1</code>, <code>P2</code>]: <code>P1</code> <code>EXTENDING</code>, <code>P2</code> <code>RETRACTED</code>(<code>events</code>에 <code>Extend</code>). 문서의 "바로 <code>get_parts</code>(인자 없음)"와 달리 이 한 번은 두 부품만 고르는 <code>ids</code>를 썼다. 판정이 보는 줄(<code>P1</code>, <code>P2</code>)은 같다.</p>
+</details>
+<details>
+  <summary><b>R01-A11</b> 순서 4</summary>
+  <p>모두 <code>bad_request</code>. 응답 원문: (a) <code>the part has no module 999 (it has 2 modules, numbered from 0)</code>, (b) <code>module 0 (ModuleDeployableSolarPanel) has no event 'NoSuchEvent'</code>, (c) <code>event 'Retract' of module 0 (ModuleDeployableSolarPanel) cannot be run now: it is not in the part's events of get_parts</code>, (d) <code>'module_index' must be a module number (a whole number from 0 to 2147483647), got -1</code>과 <code>... got 1.5</code>. (c)는 순서 2의 <code>events</code>에 <code>Retract</code>가 없었으므로 문서의 대체 이벤트 이름을 쓰지 않고 <code>Retract</code> 그대로 불렀다. 다섯 호출을 한꺼번에 보냈고, 호출 사이마다 앞뒤 조회를 하지 않고 호출들 앞(순서 3 직후)과 뒤에 <code>get_parts</code>로 <code>P2</code> 줄을 견주었다(<code>RETRACTED</code>, <code>events</code> 하나, <code>resources</code> 빈 배열이 같다). 거절된 호출이 이벤트를 실행했다면 <code>P2</code>가 <code>EXTENDING</code>이 되었을 것이다.</p>
+</details>
+<details>
+  <summary><b>R01-A13</b> 순서 5</summary>
+  <p>모두 <code>bad_request</code>. 원문: 3301189139 <code>not a part of the active vessel: 3301189139</code>, -1 <code>'id' must be a part id (a whole number from 0 to 4294967295), got -1</code>, 1.5 <code>... got 1.5</code>, <code>"a"</code> <code>'id' must be a number</code>. 덧붙여 <code>event</code>를 빼면 <code>'event' is required</code>였다. 뒤 전체 <code>get_parts</code>: <code>P1</code> <code>EXTENDED</code>, <code>P2</code> <code>RETRACTED</code>, 다른 부품 줄은 <code>ElectricCharge</code>의 <code>amount</code>(시간에 따라 줄어듦)를 빼고 앞과 같다. 서버가 입력을 날것으로 받아 Mod가 거절하는 방식이 이 도구에서도 문자열·소수 <code>id</code>를 <code>bad_request</code>로 돌려준다(태스크 위험 6 해소).</p>
+</details>
+<details>
+  <summary><b>R01-A15</b> 순서 6</summary>
+  <p><code>submit_plan</code> {"steps":[{"type":"wait","params":{"seconds":300}}]} → 계획 <code>id</code> 5. <code>get_plan</code> <code>current.state</code> <code>running</code>(<code>remaining_s</code> 296.04) → <code>invoke_part_event</code> <code>P2</code> <code>Extend</code> <code>ok</code>(<code>EXTENDING</code>) → <code>get_plan</code> <code>running</code>(<code>remaining_s</code> 294.7). <code>abort_plan</code> → <code>aborted</code>, <code>end_reason</code> <code>planner_abort</code>. 계획이 실행 중이라는 이유로 막히지 않았다(위험 5 해소).</p>
+</details>
+<details>
+  <summary><b>R01-A9</b> 순서 7</summary>
+  <p><code>invoke_part_event</code> id=2072646514(<code>A</code>) module_index=0 event=<code>Undock</code>: <code>ok</code>, <code>part.docking_ports[0]</code>이 <code>state</code> <code>Disengage</code>, <code>docked_part_id</code> null, <code>events</code>에서 <code>Undock</code>이 빠짐. 바로 뒤 전체 <code>get_parts</code>는 13줄이고 <code>A</code>는 있고 <code>B</code>(103612414)는 없다. <code>get_status</code>: 활성 기체 <code>sdd52-parts</code> <code>PRELAUNCH</code> 고도 92 m, 계획은 <code>id</code> 5 <code>aborted</code>. 이 확인은 <code>PreAttached</code> 상태의 <code>Undock</code>만 본 것이다(태스크 위험 3). 실제 도킹으로 결합한 상태의 <code>Undock</code>은 이 PC에서 만들지 못해 이 기준이 말하는 범위 밖이다.</p>
+</details>
+<details>
+  <summary><b>R01-A14</b> 순서 8</summary>
+  <p><code>debug_space_center</code>, <code>wait_ready</code>(<code>SPACECENTER</code>) 뒤 <code>invoke_part_event</code> id=2072646514 module_index=0 event=<code>Undock</code> → <code>not_ready</code> <code>invoke_part_event needs the flight scene (now SPACECENTER)</code>.</p>
+</details>
+<details>
+  <summary><b>R01-A17</b> 순서 9</summary>
+  <p><code>ToolSearch</code> query=<code>select:mcp__kspbridge__invoke_part_event</code>가 돌려준 설명 전문을 읽었다. 해당 구절: "Takes the id, module_index and event exactly as get_parts gave them in a part's events; only an action listed there can be run.", "Answers {part}: the part as get_parts shows it, read right after the action was started. Results that finish later, such as a deploy animation or a vessel split by an undock, are not waited for: read them again with get_parts.", "The action is sent to this part only, not to its symmetry counterparts; run it for each part."</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>실제 도킹으로 결합한 상태(<code>Docked (docker)</code> 등)의 <code>Undock</code>: 이 PC에서 만들 수 없다. <code>R01-A9</code>의 대상은 아니며(<code>PreAttached</code>로 판정), 이 상태의 동작은 확인하지 않았다.</li>
+  <li>안테나·라디에이터의 <code>Extend</code>와 기류에서 가려진 부품의 <code>Extend</code>: 시험 기체에 없다. <code>R01-A8</code>의 판정 대상(태양전지)만 확인했다.</li>
+  <li>계획이 실행 중일 때 <code>Undock</code>으로 활성 기체가 바뀌어 계획이 <code>vessel_change</code>로 끝나는 것(<code>D01_04</code> 결정 문장의 뒷부분): 이 기체에서는 <code>abort_on</code>의 <code>part_loss</code>도 켜져 있어 따로 확인하지 않았다. 수용 기준이 아니다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 실행 중인 PC의 <code>Test</code> 세이브. 모든 게임 확인은 실제 <code>mcp__kspbridge__*</code> 호출이다(직접 HTTP 호출 없음). 저장 파일(<code>sdd52-parts-base.sfs</code>) 읽기는 <code>shielded</code> 값 확인에만 썼다. 이 파일은 <code>T01_01</code> 때 저장한 것이라 부품 id가 이번 비행과 다르다.</li>
+    <li>끝난 뒤: 우주센터, 계획 없음. <code>sdd52-parts.craft</code>와 <code>sdd52-parts-base.sfs</code>는 다음 태스크(<code>flight-parts/T02_01</code>)를 위해 그대로 남겼다. 이번 <code>Undock</code>으로 <code>persistent</code> 세이브에 <code>sdd52-parts</code> 기체가 둘(궤도 하나, <code>PRELAUNCH</code> 하나)이 남았다. 다음 확인은 <code>debug_launch</code>나 <code>debug_load</code> name=<code>sdd52-parts-base</code>로 기체를 다시 연다.</li>
+    <li>KSP와 서버는 멈추지 않았다. 커밋·push 없음.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

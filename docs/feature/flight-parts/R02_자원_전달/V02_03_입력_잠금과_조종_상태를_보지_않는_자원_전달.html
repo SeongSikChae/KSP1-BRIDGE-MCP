@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_03 입력 잠금과 조종 상태를 보지 않는 자원 전달</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V02_03 입력 잠금과 조종 상태를 보지 않는 자원 전달</h1>
+
+<div class="summary">
+  <p><strong>게시한 <code>transfer_resource</code>를 실제 MCP 호출로 확인했고 수용 기준 3개가 모두 통과했다. 조종 불가 기체와 레일 가속 중 기체 둘 다에서 <code>T2</code>→<code>T1</code> <code>LiquidFuel</code> 10이 성공했고, 흡입구 둘 사이의 <code>IntakeAir</code>는 조건 1 이유로 거절됐으며, 도구 설명에는 조종 가능 여부·레일 가속 여부 조건이 없다.</strong></p>
+  <p class="counts"><span class="pass">통과 3</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음(아래 "확인하지 못한 것"의 알림 두 건은 이 태스크 판정과 무관)</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-17</td></tr>
+  <tr><th>확인한 커밋</th><td>c7b0ab5 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A19</td><td>조종 불가일 때와 레일 가속 중일 때, 옮길 수 있는 양보다 작은 <code>amount</code>의 전달이 성공하고 <code>moved</code>·<code>from_amount</code>·<code>to_amount</code>가 요청 전 양에서 <code>amount</code>만큼 바뀐다</td><td class="pass">통과</td><td>조종 불가(<code>control_level</code> <code>NONE</code>, <code>on_rails</code> 거짓): 요청 전 <code>T2</code> 170·<code>T1</code> 90, <code>T2</code>→<code>T1</code> 10 응답 <code>moved</code> 10, <code>from_amount</code> 160, <code>to_amount</code> 100. 레일 가속(건 뒤와 전달 직후 <code>get_flight</code> 모두 배율 5·<code>on_rails</code> 참): 요청 전 180·90, 같은 요청 응답 10, 170, 100. 단위 시험 통과.</td></tr>
+  <tr><td>R02-A20</td><td>조건 2~5를 채운 <code>CircularIntake</code> 둘 사이의 <code>IntakeAir</code> 전달(<code>amount</code> 생략과 1)이 <code>bad_request</code>다</td><td class="pass">통과</td><td>조종 가능(<code>control_level</code> <code>FULL</code>)·<code>on_rails</code> 거짓·배율 1인 <code>sdd52-diag-intake</code>에서 <code>I1</code>→<code>I2</code> 두 요청 모두 <code>bad_request</code> "IntakeAir of part 3043567300 is not shown by the game's part window (its maximum is 0 or it is hidden)"(조건 1). 뒤 <code>get_parts</code> 2/2 그대로. 단위 시험 <code>HiddenResourceOnTheSender_IsRejectedNamingThePart</code>·<code>HiddenResourceOnTheReceiver_IsRejectedNamingThePart</code> 통과.</td></tr>
+  <tr><td>R02-A21</td><td>도구 설명에 <code>R02-R12</code>의 세 내용이 있고 조종 가능 여부·레일 가속 여부를 전달 조건으로 적지 않는다</td><td class="pass">통과</td><td><code>ToolSearch</code> <code>select:mcp__kspbridge__transfer_resource</code>가 준 설명에 (1) 같은 활성 기체의 한 부품에서 다른 부품으로 한 번에 옮긴다는 것(<code>get_parts</code>의 id), (2) 게임 전달 규칙을 채우는 전달만 한다는 것, (3) <code>amount</code> 생략·초과 시 옮길 수 있는 만큼 옮기고 <code>moved</code>를 돌려준다는 것이 있고, 조종 가능 여부·레일 가속 여부를 조건으로 적은 말이 없다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>준비</b> 빌드·시험, 게시 상태</summary>
+  <p>검증 경로: 명령 실행 + 직접 읽기 + MCP 호출(<code>get_status</code>). 단계 4의 1번: <code>dotnet build KspBridge.slnx</code> 경고 0·오류 0(경과 10.37초). <code>dotnet test KspBridge.slnx --no-build</code>: 모든 시험 프로젝트 실패 0(Parts 111, Flight 59, Mod.Core 76, Editor 190, Debug 73, Maneuver 49, Control 133, Ascent 82, Condition 79, Warp 175, Measure 46, Monitor 25, Check 100, Server.Core 1, Server 95). <code>ResourceTransferRuleTests</code>에 입력 잠금 시험·입력 항목은 없다(<code>AnyControl</code> 검색 0건).</p>
+  <p>게시: <code>T01_04</code> 검증이 같은 소스로 이미 게시했으므로(단계 4의 2번) 다시 게시하지 않았다. 게시 뒤 소스가 바뀌지 않았는지 견줬다(직접 읽기). <code>src/KspBridge.Mod.Modules.Parts</code>·<code>src/KspBridge.Server.Modules.Parts</code>의 가장 늦은 수정은 <code>PartsModule.cs</code>·<code>ResourceTransferRule.cs</code> 19:12:13, <code>PartsTools.cs</code> 19:12:25이고, 게시한 DLL은 <code>KspBridge.Mod.Modules.Parts.g350_18798.dll</code> 19:26:40, <code>KspBridge.Server.Modules.Parts.dll</code> 19:26:43이다. <code>src</code>·<code>tests</code> 전체에서 그 DLL보다 늦게 고친 <code>.cs</code>·<code>.csproj</code>가 없다(<code>find -newer</code>, 결과 0건). <code>src/KspBridge.Mod.Modules.Parts</code>·<code>src/KspBridge.Server.Modules.Parts</code>의 <code>.cs</code>에서 <code>InputLockManager</code> 검색 결과 0건.</p>
+  <p>게임 확인 전 <code>get_status</code>(MCP 호출): <code>SPACECENTER</code>, <code>ready</code> 참, <code>vessel</code>·<code>plan</code> null, <code>mod_logic</code> <code>0.1.350.18798</code>, Mod <code>generation.n</code> 6, 서버 <code>generation</code> 2, <code>last_error</code> null. 도구 <code>mcp__kspbridge__transfer_resource</code>가 도구 목록에 보였다.</p>
+</details>
+<details>
+  <summary><b>R02-A19</b> 순서 1: 조종 불가</summary>
+  <p>검증 경로: 실제 MCP 호출. <code>debug_load</code> <code>sdd52-diag-uncontrol</code>, <code>wait_ready</code>(<code>FLIGHT</code>), <code>get_flight</code>(<code>include</code> <code>comm</code>): <code>control_level</code> <code>NONE</code>, <code>connected</code> 거짓, <code>on_rails</code> 거짓, 배율 1, 고도 40,000,001 m(첫 호출에서 조건 충족). <code>get_parts</code>: <code>T1</code>(id 3043700) <code>LiquidFuel</code> 90/180, <code>T2</code>(id 2919056209) 170/180, <code>T3</code> 10/180. 옮길 수 있는 양 <code>min(170, 180−90)</code> = 90 &gt; 10.</p>
+  <p><code>transfer_resource</code> <code>from_id</code> 2919056209, <code>to_id</code> 3043700, <code>resource</code> <code>LiquidFuel</code>, <code>amount</code> 10 → <code>{moved: 10, from_amount: 160, to_amount: 100}</code>. 기대 160(=170−10)·100(=90+10)과 같다. 바로 뒤 <code>get_parts</code>(관찰): <code>T2</code> 160, <code>T1</code> 100. 이어 <code>get_flight</code>도 <code>control_level</code> <code>NONE</code>, <code>on_rails</code> 거짓 그대로.</p>
+</details>
+<details>
+  <summary><b>R02-A19</b> 순서 2: 레일 가속</summary>
+  <p>검증 경로: 실제 MCP 호출. <code>debug_load</code> <code>sdd52-diag-150</code>, <code>wait_ready</code>, <code>get_flight</code>: <code>on_rails</code> 거짓, 배율 1(<code>mode</code> <code>none</code>, UT 24.06). <code>list_step_types</code>, <code>list_plan_fields</code>를 읽고 <code>submit_plan</code> <code>warp</code> <code>{seconds: 1000, max_rate: 5}</code>(계획 8). 건 뒤 <code>get_flight</code>(UT 27.16): <code>time_warp</code> <code>{rate: 5, mode: rails, on_rails: true}</code>.</p>
+  <p><code>get_parts</code>: <code>T1</code> 90/180, <code>T2</code> 180/180(옮길 수 있는 양 90 &gt; 10). <code>transfer_resource</code> <code>T2</code>→<code>T1</code> <code>LiquidFuel</code> 10 → <code>{moved: 10, from_amount: 170, to_amount: 100}</code>(기대 170·100). 전달 직후 <code>get_flight</code>(UT 52.66): <code>{rate: 5, mode: rails, on_rails: true}</code>. 건 뒤 확인과 전달 직후 확인이 모두 <code>on_rails</code> 참이고 응답이 성공이므로 이 응답을 레일 가속 갈래의 근거로 쓴다(한 번에 통과, 다시 하지 않음). 바로 뒤 <code>get_parts</code>(관찰): <code>T2</code> 170, <code>T1</code> 100. <code>abort_plan</code>: <code>planner_abort</code>, 계획 끝 UT 66.56.</p>
+</details>
+<details>
+  <summary><b>R02-A20</b> 순서 3: 흡입구 기체</summary>
+  <p>검증 경로: 실제 MCP 호출. <code>debug_space_center</code>, <code>wait_ready</code>(<code>SPACECENTER</code>). 게임 폴더 <code>saves/Test/Ships/VAB</code>에 <code>sdd52-diag-intake.craft</code>가 이미 있어(앞 진단이 만듦) 만들지 않고 썼다. <code>debug_launch</code> <code>sdd52-diag-intake</code> <code>VAB</code>, <code>wait_ready</code>(<code>FLIGHT</code>). <code>get_flight</code>(<code>include</code> <code>comm</code>): <code>on_rails</code> 거짓, 배율 1, <code>control_level</code> <code>FULL</code>, <code>connected_home</code> 참(첫 호출에서 충족).</p>
+  <p><code>get_parts</code>: 6부품. <code>I1</code>(id 3043567300)·<code>I2</code>(id 1610276326) <code>CircularIntake</code> 둘 다 <code>IntakeAir</code> 2/2, <code>locked</code> 거짓(부품 순서로 <code>I1</code>·<code>I2</code>를 정했고 두 값은 같다). <code>transfer_resource</code> <code>I1</code>→<code>I2</code> <code>IntakeAir</code> <code>amount</code> 생략 → <code>bad_request</code> "IntakeAir of part 3043567300 is not shown by the game's part window (its maximum is 0 or it is hidden)". 같은 호출 <code>amount</code> 1 → 같은 <code>bad_request</code>. 이유 글은 조건 1(<code>NotShown</code>)을 말한다(앞 검증 <code>V02_01</code>의 응답과 같다). 바로 뒤 <code>get_parts</code>(관찰): <code>I1</code>·<code>I2</code> 2/2 그대로. 뒤 <code>get_flight</code>: <code>control_level</code> <code>FULL</code>, <code>on_rails</code> 거짓, 배율 1 그대로.</p>
+</details>
+<details>
+  <summary><b>R02-A21</b> 순서 4: 도구 설명</summary>
+  <p>검증 경로: 실제 MCP 호출(MCP 클라이언트 도구 목록, <code>ToolSearch</code>). <code>select:mcp__kspbridge__transfer_resource</code>가 돌려준 설명: "Move a resource (e.g. LiquidFuel) from one part of the active vessel to another part of the same vessel, at once in this one call … Only a transfer that meets the game's transfer rules is done: the resource must be shown by the game on both parts and be one the game transfers (not SolidFuel or IntakeAir, for example), fuel transfer must be unlocked at the research and development facility, the sender must be able to let it flow out and the receiver to take it in, and the crossfeed setting must allow it. A flow lock on the resource … does not stop the transfer. The amount is how much to move; omit it, or give more than can be moved, to move as much as can be moved … Answers {moved, from_amount, to_amount} …". "controllable"·"rails"·"time warp" 말이 전달 조건으로 나오지 않는다(설명에 "time warp"·"controllable"이 아예 없다).</p>
+</details>
+<details>
+  <summary><b>알림</b> <code>get_parts</code>·<code>invoke_part_event</code> 설명(이 태스크 판정 아님)</summary>
+  <p>같은 <code>ToolSearch</code> 읽기(<code>select:mcp__kspbridge__transfer_resource,mcp__kspbridge__get_parts,mcp__kspbridge__invoke_part_event</code>)에서: <code>get_parts</code> 설명에 "The actions are those the game's flight part window would offer now, so a vessel without control or under rails time warp offers fewer."가 아직 있고, <code>invoke_part_event</code> 설명에 레일 위 거절 문장("splits the vessel while the active vessel is on rails")이 없다. 둘 다 <code>T01_04</code>가 고치려 한 새 문구가 아니라 옛 문구다. 진단용 직접 읽기(MCP 검증 아님): 게시한 <code>H:\KspBridge.Server.MCP\modules\KspBridge.Server.Modules.Parts.dll</code>에는 "splits the vessel"이 있고 "flight part window"·"without control"이 없으며 소스 <code>PartsTools.cs</code>는 새 설명이다. 이 둘은 <code>T01_04</code>(<code>R01-A25</code>·<code>R01-A29</code>) 몫이라 판정·문서 수정을 하지 않았다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>도구 목록의 <code>get_parts</code>·<code>invoke_part_event</code> 설명이 아직 옛 문구다(위 "알림"). <code>transfer_resource</code>는 새 문구였다. 이 둘의 판정은 <code>V01_04</code>의 <code>R01-A25</code>·<code>R01-A29</code> 몫이고 이 보고서는 바꾸지 않는다.</li>
+  <li><code>R02-A1</code>~<code>R02-A13</code>은 다시 확인하지 않는다(태스크 "다시 확인하지 않는 기준"). 순서 1·2의 성공 호출은 <code>R02-A1</code>·<code>R02-A6</code>과 같은 모양의 값을 다른 상태에서 보여 주었고 어긋나는 값은 없었다(관찰이며 판정에 쓰지 않음).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 실행 중인 PC의 <code>Test</code> 세이브. 게임 확인은 모두 실제 <code>mcp__kspbridge__*</code> 호출이다. 빌드·시험·<code>find</code>·<code>grep</code>은 명령 실행이고 직접 읽기다(진단·준비 용도, MCP 검증 아님).</li>
+    <li>끝난 뒤: 우주센터(<code>SPACECENTER</code>), <code>ready</code> 참, 계획 없음. KSP·서버 재시작과 재게시 없음. 커밋·push·git 되돌리기 없음.</li>
+    <li>이 확인으로 만든 저장 파일은 없다(<code>debug_save</code>를 하지 않았고 <code>sdd52-diag-uncontrol</code>·<code>sdd52-diag-150</code>은 불러만 썼다). <code>sdd52-diag-intake.craft</code>는 이미 있어 새로 만들지 않았다. 앞 진단·앞 검증의 저장 파일과 <code>Ships/VAB</code> craft는 그대로 두었다.</li>
+    <li>게임 상태 변화: <code>debug_launch</code>와 <code>debug_space_center</code>로 <code>persistent.sfs</code>에 탐사선 <code>sdd52-parts</code>(앞 불러온 비행에서)·<code>sdd52-diag-intake</code>가 남았을 수 있다(우주센터로 나올 때 저장됨, 확인하지 않음).</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

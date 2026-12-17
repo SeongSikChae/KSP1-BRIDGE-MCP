@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_01 부품 조회 도구</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  pre { background: #f3f5f7; padding: 8px 10px; font-size: 13px; overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<h1>V01_01 부품 조회 도구</h1>
+
+<div class="summary warn">
+  <p><strong><code>get_parts</code>는 게임에서 문서대로 동작했고 미달은 없다. 다만 실행할 수 있는 동작 집합(<code>R01-A5</code>)은 저장 파일의 <code>EVENTS</code> 노드가 전부 비어 있어 독립 근거로 견줄 수 없어 미확인이다.</strong></p>
+  <p class="counts"><span class="pass">통과 9</span><span class="fail">미달 0</span><span class="skip">미확인 1</span></p>
+  <p>정해야 할 것: 아래 "정해야 할 것" 2건(<code>R01-A5</code>의 처리, <code>R01-A13</code>·<code>R01-A14</code>의 반쪽 판정)</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-16</td></tr>
+  <tr><th>확인한 커밋</th><td>c7b0ab5 + 작업 트리(이번 작업의 미커밋 변경)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>검증 경로: 표시가 없으면 실제 <code>mcp__kspbridge__*</code> 호출이다. 저장 파일 읽기와 게임 코드 읽기는 보조 근거로 따로 적었다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A5</td><td><code>events</code>가 실행할 수 있는 동작 전부이고 그 밖은 없다. <code>module</code>·<code>title</code> 일치</td><td class="skip">미확인</td><td>견줄 기준인 저장 파일(<code>sdd52-parts-base.sfs</code>)의 <code>EVENTS</code> 노드가 72개 모두 빈 노드라 태스크 순서 7을 할 수 없었다. 같은 기체에서 <code>module_index</code>·<code>module</code>은 저장 파일 <code>MODULE</code> 순서와 이름에 모두 맞고, <code>title</code>은 비어 있지 않으며 부품 자체 이벤트는 없다(독립 집합 비교만 못 함).</td></tr>
+  <tr><td>R01-A1</td><td>부품마다 한 줄, <code>Vessel.parts</code> 순서, <code>id</code>·<code>name</code>·<code>title</code> 일치</td><td class="pass">통과</td><td>인자 없는 호출과 <code>ids=[]</code> 호출의 응답이 같고 14줄이다. 저장 파일 <code>PART</code> 14개와 순서·<code>persistentId</code>·<code>name</code>이 모두 같고, <code>title</code>은 <code>editor_list_parts</code>의 8종 이름과 모두 같다.</td></tr>
+  <tr><td>R01-A2</td><td>줄마다 <code>resources</code>가 게임 자원 목록과 같음(양·최대·잠금)</td><td class="pass">통과</td><td>저장 파일 <code>RESOURCE</code>와 순서·수·<code>name</code>·<code>max</code>가 같고 <code>ElectricCharge</code>를 뺀 <code>amount</code>도 같다. 탱크 1 연료는 90/180에 <code>locked</code> 참, 탱크 3 연료는 0, 흡입구 <code>IntakeAir</code> 줄도 있다. 코어·배터리 <code>ElectricCharge</code>의 <code>amount</code>는 계속 변해 견주지 못했다(태스크가 미확인으로 보고하라고 한 부분).</td></tr>
+  <tr><td>R01-A3</td><td><code>deployables</code>가 펼침 모듈마다 한 줄, 없으면 빈 목록</td><td class="pass">통과</td><td>태양광 패널 둘은 <code>ModuleDeployableSolarPanel</code> 한 줄에 <code>state</code>가 <code>RETRACTED</code>(저장 파일 <code>deployState</code>와 같음)이고, 나머지 12개 부품은 빈 배열이다. 안테나·라디에이터와 펼침 모듈을 물려받은 모듈의 형식 판정은 게임에서도 단위 시험으로도 보지 못했다(코드 <code>is ModuleDeployablePart</code>를 읽기만 함).</td></tr>
+  <tr><td>R01-A4</td><td><code>docking_ports</code>가 도킹 포트 모듈마다 한 줄, <code>state</code>·<code>docked_part_id</code></td><td class="pass">통과</td><td>포트 A·B 모두 <code>state</code> <code>PreAttached</code>(저장 파일과 같음)이고 서로의 <code>id</code>를 <code>docked_part_id</code>로 가리킨다. 포트 아닌 부품은 빈 배열이다. 비결합 상태·실제 도킹 상태의 <code>docked_part_id</code> 조건은 단위 시험(<code>PartReportTests</code>의 <code>CoupledState_*</code>·<code>OtherState_*</code>)이 본다.</td></tr>
+  <tr><td>R01-A6</td><td>조종 불가·레일 가속 중 <code>guiActiveUncommand</code>가 거짓인 이벤트가 없음</td><td class="pass">통과</td><td>조종 불가(<code>throttle</code> 계획이 <code>the vessel is not controllable</code>로 실패)에서는 코어의 <code>RenameVessel</code> 하나만 남았고, 레일 가속(<code>on_rails</code> 참, 전후 <code>get_flight</code> 동일) 중에도 같았다. 계획이 끝난 뒤 같은 기체(전기 3.04 남음)는 조종 가능한 때의 전체 이벤트를 되찾아 레일 가속이 원인임이 갈린다. 빠진 이벤트는 모두 게임 코드 <code>[KSPEvent]</code>에서 <code>guiActiveUncommand</code>가 기본값(거짓)이고 <code>RenameVessel</code>만 참이다.</td></tr>
+  <tr><td>R01-A7</td><td><code>ids</code> 조회가 준 id마다 한 줄이고 앞뒤 전체 조회와 같음</td><td class="pass">통과</td><td><code>[패널, 분리기, 패널]</code>은 두 줄(<code>Vessel.parts</code> 순서), <code>[분리기]</code>는 한 줄이다. 앞뒤 전체 조회의 같은 id 줄과 모두 같다(고른 두 부품에는 자원이 없어 <code>amount</code> 견줌은 해당 없음).</td></tr>
+  <tr><td>R01-A13</td><td>활성 기체 부품이 아닌 id의 <code>get_parts</code>는 <code>bad_request</code></td><td class="pass">통과(<code>get_parts</code> 쪽)</td><td>없는 id, <code>[-1]</code>, <code>[1.5]</code>, <code>["a"]</code>, <code>[있는 id, 없는 id]</code> 다섯 호출이 모두 <code>bad_request</code>와 이유로 거절됐고 응답에 부품 줄이 없다. 이 기준의 <code>invoke_part_event</code> 쪽은 <code>T01_02</code>가 판정한다.</td></tr>
+  <tr><td>R01-A14</td><td>비행 장면이 아니면 <code>get_parts</code>는 <code>not_ready</code></td><td class="pass">통과(<code>get_parts</code> 쪽)</td><td>우주센터에서 인자 없는 호출과 <code>ids=[부품 id]</code> 호출 모두 <code>not_ready</code>, 이유는 <code>get_parts needs the flight scene (now SPACECENTER)</code>다. <code>invoke_part_event</code> 쪽은 <code>T01_02</code>가 판정한다.</td></tr>
+  <tr><td>R01-A16</td><td>도구 설명에 <code>R01-R10</code>의 내용이 있음</td><td class="pass">통과</td><td><code>ToolSearch</code>(<code>select:mcp__kspbridge__get_parts</code>)가 돌려준 설명에 부품 id·실행할 수 있는 동작·자원·펼침 상태·도킹 포트 상태를 준다는 것, <code>ids</code>로 부품을 고른다는 것, <code>invoke_part_event</code>로 동작을 실행한다는 것이 모두 있다.</td></tr>
+</table>
+<p>위 표에는 9줄이 통과다(<code>R01-A13</code>·<code>R01-A14</code>는 <code>get_parts</code> 쪽만 통과). <code>R01-A5</code>는 미확인이다.</p>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li><code>R01-A5</code>: 태스크 순서 7이 기댄 저장 파일 <code>EVENTS</code> 노드가 비어 있어 "독립 근거로 이벤트 집합을 견준다"는 방법을 쓸 수 없다. 방법을 바꾸려면 태스크의 검증 방법을 고쳐 확인받아야 한다(가능한 대안: 게임 코드의 <code>[KSPEvent]</code>와 모듈 상태를 부품마다 읽어 기대 집합을 만들어 견주기). 이 판정은 Orchestrator가 정한다.</li>
+  <li><code>R01-A13</code>·<code>R01-A14</code>는 <code>invoke_part_event</code>도 말한다. 이번 보고서는 <code>get_parts</code> 쪽만 통과로 보았고 스펙의 "최신 검증"은 채우지 않았다. <code>T01_02</code>의 검증이 두 쪽을 모두 통과시킨 뒤 채운다.</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details>
+  <summary><b>환경과 시험 기체</b> 게시, 기체를 만들 때 문서와 다르게 한 것</summary>
+  <ul>
+    <li>시작 때 <code>dotnet build KspBridge.slnx</code>(오류 0, 경고 0)와 <code>dotnet test KspBridge.slnx</code>(실패 0. <code>Mod.Modules.Parts.Tests</code> 46, <code>Mod.Modules.Flight.Tests</code> 53 포함)가 통과했다.</li>
+    <li>게시 전 <code>get_status</code>: 우주센터, <code>ready</code> 참, 기체·계획 없음, <code>mod_logic</code> <code>0.1.349.11391</code>, <code>generation.n</code> 1, 서버 <code>generation</code> 2.</li>
+    <li>게시: <code>dotnet publish src/KspBridge.Mod.Core</code>, <code>dotnet publish src/KspBridge.Server.Modules.Parts</code>. 게시 뒤 <code>mod_logic</code> <code>0.1.349.23306</code>, <code>generation.n</code> 2, 서버 <code>generation</code> 3, <code>ready</code> 참, 서버 <code>modules</code>와 Mod <code>modules</code>에 <code>parts</code>가 들어 있고 <code>mcp__kspbridge__get_parts</code>가 도구 목록에 나타났다.</li>
+    <li>부품 이름 변경: <code>probeCoreOcto_v2</code>는 설치되어 있지 않아(<code>bad_request</code>) <code>editor_list_parts</code>로 찾은 <code>probeCoreOcto.v2</code>를 썼다. 나머지 부품 이름(<code>fuelTank</code>, <code>solidBooster1-1</code>, <code>dockingPort2</code>, <code>solarPanels2</code>, <code>radialDecoupler</code>, <code>CircularIntake</code>, <code>batteryPack</code>)은 그대로 받아졌다.</li>
+    <li>붙임 값: 분리기 바깥 탱크(탱크 3)는 문서에 각도가 없었고 <code>angle</code> 0, 180, 90, 45, 135는 거절(없는 면 또는 가려짐)되어 <code>angle</code> 270으로 붙였다. 배터리는 탱크 2에 기본 <code>angle</code> 0으로 받아졌다. 다른 붙임(도킹 포트 쌍, 태양광 패널 대칭 2, 흡입구 둘)은 문서 그대로 받아졌다. 빠진 부품은 없고 14개다.</li>
+    <li>craft 편집(순서 2): <code>fuelTank_100002</code>의 <code>LiquidFuel</code> <code>amount</code> 90, <code>flowState</code> False, <code>fuelTank_100011</code>의 <code>LiquidFuel</code> <code>amount</code> 0. 다른 줄은 그대로다.</li>
+    <li>기체 부품 id는 비행에서 새로 매겨진다(코어 237360672, 탱크 1 2628937619 …). 순서는 코어, 탱크 1, 탱크 2, 부스터 둘, 배터리, 패널 둘, 분리기, 탱크 3, 흡입구 둘, 포트 둘이다.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>R01-A1, R01-A2</b> 저장 파일과 견준 방법</summary>
+  <p>순서 4에서 <code>debug_save</code> name=<code>sdd52-parts-base</code> 뒤 저장 파일의 기체 <code>sdd52-parts</code>의 <code>PART</code> 14개를 읽었다(읽는 스크립트는 스크래치 폴더, 저장소 밖). 저장 파일에는 기체 11개가 있어 이름으로 골랐다. <code>persistentId</code> 순서: 237360672, 2628937619, 4091288793, 2510672456, 2699740784, 46792472, 2414091076, 381462310, 1104568228, 1441079732, 3811543190, 26528097, 1858878476, 3694600035. <code>get_parts</code>의 <code>id</code> 순서와 완전히 같다. <code>title</code>은 <code>editor_list_parts</code> search=이름(비행 장면에서도 답함)으로 8종을 모두 견주었다.</p>
+  <p>저장 파일 자원: 탱크 1 <code>LiquidFuel</code> 90/180 flow False, 탱크 2 180/180, 탱크 3 0/180, <code>Oxidizer</code> 220/220, 부스터 <code>SolidFuel</code> 820/820, 흡입구 <code>IntakeAir</code> 2/2. 응답의 <code>resources</code>가 모두 같다. 코어 <code>ElectricCharge</code>는 저장 시점 9.976, 조회 시점 9.990처럼 시간에 따라 달라 견주지 않았다.</p>
+</details>
+
+<details>
+  <summary><b>R01-A5</b> 미확인의 상세</summary>
+  <p>순서 7은 저장 파일 <code>MODULE</code>의 <code>EVENTS</code> 노드에서 <code>active</code>·<code>guiActive</code>가 참인 이벤트를 모으는 것이다. 저장 파일 전체의 <code>EVENTS</code> 노드 72개가 모두 비어 있다(<code>EVENTS { }</code>, 저장되는 것은 <code>ACTIONS</code>뿐). 그래서 기대 집합이 비어 있어 비교가 뜻이 없다. 태스크 위험 2는 "독립적으로 볼 수 있는 값은 저장 파일의 <code>EVENTS</code> 노드뿐"이라고 적었는데 이 PC의 이 게임에서는 그 값이 없다.</p>
+  <p>확인한 부분: 응답의 <code>module_index</code>·<code>module</code>은 저장 파일 <code>MODULE</code> 순서·이름과 모두 맞다(코어 0 <code>ModuleCommand</code>·1 <code>ModuleReactionWheel</code>·3 <code>ModuleKerbNetAccess</code>, 부스터 0 <code>ModuleEngines</code>, 패널 0 <code>ModuleDeployableSolarPanel</code>, 분리기 0 <code>ModuleAnchoredDecoupler</code>·1 <code>ModuleToggleCrossfeed</code>, 흡입구 0 <code>ModuleResourceIntake</code>, 포트 0 <code>ModuleDockingNode</code>·2 <code>ModuleColorChanger</code>). 모든 줄의 <code>title</code>이 비어 있지 않다. 부품 자체 이벤트(<code>AimCamera</code> 등)는 한 줄도 없다. 이 PC의 <code>ADVANCED_TWEAKABLES</code>가 켜져 있어(위험 3) 고급 조절 이벤트도 포함돼야 하는데, 이 값을 독립적으로 견주지 못했다.</p>
+  <p>원인 후보: 문서·전제 쪽(저장 파일이 <code>EVENTS</code>를 담지 않음)이다. 구현 결함의 증거는 없다.</p>
+</details>
+
+<details>
+  <summary><b>R01-A6</b> 조종 불가와 레일 가속의 실행 기록</summary>
+  <ol>
+    <li>조종 불가: <code>debug_set_orbit</code> 40,000,000 m 원궤도(<code>ORBITING</code>) 뒤 <code>submit_plan</code> <code>throttle</code> 0 → <code>get_plan</code> <code>end_reason</code> <code>step_failed</code>, <code>step 0 (throttle): InvalidOperationException: the vessel is not controllable</code>. 이 상태의 <code>get_parts</code>: 코어 <code>ModuleCommand</code> <code>RenameVessel</code> 한 줄, 나머지 부품 <code>events</code>는 모두 빈 배열.</li>
+    <li>레일 가속: <code>debug_save</code> 기준 세이브를 <code>debug_load</code>로 다시 불러 전기를 되돌린 뒤 150 km 원궤도에서 <code>warp</code> <code>seconds</code> 4000 계획. <code>get_flight</code>(<code>time_warp</code> rate 100, <code>on_rails</code> 참) → <code>get_parts</code> <code>ids</code> 셋 → <code>get_flight</code>(같은 값, <code>on_rails</code> 참). <code>get_parts</code> 결과: 코어는 <code>RenameVessel</code>만, 패널·포트는 <code>events</code>가 빈 배열이고 코어 <code>ElectricCharge</code>는 3.38이다. 계획이 끝난 뒤(<code>completed</code>) 같은 <code>ids</code>를 다시 부르면 코어 5줄, 패널 <code>Extend</code>, 포트 5줄로 조종 가능한 때와 같고 코어 <code>ElectricCharge</code>는 3.04로 남아 있다. 앞서 5000 s를 한 번 돌렸을 때는 전기가 바닥나 조종 불가와 레일 가속이 겹쳐 가를 수 없었기에 다시 했다.</li>
+    <li>빠진 이벤트의 <code>guiActiveUncommand</code>: <code>D:/Git/Exp/code-analysis/ksp-decompiled/</code>(저장소 밖에 이미 있던 <code>ilspycmd</code> 디컴파일)에서 <code>ModuleCommand</code>·<code>ModuleReactionWheel</code>·<code>ModuleKerbNetAccess</code>·<code>ModuleEngines</code>·<code>ModuleDeployablePart</code>·<code>ModuleAnchoredDecoupler</code>·<code>ModuleToggleCrossfeed</code>·<code>ModuleResourceIntake</code>·<code>ModuleDockingNode</code>·<code>ModuleColorChanger</code>·<code>PartModule</code>(<code>ToggleStaging</code>)의 <code>[KSPEvent]</code>를 읽었다. <code>guiActiveUncommand = true</code>는 <code>ModuleCommand.RenameVessel</code> 하나뿐이다(<code>ModuleCommand.cs</code> 1624).</li>
+  </ol>
+</details>
+
+<details>
+  <summary><b>R01-A7, R01-A13, R01-A14</b> 호출과 응답</summary>
+  <p>R01-A13의 이유 글: 없는 id <code>4294967290</code> → <code>not a part of the active vessel: 4294967290</code>, <code>[-1]</code> → <code>'ids' must hold part ids (whole numbers from 0 to 4294967295), got -1</code>, <code>[1.5]</code> → <code>... got 1.5</code>, <code>["a"]</code> → <code>... got a</code>, <code>[2414091076, 4294967290]</code> → <code>not a part of the active vessel: 4294967290</code>. 태스크 위험 9의 우려(서버 SDK가 <code>["a"]</code>를 먼저 거절)는 일어나지 않았고 Mod의 <code>bad_request</code>가 그대로 왔다.</p>
+  <p>R01-A14: 우주센터에서 두 호출 모두 <code>{"ok":false,"error":{"code":"not_ready","message":"get_parts needs the flight scene (now SPACECENTER)"}}</code>.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li><code>R01-A5</code>의 독립 집합 비교(위 상세). 저장 파일 <code>EVENTS</code>가 비어 있지 않은 게임이나, 게임 코드를 부품마다 읽어 기대 집합을 만드는 방법으로 바꾸면 확인할 수 있다.</li>
+  <li><code>R01-A2</code>의 <code>ElectricCharge</code> <code>amount</code> 값(시간에 따라 변해 견줄 수 없음. 태스크가 미확인으로 정한 부분).</li>
+  <li><code>R01-A3</code>의 안테나·라디에이터·펼침 모듈을 물려받은 모듈의 형식 판정. 이 기체에 없고, 이 판정을 보는 단위 시험이 따로 없다(<code>PartReportTests</code>는 이미 읽은 값 묶음을 변환할 뿐).</li>
+  <li><code>R01-A4</code>의 <code>Ready</code> 등 비결합 상태와 실제 도킹 상태(<code>Docked (...)</code>): 게임에서는 만들 수 없고 단위 시험의 값으로만 봤다(태스크 위험 6).</li>
+  <li>꺼진 <code>ADVANCED_TWEAKABLES</code>와 숫자 입력 모드 갈래: 이 PC에서 설정을 바꾸지 않으므로 단위 시험(<code>PartEventRuleTests</code>)으로만 봤다(태스크 위험 3·4).</li>
+  <li>완전 조종 잠금(<code>TWEAKABLES_FULLONLY</code>) 갈래: 게임에서 만들지 않았다. 단위 시험으로만 봤다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, KSP 게임 설치 폴더의 세이브 <code>Test</code>, 서버 모듈 폴더 <code>H:\KspBridge.Server.MCP\modules</code>(게시 대상).</li>
+    <li>끝난 뒤: 우주센터(<code>get_status</code>의 <code>vessel</code> null, <code>plan</code> null). KSP와 서버 프로세스는 멈추지 않았다.</li>
+    <li>남긴 파일(뒤 태스크 확인용, 지우지 않음): 세이브 <code>Test</code>의 <code>Ships/VAB/sdd52-parts.craft</code>, <code>sdd52-parts-base.sfs</code>(와 게임이 만든 <code>sdd52-parts-base.loadmeta</code>).</li>
+    <li>다음 태스크가 쓸 값: 시험 기체의 부품 id는 비행을 새로 열 때마다 새로 정해지므로 <code>get_parts</code>로 다시 읽어야 한다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
