@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_03 계획 밖 시간 가속 도구</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V01_03 계획 밖 시간 가속 도구</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 12개가 모두 통과했다. 계획 없이 <code>set_time_warp</code>로 레일 가속을 걸고 <code>rate</code> 1로 푸는 것, 레일 위 기체에 <code>set_rcs</code>의 <code>translation</code>이 거절되는 것(<code>R01-A17</code>), 도구 설명, 형식 명제 정리 5개를 실제 게임·MCP 호출·Lean 실행으로 확인했다. 단위 시험의 가짜 게임과 게임이 어긋나 판정이 달라진 곳은 없었다.</strong></p>
+  <p class="counts"><span class="pass">통과 12</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음. 차수 2: 범위를 넘는 수를 문자열로 바꿔 넘기는 고침을 서버 모듈(Control·Warp)만 게시해 반영했다(호스트 재게시·재시작 불필요). 아래 "확인하지 못한 것"에 게임에서 보지 못한 경우도 있다. 그 경우의 판정은 태스크가 정한 방법(형식 명제·단위 시험)으로 했다. 차수 3: 같은 키가 겹친 객체에서 도우미가 예외를 내 Mod를 부르지 못하던 결함(구현 후 검토 2회차 지적)을 도우미를 다시 써서 고쳤고, 서버 모듈 두 개(Control·Warp)만 다시 게시했다(서버 세대 8→10, 호스트 재게시·재시작 불필요).</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-20</td></tr>
+  <tr><th>확인한 커밋</th><td>e1596d0 + 작업 트리(커밋되지 않은 구현)</td></tr>
+  <tr><th>차수</th><td>3</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거(검증 경로)</th></tr>
+  <tr><td>R01-A17</td><td>레일 위 기체에 <code>translation</code>을 주면 <code>bad_request</code>이고 RCS 그룹·병진을 바꾸지 않는다</td><td class="pass">통과</td><td>게임 확인(MCP 호출): <code>set_time_warp</code> <code>rate</code>=100 → <code>get_flight</code> 첫 읽기에서 <code>time_warp</code>={rate:100, mode:rails, on_rails:true}. 호출 전 <code>control.rcs</code>=true. <code>set_rcs</code> <code>state</code>=<code>on</code>+<code>translation</code>={z:1,duration_s:5} → <code>bad_request</code>("the active vessel is on rails: it takes no control input, so it cannot translate"). 뒤 <code>get_flight</code> <code>control.rcs</code>=true 그대로, <code>time_warp</code>는 계속 레일 100. 이어 <code>submit_wait</code>(<code>seconds</code> 1)가 받아져(계획 id 5, 곧 <code>completed</code>) 병진이 시작되지 않았다. (RCS 그룹이 이미 켜져 있어 "켜짐 여부가 바뀌지 않음"은 켜짐→켜짐으로만 보았다. 꺼진 채 시작한 경우는 보지 않았다.)</td></tr>
+  <tr><td>R01-A21</td><td>형식 명제 <code>«R01-R17»</code></td><td class="pass">통과</td><td>실행: <code>lean/</code>에서 <code>lake build TimeWarpStep</code> 종료 0("Build completed successfully (5 jobs)"). 빌드 뒤 <code>#print axioms «R01-R17»</code> → <code>[propext, Classical.choice, Quot.sound]</code>(<code>sorryAx</code> 없음).</td></tr>
+  <tr><td>R01-A23</td><td>형식 명제 <code>«R01-R17»</code>·<code>«R01-R19»</code></td><td class="pass">통과</td><td>실행: 같은 빌드 종료 0. <code>«R01-R17»</code>·<code>«R01-R19»</code> 모두 <code>[propext, Classical.choice, Quot.sound]</code>.</td></tr>
+  <tr><td>R01-A24</td><td><code>rate</code>=1이면 처리 직후 배율이 1이고 남은 적용 대기가 없다</td><td class="pass">통과</td><td>단위 시험(<code>FreeWarpServiceTests#RateOne_ReleasesAtOnceFromEveryStateWhateverTheMode</code>, <code>#RateOne_WithNoWarp_SetsNothing</code>, <code>#Pending_DropPending_ForgetsIt</code> 등) 통과(<code>dotnet test KspBridge.slnx</code> 종료 0). 게임 확인(MCP 호출, 호출을 하나씩 순서대로): <code>rate</code>=100(<code>get_flight</code> 배율 100·rails) → <code>rate</code>=1 → 응답 {rate:1, mode:none, requested_rate:1} → 바로 뒤 <code>get_flight</code> <code>time_warp</code>={rate:1, mode:none, on_rails:false}. 같은 확인을 호출을 한 번에 같이 보낸 형태로도 한 번 했고 결과가 같았다.</td></tr>
+  <tr><td>R01-A25</td><td>형식 명제 <code>«R01-R19»</code></td><td class="pass">통과</td><td>실행: 같은 빌드 종료 0. <code>#print axioms «R01-R19»</code> → <code>[propext, Classical.choice, Quot.sound]</code>.</td></tr>
+  <tr><td>R01-A28</td><td>형식 명제 <code>«R01-R22»</code>(병진 중 레일 가속 거절)</td><td class="pass">통과</td><td>실행: <code>lean/</code>에서 <code>lake build Rejection</code> 종료 0("Build completed successfully (5 jobs)"). 빌드 뒤 <code>#print axioms «R01-R22»</code> → <code>[propext]</code>.</td></tr>
+  <tr><td>R01-A29(<code>set_time_warp</code> 부분)</td><td>형식 명제 <code>«R01-R23»</code>(준비 안 됨 우선)</td><td class="pass">통과</td><td>실행: 같은 <code>Rejection</code> 빌드 종료 0. <code>#print axioms «R01-R23»</code> → <code>[propext]</code>. 차수 2(범위를 넘는 수, 아래 "차수 2"): 단위 시험(<code>BridgeArgumentsTests</code>, <code>FreeControlToolsTests</code>)이 <code>set_time_warp</code> <code>rate</code>가 <code>1e400</code>일 때 서버가 Mod에 문자열로 넘기는 것을 본다(<code>dotnet test KspBridge.slnx</code> 통과). 고침을 게시한 서버(세대 8)에 대한 실제 MCP 호출(우주센터): 평소 입력(<code>rate</code>=2)과 형식이 틀린 입력(<code>rate</code>="abc") 모두 <code>not_ready</code>. 범위를 넘는 수는 MCP 클라이언트가 원문으로 보내지 못해 진단용 직접 호출(MCP 검증 아님)로 보았다: 원문 <code>rate</code>=<code>1e400</code>·<code>-1e400</code>이 우주센터에서 <code>not_ready</code>(아래 "차수 2" 4번). 차수 3(같은 키가 겹친 객체, 아래 "차수 3"): 도우미를 다시 쓴 뒤 단위 시험 8건(<code>BridgeArgumentsTests</code>, <code>FreeControlToolsTests</code>, <code>Server.Tests</code> 135건 전체 통과)이 겹친 키 보존과 겹친 키+무한대 수를 본다. 세대 10 서버에 대한 실제 MCP 호출(우주센터): 평소 입력(<code>rate</code>=5)과 형식이 틀린 입력(<code>rate</code>="abc") 모두 <code>not_ready</code>. 진단용 직접 호출(MCP 검증 아님): 우주센터에서 원문 <code>rate</code>=<code>1e400</code>이 <code>not_ready</code>.</td></tr>
+  <tr><td>R01-A30(<code>set_time_warp</code> 부분)</td><td>형식 명제 <code>«R01-R24»</code>(계획 실행 중 거절)</td><td class="pass">통과</td><td>실행: 같은 빌드 종료 0. <code>#print axioms «R01-R24»</code> → <code>[propext]</code>.</td></tr>
+  <tr><td>R01-A36</td><td>도구 설명에 5가지 내용이 든다</td><td class="pass">통과</td><td>직접 호출(MCP 클라이언트 도구 목록, 게시 뒤 <code>ToolSearch</code> <code>select:mcp__kspbridge__set_time_warp</code>): 설명에 (1) <code>rate</code>·<code>mode</code>로 걸고 "rate 1 releases the warp", (2) "The mode is the requested one whichever mode the game's time warp is in now (read get_flight time_warp); a warp of the other mode is released first", (3) "the highest step ... not above rate and not above what the game allows now", (4) 건 결과와 게임이 낮춘 배율은 <code>get_flight</code> <code>time_warp</code>로 읽고 "the tool does not raise a rate the game has lowered and does not warp to a time", (5) 계획 실행 중 <code>bad_request</code>와 병진 중 레일 1 초과 <code>bad_request</code>(물리·풀기는 허용)가 모두 있다.</td></tr>
+  <tr><td>R01-A43</td><td>형식 명제 <code>«R01-R17»</code>·<code>«R01-R19»</code></td><td class="pass">통과</td><td>실행: <code>TimeWarpStep</code> 빌드 종료 0, 두 정리 모두 <code>[propext, Classical.choice, Quot.sound]</code>.</td></tr>
+  <tr><td>R01-A44</td><td>형식 명제 <code>«R01-R17»</code>·<code>«R01-R19»</code></td><td class="pass">통과</td><td>실행: 위와 같은 결과.</td></tr>
+  <tr><td>R01-A45</td><td>형식 명제 <code>«R01-R19»</code></td><td class="pass">통과</td><td>실행: <code>TimeWarpStep</code> 빌드 종료 0, <code>#print axioms «R01-R19»</code> → <code>[propext, Classical.choice, Quot.sound]</code>.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details open>
+  <summary><b>차수 3: 같은 키가 겹친 객체(<code>R01-A29</code>, 구현 후 검토 2회차 지적)</b></summary>
+  <p>지적: 객체 안에 같은 키가 두 번 있으면 차수 2의 도우미가 객체를 펼치다가 예외를 내서 Mod를 부르지 못했고, 준비되지 않은 상태에서도 <code>not_ready</code>가 나가지 않았다(고치기 전 코드는 원문을 그대로 넘겨 <code>not_ready</code>였다). 의미 있는 도구는 <code>set_rcs</code>의 <code>translation</code>뿐이고(<code>V01_02</code>), <code>set_time_warp</code>의 <code>rate</code>·<code>mode</code>는 스칼라라 겹칠 키가 없지만 도우미는 세 도구가 함께 쓴다. 고침(코드만, 호스트·<code>Contracts</code>·Mod는 그대로): <code>BridgeArguments.FromElement</code>가 <code>JsonElement</code>를 재귀로 걸으며 <code>Utf8JsonWriter</code>로 다시 쓴다. 키의 순서와 겹침을 그대로 두고, <code>double</code>로 읽으면 무한대가 되는 수만 원문 글자의 문자열로 바꾼다. 이 고침은 요구·수용 기준의 뜻을 바꾸지 않는다.</p>
+  <ol>
+    <li><b>단위 시험</b>: <code>dotnet build KspBridge.slnx</code> 경고 0·오류 0(34초). <code>dotnet test KspBridge.slnx --no-build</code> 종료 0, 모든 프로젝트 실패 0(<code>Mod.Modules.Warp.Tests</code> 223건 <code>FreeWarp*</code> 포함, <code>Mod.Modules.Control.Tests</code> 316건, <code>Mod.Core.Tests</code> 81건, <code>Server.Tests</code> <b>135건</b>(3분 15초) 등). 이번에는 <code>WaitReadyEndpointTests</code>의 간헐 실패가 없었다. 이번 고침의 시험 8건(<code>BridgeArgumentsTests</code>·<code>FreeControlToolsTests</code>의 겹친 키 보존, 겹친 키+범위를 넘는 수)이 더해져 <code>Server.Tests</code>가 127건에서 135건이 되었다.</li>
+    <li><b>게시</b>: <code>dotnet publish src/KspBridge.Server.Modules.Control</code>·<code>dotnet publish src/KspBridge.Server.Modules.Warp</code>(호스트는 게시하지 않음). 두 출력 끝에 서버 모듈 14개와 <code>manifest.json</code>을 <code>H:\KspBridge.Server.MCP\modules</code>에 둔 줄이 있고 오류가 없었다(종료 코드는 출력을 <code>tail</code>로 걸러 보아 명령 자체의 값으로는 확인하지 못했다). 게시 전후 <code>get_status</code>: 서버 <code>generation</code> 8→10, <code>last_error</code> null, 모듈 14개 그대로. 게임·서버는 끄거나 다시 시작하지 않았다.</li>
+    <li><b>실제 MCP 호출(우주센터, 서버 세대 10)</b>: (a) 평소 입력 <code>set_time_warp</code> <code>rate</code>=5 → <code>not_ready</code>("set_time_warp needs the flight scene (now SPACECENTER)"). (b) 형식이 틀린 입력 <code>rate</code>="abc" → <code>not_ready</code>. 같은 두 가지를 <code>set_sas</code>·<code>set_rcs</code>에도 해 모두 <code>not_ready</code>(<code>V01_01</code>·<code>V01_02</code>).</li>
+    <li><b>진단용 직접 호출, MCP 검증 아님</b>: <code>127.0.0.1:65531/mcp</code>(직접 호출한 <code>get_status</code>가 <code>generation</code> 10)에 원문 JSON으로 호출. 우주센터: <code>set_time_warp</code> <code>{"rate":1e400}</code> → <code>not_ready</code>. 비행 장면(<code>Kerbal X</code>, 준비된 상태): <code>{"rate":1e400}</code> → <code>bad_request</code>("'rate' must be a number"), 걸려 있던 가속은 없었다(앞서 <code>rate</code> 1로 풀어 둠).</li>
+    <li><b>회귀 확인(비행 장면, 실제 MCP 호출)</b>: <code>debug_fly_vessel</code>로 <code>Kerbal X</code>를 열고 <code>wait_ready</code>(<code>FLIGHT</code>) 뒤 <code>set_time_warp</code> <code>rate</code>="abc" → <code>bad_request</code>("'rate' must be a number"), <code>rate</code>=5 → <code>{rate:5, mode:"rails", requested_rate:5}</code>로 전처럼 성공, <code>rate</code>=1 → <code>{rate:1, mode:"none", requested_rate:1}</code>로 풀림. 확인 뒤 <code>debug_space_center</code> → <code>wait_ready</code>로 우주센터에 돌아왔다.</li>
+  </ol>
+</details>
+<details>
+  <summary><b>차수 2: 범위를 넘는 수 <code>1e400</code>(<code>R01-A29</code>, 구현 후 검토 1회차 지적, 앞 차수 기록)</b></summary>
+  <p>지적: 범위를 넘는 수를 주면 Mod의 JSON 읽기가 처리기 전에 <code>bad_request</code>를 내서 준비 안 된 때에도 <code>not_ready</code>가 나가지 않았다. 고침(코드만): 서버 도구가 <code>double</code>로 읽으면 무한대가 되는 수를 원문 글자의 문자열로 바꿔 Mod에 넘긴다(<code>src/Shared/BridgeArguments.cs</code>의 <code>BridgeArguments.FromElement</code>, <code>set_sas</code>·<code>set_rcs</code>·<code>set_time_warp</code>의 서버 쪽). 도우미는 호스트·<code>Contracts</code>가 아니라 서버 모듈 <code>Control</code>·<code>Warp</code>가 소스로 함께 컴파일해 각자 가진다. 문자열이 되면 Mod 처리기는 "수가 아님"으로 읽고 준비 확인이 먼저라 <code>not_ready</code>가 된다.</p>
+  <ol>
+    <li><b>단위 시험</b>: <code>dotnet build KspBridge.slnx</code> 경고 0·오류 0. <code>dotnet test KspBridge.slnx --no-build</code>: 첫 실행에서 <code>Server.Tests</code> 한 건(<code>WaitReadyEndpointTests#TimeoutAtBounds_IsAccepted</code>, 가짜 Mod가 1000 ms 안에 답하지 않아 <code>mod_unreachable</code>)이 실패했고 나머지 프로젝트는 실패 0(<code>Mod.Modules.Control.Tests</code> 316건, <code>Mod.Modules.Warp.Tests</code> 223건, <code>Mod.Core.Tests</code> 81건 등). 그 시험은 이번 변경과 관계없는 시간 의존 시험이며 따로 돌리면 통과했고, <code>Server.Tests</code> 전체를 다시 돌려 127건 모두 통과했다(3분 13초, 차수 2 당시. 차수 3에서 135건). 새 시험 <code>BridgeArgumentsTests</code>·<code>FreeControlToolsTests</code>가 든다.</li>
+    <li><b>게시</b>: <code>dotnet publish src/KspBridge.Server.Modules.Control</code>·<code>dotnet publish src/KspBridge.Server.Modules.Warp</code> 모두 종료 0(서버 모듈 14개와 <code>manifest.json</code>을 <code>H:\KspBridge.Server.MCP\modules</code>에 둠). 호스트(<code>KspBridge.Server.exe</code>)는 게시하지 않았고 게임·서버는 끄거나 다시 시작하지 않았다. 게시 전후 <code>get_status</code>: 서버 <code>generation</code> 6→8, <code>last_error</code> null, 모듈 14개 그대로.</li>
+    <li><b>실제 MCP 호출(게시본 = 고친 서버 세대 8)</b>: 우주센터에서 (a) 평소 입력 <code>set_time_warp</code> <code>rate</code>=2 → <code>not_ready</code>("set_time_warp needs the flight scene (now SPACECENTER)"). (b) 형식이 틀린 입력 <code>rate</code>="abc" → <code>not_ready</code>. 같은 호출을 <code>set_sas</code>·<code>set_rcs</code>에도 해 모두 <code>not_ready</code>(<code>V01_01</code>·<code>V01_02</code>). (c) 범위를 넘는 수는 MCP 클라이언트가 원문 <code>1e400</code>을 서버까지 보내지 못했고(앞 차수에서 게시 전 서버에 원문을 직접 보내면 <code>bad_request</code>, 클라이언트로 부르면 <code>not_ready</code>였다), 클라이언트가 그 값을 무엇으로 바꿔 보냈는지는 알 수 없다. 그래서 (c)는 아래 4번으로 보았다. 회귀 확인(비행 장면, <code>debug_fly_vessel</code>로 <code>Kerbal X</code>): <code>set_time_warp</code> <code>rate</code>=5 → <code>{rate:5, mode:"rails", requested_rate:5}</code>로 전처럼 성공(<code>rate</code> 2는 레일 최저 단 5 아래라 이 확인에는 5를 썼다), 이어 <code>rate</code>="abc" → <code>bad_request</code>("'rate' must be a number"), <code>rate</code>=1 → <code>{rate:1, mode:"none", requested_rate:1}</code>로 풀림. 확인 뒤 <code>debug_space_center</code>로 우주센터에 돌아왔다.</li>
+    <li><b>진단용 직접 호출, MCP 검증 아님</b>: <code>127.0.0.1:65531</code>이 이 저장소의 <code>KspBridge.Server</code> 프로세스임을 포트 소유자와 직접 호출한 <code>get_status</code>(<code>generation</code> 8)로 먼저 확인했다(65532는 다른 프로그램의 포트라서 쓰지 않았고, 별도 진단용 서버는 띄우지 않았다). 그 서버(<code>/mcp</code>)에 원문 JSON으로 호출: 우주센터에서 <code>set_time_warp</code> <code>{"rate":1e400}</code>·<code>{"rate":-1e400}</code> → 모두 <code>not_ready</code>, <code>{"rate":2}</code>도 <code>not_ready</code>. 비행 장면(<code>Kerbal X</code>, 준비된 상태, 레일 5배가 걸려 있는 동안)에서 <code>{"rate":1e400}</code> → <code>bad_request</code>("'rate' must be a number"): 준비된 상태에서는 수가 아닌 값으로 읽혀 거절되고 걸려 있던 가속은 바뀌지 않았다(이어 MCP로 <code>rate</code>=1을 걸어 풀었다).</li>
+  </ol>
+</details>
+<details>
+  <summary><b>빌드·시험(단계 3의 1번)</b></summary>
+  <p><code>dotnet build KspBridge.slnx</code>: 경고 0·오류 0, 종료 0(증분 빌드, 2.7초). <code>dotnet test KspBridge.slnx --no-build</code>: 종료 0, 모든 프로젝트 실패 0(<code>Mod.Modules.Warp.Tests</code> 223건, <code>Mod.Modules.Control.Tests</code> 316건, <code>Mod.Modules.Editor.Tests</code> 190건, <code>Mod.Modules.Parts.Tests</code> 111건, <code>Mod.Core.Tests</code> 81건, <code>Mod.Modules.Ascent.Tests</code> 82건, <code>Server.Tests</code> 95건(3분 25초) 등). 게임 폴더에는 아무것도 복사하지 않았다(빌드·시험만). 출력은 끝 40줄만 보았고 그 안에 실패가 없으며 종료 코드가 0이다.</p>
+</details>
+<details>
+  <summary><b>게시(단계 3의 2번)</b></summary>
+  <p>게시 전 <code>get_status</code>: <code>scene</code>=SPACECENTER, <code>plan</code>=null, 활성 기체 없음, 서버 <code>generation</code> 5, Mod <code>0.1.352.36667</code>. <code>dotnet publish src/KspBridge.Mod.Core</code> 종료 0(이전 세대 <code>g352_36667</code> 파일 삭제), <code>dotnet publish src/KspBridge.Server.Modules.Warp</code> 종료 0(서버 모듈 14개와 <code>manifest.json</code>을 <code>H:\KspBridge.Server.MCP\modules</code>에 둠). 게시 뒤 <code>get_status</code>: 서버 <code>generation</code> 5→6, <code>mod_logic</code> <code>0.1.352.36941</code>, 모듈 14개 모두 <code>g352_36941</code>, <code>last_error</code> null. <code>set_time_warp</code>는 게시 전에 이미 클라이언트 도구 목록에 있었고 게시 뒤 <code>ToolSearch</code>로 설명을 읽었다. 클라이언트 MCP를 다시 연결할 필요는 없었다.</p>
+</details>
+<details>
+  <summary><b>게임 확인 순서의 실제 호출(모두 <code>mcp__kspbridge__*</code> 호출)</b></summary>
+  <p>순서 0: <code>get_status</code>(<code>SPACECENTER</code>), <code>ToolSearch</code>로 <code>set_time_warp</code>·<code>set_rcs</code> 설명 확인, <code>list_flight_fields</code>로 <code>time_warp</code>의 <code>rate</code>·<code>mode</code>·<code>on_rails</code>와 <code>control.rcs</code> 이름 확인. 순서 1: <code>debug_list_vessels</code> → <code>Kerbal X</code>(id 2708531065) → <code>debug_fly_vessel</code>(<code>id</code>로) → <code>wait_ready</code>(<code>FLIGHT</code>) → <code>get_flight</code>: 100 km 원궤도, <code>sas</code>=true, <code>rcs</code>=true, <code>time_warp</code>={rate:1, mode:none, on_rails:false}. <code>get_status</code>: <code>plan</code>=null, <code>bridge_flybywire_handlers</code> 0.</p>
+  <p>순서 2: <code>set_time_warp</code> <code>rate</code>=100(<code>mode</code> 생략) → 응답 <code>{rate:100, mode:rails, requested_rate:100}</code>. 이어 <code>get_flight</code>: <code>time_warp</code>={rate:100, mode:rails, on_rails:true}(첫 읽기에서 바로 레일 위였다).</p>
+  <p>순서 3: 위 판정 표 <code>R01-A17</code> 참고. <code>set_rcs</code> 응답 원문: <code>{"ok":false,"error":{"code":"bad_request","message":"the active vessel is on rails: it takes no control input, so it cannot translate"}}</code>. <code>submit_wait</code> 응답은 계획 id 5, <code>state</code> pending. 바로 이어 부른 <code>abort_plan</code>은 <code>bad_request</code> "no plan is running"이었다(1초 대기 계획이 레일 100배에서 이미 끝났다. <code>get_plan</code> <code>last</code>의 <code>end_reason</code>=completed).</p>
+  <p>순서 4: <code>R01-A24</code> 판정 참고.</p>
+  <p>순서 5: <code>R01-A36</code> 판정 참고.</p>
+  <p>순서 6(참고, 수용 기준 아님): <code>submit_plan</code> <code>{"steps":[{"type":"warp","params":{"seconds":60}}]}</code> → 계획 id 6. 계획 실행 중에 <code>set_time_warp</code> <code>rate</code>=100을 불러 보니 <code>bad_request</code>("a plan is running: the plan controls the vessel, so this tool is refused until the plan ends")였다. 계획은 <code>completed</code>, 단계 <code>done</code>(<code>start_ut</code> 31716.28, <code>end_ut</code> 31776.28). <code>WarpApplier</code>를 떼어 낸 뒤에도 <code>warp</code> 단계가 <code>end_reason</code> <code>completed</code>로 끝났다. 끝나자 <code>set_time_warp</code> <code>rate</code>=1이 <code>{rate:1, mode:none, requested_rate:1}</code>.</p>
+  <p>참고로 물리 방식도 한 번 불렀다: <code>rate</code>=4, <code>mode</code>=<code>physics</code> → <code>{rate:4, mode:physics, requested_rate:4}</code>, 이어 <code>rate</code>=1로 풂. 판정에는 쓰지 않았다(<code>R01-A22</code> 폐기).</p>
+  <p>순서 7: <code>debug_space_center</code> → <code>wait_ready</code> → <code>SPACECENTER</code>.</p>
+</details>
+<details>
+  <summary><b>형식 명제 실행(<code>R01-A21</code>·<code>A23</code>·<code>A25</code>·<code>A28</code>·<code>A29</code>·<code>A30</code>·<code>A43</code>·<code>A44</code>·<code>A45</code>)</b></summary>
+  <p>PowerShell에서 <code>$env:ELAN_HOME='H:\.agents\tools\lean-4.37.1\elan'</code>(그 프로세스에서만). <code>docs/feature/flight-control/R01_계획_밖_조종/lean/</code>에서 <code>lake.exe build TimeWarpStep</code> → "Build completed successfully (5 jobs)", 종료 0(0.35초), <code>lake.exe build Rejection</code> → 같은 문구, 종료 0(0.32초). 두 빌드 모두 이미 있던 <code>.lake</code>를 써서 이번 실행에서 다시 컴파일하지는 않았다(Lake가 소스가 바뀌지 않았다고 본 것). 저장소 밖 임시 파일 <code>axioms_t0103a.lean</code>(<code>import TimeWarpStep</code>, <code>«R01-R17»</code>·<code>«R01-R19»</code>)과 <code>axioms_t0103b.lean</code>(<code>import Rejection</code>, <code>«R01-R22»</code>·<code>«R01-R23»</code>·<code>«R01-R24»</code>)을 <code>lake.exe env lean</code>으로 실행, 종료 0. 출력: <code>«R01-R17»</code> <code>[propext, Classical.choice, Quot.sound]</code>, <code>«R01-R19»</code> <code>[propext, Classical.choice, Quot.sound]</code>, <code>«R01-R22»</code>·<code>«R01-R23»</code>·<code>«R01-R24»</code> 모두 <code>[propext]</code>. 정리가 증명하는 것은 Lean 규칙 모델이며 C# 구현이나 게임 응답이 아니다(<code>lean/TimeWarpStep.lean</code>·<code>lean/Rejection.lean</code> 머리 주석, 태스크 위험 10). 구현이 같은 규칙을 따르는지는 <code>FreeWarpServiceTests</code> 등 단위 시험이 따로 본다(판정 표에는 두지 않았다).</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>허용 상한이 요청 이하의 가장 큰 단보다 작은 경우, 물리 가속이 막힌 경우, 방식이 다른 가속이 걸린 채 바꾸는 경우, 시작 배율이 1이 아닌 레일 가속에서 올리는 경우, 병진 중 레일 거절(<code>R01-R22</code>), <code>not_ready</code> 우선(<code>R01-R23</code>)의 게임 확인: 판정 방법이 형식 명제 실행이고 게임 확인 순서에 없다. 구현 쪽은 단위 시험(<code>FreeWarpServiceTests</code>의 <code>Rails_AllowedLimit_CapsTheStep</code>, <code>OtherMode_*</code>, <code>Translating_*</code>, <code>NotReady_WinsOverEveryOtherRefusalAndTouchesNothing</code> 등)이 본다. 게임에서는 한 가지 관찰만 있다: 1배에서 레일 100을 건 호출의 응답 <code>rate</code>가 100, 배율 100이 호출 뒤 첫 <code>get_flight</code>에서 확인됐다.</li>
+  <li>게임 자동 가속(<code>TimeWarp.WarpTo</code>)을 끈다는 결정(<code>D01_03</code>)은 이 저장소 도구로 자동 가속을 만들 수 없어 단위 시험(<code>FreeWarpServiceTests#AutoWarp_*</code>)으로만 보았다(태스크 위험 11).</li>
+  <li>입력의 JSON <code>null</code>이 서버에서 Mod까지 어떤 모양으로 오는지(태스크 위험 13): 게임 확인 순서에 없고 스펙에 판정할 수용 기준이 없어 하지 않았다. Mod 쪽 읽기는 단위 시험(<code>FreeWarpRequestTests</code>, <code>FreeWarpServiceTests#NullMode_IsTheSameCallAsNoMode</code>)이 본다.</li>
+  <li><code>R01-A17</code>에서 RCS 그룹이 꺼진 채 시작한 경우: 시험 기체의 RCS가 이미 켜져 있어서(이전 확인의 마지막 상태) 켜짐→켜짐만 보았고, 레일 거절이 RCS 그룹을 켜지 않았는지(꺼짐→켜짐 방지)는 게임에서 보지 못했다. <code>T01_02</code>의 <code>RcsServiceTests</code> 단위 시험이 있으나 이 기준의 판정은 태스크가 정한 게임 확인으로만 했다.</li>
+  <li>차수 2: 범위를 넘는 수(<code>rate</code>=<code>1e400</code>)를 MCP 클라이언트로 부르는 확인. MCP 클라이언트가 원문 <code>1e400</code>을 서버까지 보내지 못해(위 "차수 2" 3번), 이 입력의 확인은 단위 시험과 진단용 직접 호출(MCP 검증 아님)이다.</li>
+  <li>차수 3: 같은 키가 겹친 객체를 MCP 클라이언트로 부르는 확인. 클라이언트로는 그런 입력을 만들 수 없어 단위 시험과 진단용 직접 호출(MCP 검증 아님, 주로 <code>V01_02</code>)로만 보았다. <code>set_time_warp</code>에는 겹칠 키가 있는 객체 입력이 없다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, .NET SDK, KSP 실행 중(게임과 서버는 이 확인 중 끄거나 다시 띄우지 않았다). Lean 4.37.1(<code>H:\.agents\tools\lean-4.37.1\elan</code>). 검증 경로: 게임 확인과 도구 설명은 실제 <code>mcp__kspbridge__*</code> 호출, 단위 시험·Lean은 실행이다. 서버 스크립트·HTTP를 직접 부른 호출은 없다.</li>
+    <li>게시로 게임의 <code>GameData/KspBridge/PluginData/modules</code>가 새 세대(<code>g352_36941</code>)로 바뀌고 이전 세대가 지워졌다. 서버 모듈 폴더 <code>H:\KspBridge.Server.MCP\modules</code>도 새로 쓰였다(서버 세대 6).</li>
+    <li>게임 확인 중 <code>debug_fly_vessel</code> 한 번과 <code>debug_space_center</code> 한 번이 진행 저장(persistent)을 썼다. 시험 기체 <code>Kerbal X</code>는 SAS가 켜진 채(<code>prograde</code>) 그대로이고 RCS 그룹은 켜져 있다. 시간 가속은 마지막에 <code>rate</code> 1로 풀었고 병진은 걸지 않았다. 레일 가속으로 UT가 약 29598에서 약 31780까지 흘렀다(궤도 Ap 100035.9 m, Pe 99991.0 m는 확인 중 그대로).</li>
+    <li>끝난 뒤 게임은 <code>SPACECENTER</code>, 비행·계획·시간 가속 없음.</li>
+    <li>차수 2: 서버 모듈 폴더 <code>H:\KspBridge.Server.MCP\modules</code>를 두 번 다시 썼다(서버 <code>generation</code> 6→8). 호스트·Mod·게임은 건드리지 않았다. 확인에 <code>debug_fly_vessel</code>·<code>debug_space_center</code>가 진행 저장을 한 번씩 더 썼고, 레일 5배를 걸었다 풀어 UT가 약 46118 부근으로 흘렀다. 시험 기체 <code>Kerbal X</code>는 SAS <code>prograde</code>·RCS 켜짐으로 남았고 시간 가속은 1이다. 저장소 밖 임시 파일: <code>C:\Users\css58\AppData\Local\Temp\claude\s\472913291239\scratchpad\mcp-direct.ps1</code>(진단용 직접 호출 스크립트), <code>test-all.log</code>. 이번 차수에는 진단용 서버를 띄우지 않았다.</li>
+    <li>차수 3: 서버 모듈 폴더 <code>H:\KspBridge.Server.MCP\modules</code>를 두 번 다시 썼다(서버 <code>generation</code> 8→10). 호스트·Mod·게임은 건드리지 않았다. 확인에 <code>debug_fly_vessel</code>·<code>debug_space_center</code>가 진행 저장을 한 번씩 더 썼다. 레일 5배를 걸었다 풀어 시험 기체 <code>Kerbal X</code>의 UT가 흘렀고(약 47960 이상), SAS <code>prograde</code>·RCS 켜짐으로 남았으며 시간 가속은 1이다. 끝난 뒤 게임은 <code>SPACECENTER</code>. 저장소 밖 임시 파일은 <code>mcp-direct.ps1</code>뿐이다.</li>
+    <li><code>lean/.lake</code> 빌드 폴더는 이번 실행에서 새로 만들어지지 않았다. 저장소 밖 임시 파일: <code>C:\Users\css58\AppData\Local\Temp\claude\s\472913291239\scratchpad\axioms_t0103a.lean</code>, <code>...\axioms_t0103b.lean</code>.</li>
+    <li>코드·스펙·계약·결정·태스크 문서와 요구사항·수용 기준의 상태·"최신 검증" 칸은 고치지 않았다(문서 맞춤은 따로 한다).</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>차수 1(2026-12-20): 수용 기준 12개 모두 통과, 미달·미확인 0. 차수 2(2026-12-20)에서 구현 후 검토 1회차 지적(범위를 넘는 수)을 고친 서버 모듈을 게시하고 <code>R01-A29</code>(<code>set_time_warp</code> 부분)를 다시 확인했다(판정 유지, 위 "차수 2"). 나머지 기준은 다시 확인하지 않았다. 환경 칸의 "서버 스크립트·HTTP를 직접 부른 호출은 없다"는 차수 1의 것이고, 차수 2에는 진단용 직접 호출이 있다(위 "차수 2" 4번).</li>
+  <li>차수 3(2026-12-20): 구현 후 검토 2회차 지적(같은 키가 겹친 객체)을 고친 서버 모듈을 게시하고 <code>R01-A29</code>(<code>set_time_warp</code> 부분)를 다시 확인했다(판정 유지, 위 "차수 3"). 나머지 기준은 다시 확인하지 않았다. 차수 2의 도우미 설명(객체를 펼침)은 차수 3에서 <code>JsonElement</code>를 걸으며 다시 쓰는 방식으로 바뀌었다.</li>
+</ul>
+
+</body>
+</html>
