@@ -17,7 +17,7 @@ namespace KspBridge.Mod.Modules.Parts
         public static PartFacts Describe(Part part)
         {
             return new PartFacts(part.persistentId, part.partInfo.name, part.partInfo.title,
-                ReadEvents(part), ReadResources(part), ReadDeployables(part), ReadDockingPorts(part));
+                ReadEvents(part), ReadResources(part), ReadDeployables(part), ReadDockingPorts(part), ReadParachutes(part));
         }
 
         public static PartGameState ReadGameState() => new PartGameState(GameSettings.ADVANCED_TWEAKABLES);
@@ -92,6 +92,15 @@ namespace KspBridge.Mod.Modules.Parts
                 if (part.Modules[moduleIndex] is ModuleDeployablePart deployable)
                     facts.Add(new DeployableFact(moduleIndex, deployable.moduleName, deployable.deployState.ToString()));
             return facts;
+        }
+
+        /// <summary>Every module that is or inherits ModuleParachute, under its number in the part's module list.</summary>
+        private static List<ParachuteFact> ReadParachutes(Part part)
+        {
+            return ParachuteScan.Collect(part.Modules.Count, moduleIndex =>
+                part.Modules[moduleIndex] is ModuleParachute chute
+                    ? new ParachuteFact(moduleIndex, chute.deploymentState.ToString(), chute.deploymentSafeState.ToString())
+                    : (ParachuteFact?)null);
         }
 
         private static List<DockingPortFact> ReadDockingPorts(Part part)

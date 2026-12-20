@@ -20,7 +20,11 @@ namespace KspBridge.Server.Modules.Parts
         [Description("Parts of the active vessel (flight scene only; read-only). For each part it gives the part id, its name and " +
                      "title, the actions that can be run (module_index, module, event, title), its resources (name, amount, max, " +
                      "locked), the deploy state of its deployable modules (solar panels, antennas, radiators) and the state of its " +
-                     "docking ports. Parts come in the vessel's part order. ids selects the parts to answer; omit it, or pass an " +
+                     "docking ports, and the parachute modules (parachutes: one entry per parachute module in module number order, " +
+                     "each with module_index, state and safety; a part without a parachute module has an empty list). state is the " +
+                     "game's deployment state name (STOWED, ACTIVE, SEMIDEPLOYED, DEPLOYED, CUT); safety is the game's verdict on " +
+                     "whether deploying now is safe (SAFE, RISKY, UNSAFE, or NONE when the game has not judged it). " +
+                     "Parts come in the vessel's part order. ids selects the parts to answer; omit it, or pass an " +
                      "empty list, for all parts. Run an action with invoke_part_event, passing the part id, module_index and event " +
                      "given here. Outside a ready flight scene: not_ready. bad_request, with nothing " +
                      "answered, when ids is not an array of whole numbers 0..4294967295 or holds an id that is not a part of the " +

@@ -30,7 +30,21 @@ namespace KspBridge.Mod.Modules.Parts
                 ["resources"] = Resources(part.Resources),
                 ["deployables"] = Deployables(part.Deployables),
                 ["docking_ports"] = DockingPorts(part.DockingPorts),
+                ["parachutes"] = Parachutes(part.Parachutes),
             };
+        }
+
+        private static List<object> Parachutes(IReadOnlyList<ParachuteFact> facts)
+        {
+            List<object> lines = new List<object>(facts.Count);
+            foreach (ParachuteFact fact in facts)
+                lines.Add(new Dictionary<string, object>
+                {
+                    ["module_index"] = fact.ModuleIndex,
+                    ["state"] = fact.State,
+                    ["safety"] = fact.Safety,
+                });
+            return lines;
         }
 
         private static List<object> Events(IReadOnlyList<EventFact> facts)

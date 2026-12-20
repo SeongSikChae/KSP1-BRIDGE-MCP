@@ -66,11 +66,26 @@ namespace KspBridge.Mod.Modules.Parts
         public uint? PartnerPartId { get; }
     }
 
+    /// <summary>One parachute module: its module number, the name of its deployment state and the name of the game's deploy safety verdict.</summary>
+    public readonly struct ParachuteFact
+    {
+        public ParachuteFact(int moduleIndex, string state, string safety)
+        {
+            ModuleIndex = moduleIndex;
+            State = state;
+            Safety = safety;
+        }
+
+        public int ModuleIndex { get; }
+        public string State { get; }
+        public string Safety { get; }
+    }
+
     /// <summary>What was read from one part, as plain values.</summary>
     public sealed class PartFacts
     {
         public PartFacts(uint id, string name, string title, IReadOnlyList<EventFact> events, IReadOnlyList<ResourceFact> resources,
-            IReadOnlyList<DeployableFact> deployables, IReadOnlyList<DockingPortFact> dockingPorts)
+            IReadOnlyList<DeployableFact> deployables, IReadOnlyList<DockingPortFact> dockingPorts, IReadOnlyList<ParachuteFact> parachutes)
         {
             Id = id;
             Name = name;
@@ -79,6 +94,7 @@ namespace KspBridge.Mod.Modules.Parts
             Resources = resources;
             Deployables = deployables;
             DockingPorts = dockingPorts;
+            Parachutes = parachutes;
         }
 
         public uint Id { get; }
@@ -88,5 +104,6 @@ namespace KspBridge.Mod.Modules.Parts
         public IReadOnlyList<ResourceFact> Resources { get; }
         public IReadOnlyList<DeployableFact> Deployables { get; }
         public IReadOnlyList<DockingPortFact> DockingPorts { get; }
+        public IReadOnlyList<ParachuteFact> Parachutes { get; }
     }
 }

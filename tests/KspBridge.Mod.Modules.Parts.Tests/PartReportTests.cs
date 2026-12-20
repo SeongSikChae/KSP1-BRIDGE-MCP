@@ -11,10 +11,12 @@ namespace KspBridge.Mod.Modules.Parts.Tests
         private static readonly ResourceFact[] NoResources = new ResourceFact[0];
         private static readonly DeployableFact[] NoDeployables = new DeployableFact[0];
         private static readonly DockingPortFact[] NoPorts = new DockingPortFact[0];
+        private static readonly ParachuteFact[] NoParachutes = new ParachuteFact[0];
 
         private static PartFacts Part(uint id = 1, string name = "fuelTank", string title = "FL-T400 Fuel Tank", EventFact[] events = null,
-            ResourceFact[] resources = null, DeployableFact[] deployables = null, DockingPortFact[] ports = null)
-            => new PartFacts(id, name, title, events ?? NoEvents, resources ?? NoResources, deployables ?? NoDeployables, ports ?? NoPorts);
+            ResourceFact[] resources = null, DeployableFact[] deployables = null, DockingPortFact[] ports = null, ParachuteFact[] parachutes = null)
+            => new PartFacts(id, name, title, events ?? NoEvents, resources ?? NoResources, deployables ?? NoDeployables, ports ?? NoPorts,
+                parachutes ?? NoParachutes);
 
         private static Dictionary<string, object> Line(PartFacts part) => PartReport.Describe(part);
 
@@ -23,10 +25,10 @@ namespace KspBridge.Mod.Modules.Parts.Tests
         private static Dictionary<string, object> Item(List<object> list, int index) => (Dictionary<string, object>)list[index];
 
         [TestMethod]
-        public void PartLine_HasExactlyTheSevenKeys()
+        public void PartLine_HasExactlyTheEightKeys()
         {
             CollectionAssert.AreEquivalent(
-                new[] { "id", "name", "title", "events", "resources", "deployables", "docking_ports" },
+                new[] { "id", "name", "title", "events", "resources", "deployables", "docking_ports", "parachutes" },
                 Line(Part()).Keys.ToArray());
         }
 
@@ -43,7 +45,7 @@ namespace KspBridge.Mod.Modules.Parts.Tests
         public void PartWithNothing_HasEmptyLists()
         {
             Dictionary<string, object> line = Line(Part());
-            foreach (string key in new[] { "events", "resources", "deployables", "docking_ports" })
+            foreach (string key in new[] { "events", "resources", "deployables", "docking_ports", "parachutes" })
                 Assert.AreEqual(0, List(line, key).Count, key);
         }
 
@@ -101,6 +103,58 @@ namespace KspBridge.Mod.Modules.Parts.Tests
             Assert.AreEqual(3, item["module_index"]);
             Assert.AreEqual("ModuleDeployableSolarPanel", item["module"]);
             Assert.AreEqual("RETRACTED", item["state"]);
+        }
+
+        [TestMethod]
+        public void ParachuteLines_KeepTheGivenOrderAndHaveOnlyModuleNumberStateAndSafety()
+        {
+            Dictionary<string, object> line = Line(Part(parachutes: new[]
+            {
+                new ParachuteFact(3, "STOWED", "SAFE"),
+                new ParachuteFact(7, "DEPLOYED", "UNSAFE"),
+            }));
+            List<object> parachutes = List(line, "parachutes");
+            Assert.AreEqual(2, parachutes.Count);
+            foreach (object item in parachutes)
+                CollectionAssert.AreEquivalent(new[] { "module_index", "state", "safety" }, ((Dictionary<string, object>)item).Keys.ToArray());
+            Assert.AreEqual(3, Item(parachutes, 0)["module_index"]);
+            Assert.AreEqual("STOWED", Item(parachutes, 0)["state"]);
+            Assert.AreEqual("SAFE", Item(parachutes, 0)["safety"]);
+            Assert.AreEqual(7, Item(parachutes, 1)["module_index"]);
+            Assert.AreEqual("DEPLOYED", Item(parachutes, 1)["state"]);
+            Assert.AreEqual("UNSAFE", Item(parachutes, 1)["safety"]);
+        }
+
+        [TestMethod]
+        public void ParachuteLine_GivesEveryStateAndSafetyNameAsTheSameString()
+        {
+            foreach (string state in ParachuteNamesTests.StateNames())
+                foreach (string safety in ParachuteNamesTests.SafetyNames())
+                {
+                    Dictionary<string, object> item = Item(List(Line(Part(parachutes: new[] { new ParachuteFact(0, state, safety) })), "parachutes"), 0);
+                    Assert.AreEqual(state, item["state"]);
+                    Assert.AreEqual(safety, item["safety"]);
+                }
+        }
+
+        [TestMethod]
+        public void Build_GivesEachPartOnlyItsOwnParachutes()
+        {
+            Dictionary<string, object> answer = PartReport.Build(new[]
+            {
+                Part(id: 1, name: "parachuteLarge", parachutes: new[] { new ParachuteFact(0, "STOWED", "SAFE") }),
+                Part(id: 2),
+            });
+            List<object> parts = (List<object>)answer["parts"];
+            Assert.AreEqual(1, List((Dictionary<string, object>)parts[0], "parachutes").Count);
+            Assert.AreEqual(0, List((Dictionary<string, object>)parts[1], "parachutes").Count);
+        }
+
+        [TestMethod]
+        public void Build_WritesAPartWithoutParachutesAsAnEmptyJsonArray()
+        {
+            string json = KspBridge.Mod.Core.Json.Write(PartReport.Build(new[] { Part(id: 5) }));
+            StringAssert.Contains(json, "\"parachutes\":[]");
         }
 
         [TestMethod]
