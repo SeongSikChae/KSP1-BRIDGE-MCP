@@ -21,6 +21,9 @@ namespace KspBridge.Server.Modules.Core
             "An enter may have no matching exit: when the plan ends or the active vessel goes on rails, the state is cleared " +
             "without an exit event.";
         private const string OverheatFields = "phase, part, part_id, ratio, side";
+        private const string Touchdown = "Field of touchdown: ";
+        private const string ReadOnTouchdownFrame =
+            "read on the touchdown frame, so it is not the value at the moment the vessel touched the ground or water.";
 
         public static IReadOnlyList<ListItem> All { get; } =
         [
@@ -97,6 +100,23 @@ namespace KspBridge.Server.Modules.Core
                 "phase exit, when it has been below 30 deg for 1 s of game time. An enter is recorded once when the state is " +
                 "entered, not on every frame. If abort_on.flip is on, the plan ends with the end reason flip on the frame of " +
                 "an enter. " + NoExitVessel + " Fields: phase, aoa_deg, q_kpa, thrust_kn."),
+            new("touchdown",
+                Event + "from the plan monitor, the active vessel touched down: its situation changed from an airborne " +
+                "situation (FLYING, SUB_ORBITAL, ORBITING or ESCAPING) to a touchdown situation (LANDED or SPLASHED). It is " +
+                "recorded only while a plan runs, on the first physics frame of the plan on which the situation changes from " +
+                "an airborne situation to a touchdown situation, and only once per plan: a later touchdown of the same plan " +
+                "(after a bounce, after a change from LANDED to SPLASHED, or a second landing) is not recorded. The first " +
+                "frame of a plan does not count, and neither does a change straight from PRELAUNCH or DOCKED to a touchdown " +
+                "situation, with no airborne situation in between. A plan that starts on the ground records its first " +
+                "touchdown after an airborne situation as well: on the launch pad the vessel can go from PRELAUNCH through " +
+                "FLYING to LANDED (for example when the launch clamps release and it drops), and that is the plan's " +
+                "touchdown, so a landing or splashdown later in the same plan is not recorded. To record a landing or " +
+                "splashdown, submit a descent plan of its own while the vessel is in an airborne situation, instead of " +
+                "chaining it after a launch from the pad. The event has the plan_id of the running plan. " +
+                "If the plan ends on that frame by the plan monitor or by a step's completion, failure or timeout, touchdown " +
+                "is recorded before the event that ends the plan. It does not end the plan. The values are read on that frame " +
+                "from the active vessel, not at the moment the vessel touched the ground or water. " +
+                "Fields: situation, body, latitude_deg, longitude_deg, surface_mps, vertical_mps."),
 
             new("conditions",
                 "Field of condition_met: every condition of the wait_until step, one entry each, with the compared value's " +
@@ -209,6 +229,22 @@ namespace KspBridge.Server.Modules.Core
                 "of attack."),
             new("q_kpa", "Field of flip_warning: the dynamic pressure (kPa) on the frame of the event."),
             new("thrust_kn", "Field of flip_warning: the vessel's thrust (kN) on the frame of the event."),
+
+            new("situation",
+                Touchdown + "the vessel's situation, LANDED or SPLASHED, the same value as situation of get_flight; " +
+                ReadOnTouchdownFrame),
+            new("body",
+                Touchdown + "the internal name of the celestial body, the same value as body of get_flight; " +
+                ReadOnTouchdownFrame),
+            new("latitude_deg",
+                Touchdown + "the latitude (deg), the same value as position.latitude_deg of get_flight; " +
+                ReadOnTouchdownFrame),
+            new("longitude_deg",
+                Touchdown + "the longitude (deg, -180 to 180), the same value as position.longitude_deg of get_flight; " +
+                ReadOnTouchdownFrame),
+            new("surface_mps", Touchdown + "the surface speed (m/s); " + ReadOnTouchdownFrame),
+            new("vertical_mps",
+                Touchdown + "the vertical speed (m/s), positive up, so negative while coming down; " + ReadOnTouchdownFrame),
         ];
 
         /// <summary>The names of the event types in <see cref="All"/>, not of the event fields. Compared case-sensitively.</summary>
