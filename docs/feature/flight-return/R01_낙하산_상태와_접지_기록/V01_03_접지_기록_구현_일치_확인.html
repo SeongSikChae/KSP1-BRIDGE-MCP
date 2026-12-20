@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_03 접지 기록 구현 일치 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_03 접지 기록 구현 일치 확인</h1>
+
+<div class="summary">
+  <p><strong>접지 기록 감시(<code>TouchdownGuard</code>)는 정리 <code>«R01-R5»</code>의 관계와 같은 답을 낸다. 오라클이 만든 2000건에서 불일치가 0이다(종료 0).</strong></p>
+  <p class="counts"><span class="pass">통과 4</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-20</td></tr>
+  <tr><th>확인한 커밋</th><td>40c73b8 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A10</td><td>공중 상황에서 접지 상황이 된 첫 기록 판정 프레임에 그 계획 번호의 <code>touchdown</code>이 하나 남는다.</td><td class="pass">통과</td><td>태스크가 정한 (1)~(6)이 모두 참이다. 정리 모듈 빌드 종료 0, 정리 공리 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code>뿐, 연결 검사 종료 0에 <code>link ok</code> 두 줄, 진입점 공리 같은 세 개뿐, 복사본 해시 두 파일 모두 원본과 같음, 출력 판정 <code>cases=2000, mismatches=0</code> 종료 0.</td></tr>
+  <tr><td>R01-A11</td><td>첫 <code>touchdown</code> 뒤의 재접지·<code>LANDED</code>↔<code>SPLASHED</code> 변화에는 <code>touchdown</code>이 더 남지 않는다.</td><td class="pass">통과</td><td>위와 같은 한 번의 실행(2000건)이 이 기준도 판정한다. 같은 (1)~(6)이 참이다.</td></tr>
+  <tr><td>R01-A12</td><td>계획의 첫 프레임이 이미 접지 상황이거나 <code>PRELAUNCH</code>·<code>DOCKED</code>에서 접지 상황이 되면 <code>touchdown</code>이 남지 않는다.</td><td class="pass">통과</td><td>위와 같은 실행으로 판정했다. 같은 (1)~(6)이 참이다. 손으로 쓴 입력 <code>LANDED,FLYING,SPLASHED</code>→<code>0:0,0:0,1:0</code>, <code>PRELAUNCH,LANDED,FLYING,LANDED,SPLASHED</code>→<code>0:0,0:0,0:0,1:0,0:0</code>도 기대와 같다.</td></tr>
+  <tr><td>R01-A13</td><td>앞 계획에서 <code>touchdown</code>이 남았어도 뒤 계획의 접지 프레임에 그 계획 번호의 <code>touchdown</code>이 하나 남는다.</td><td class="pass">통과</td><td>어댑터는 줄마다 앞 계획(<code>FLYING,LANDED,FLYING</code>)을 돌린 뒤 본 계획을 돌린다. 위와 같은 실행에서 불일치 0, 같은 (1)~(6)이 참이다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R01-A10~A13 공통</b> 구현 일치 확인 명령 1~8</summary>
+  <ol>
+    <li><code>lake build Touchdown</code>(<code>lean/</code>) 종료 0, <code>Build completed successfully (5 jobs)</code>. <code>import Touchdown</code>과 <code>#print axioms «R01-R5»</code>를 적은 임시 파일을 <code>lake env lean</code>으로 실행해 <code>depends on axioms: [propext, Classical.choice, Quot.sound]</code>, 종료 0.</li>
+    <li><code>lake build Touchdown Oracles.R01R5 Conformance.Link</code> 종료 0(13 jobs), <code>lake build oracle-R01-R5</code> 종료 0(14 jobs). 이미 빌드된 결과를 확인한 것이라 걸린 시간은 1초 미만이다.</li>
+    <li><code>lake env lean Check\Link.lean</code>: <code>link ok</code> 두 줄, 종료 0. <code>import Oracles.R01R5</code>와 <code>#print axioms main</code>: <code>[propext, Classical.choice, Quot.sound]</code>, 종료 0.</li>
+    <li><code>Get-FileHash</code>: <code>lean/Conformance/Oracle.lean</code> E8B6632B…EA7626, <code>Link.lean</code> F022AE51…DF785B7. 둘 다 <code>H:\.agents\tools\lean-conformance\Conformance</code>의 같은 이름 파일과 같다(<code>True</code>). <code>lean/Conformance/</code>에는 이 두 파일뿐이다.</li>
+    <li><code>dotnet build tests/KspBridge.Mod.Modules.Monitor.Conformance/…csproj</code> 오류 0·경고 0. <code>oracle-R01-R5.exe gen 20261220 2000 40</code>을 <code>Out-File -Encoding utf8NoBOM</code>으로 받아 2000줄(첫 바이트 <code>83,85,66</code> = <code>SUB</code>, BOM 없음).</li>
+    <li>출력 파일을 만들기 전에 <code>Test-Path</code>가 거짓임을 확인했다.</li>
+    <li>어댑터 실행 종료 0, 출력 2000줄, 첫 바이트 <code>48,58,48</code>(<code>0:0</code>, BOM 없음).</li>
+    <li><code>oracle-R01-R5.exe check</code>: <code>cases=2000, mismatches=0</code>, 종료 0.</li>
+  </ol>
+  <p>입력·출력 파일은 스크래치 폴더(<code>...\scratchpad\v0103\</code>)에 두었다. 오라클과 어댑터는 게임·<code>mcp__kspbridge__*</code>를 쓰지 않는다.</p>
+</details>
+<details>
+  <summary><b>단계 1의 손 확인</b> 어댑터 다섯 줄과 모르는 이름</summary>
+  <p>태스크 단계 1의 다섯 줄 입력(<code>FLYING,LANDED</code> 등 빈 줄 포함)을 어댑터에 주었다. 출력은 <code>0:0,1:0</code> / <code>0:0,0:0,1:0</code> / <code>0:0,0:0,0:0,1:0,0:0</code> / (빈 줄) / <code>0:0,1:0,0:0,0:0</code>으로 기대 줄과 한 줄도 다르지 않다. <code>FLY</code>를 준 입력은 표준 오류에 <code>line 1: unknown situation 'FLY'</code>를 쓰고 종료 1, 출력 파일은 만들어지지 않았다.</p>
+</details>
+<details>
+  <summary><b>어댑터 코드 읽기</b></summary>
+  <p><code>TouchdownAdapter.cs</code>는 <code>TouchdownGuard.Check</code>와 <code>EventLog</code>만 부르고 <code>TouchdownRule</code>을 부르지 않으며 판정 규칙을 따로 쓰지 않는다(읽어서 확인). 줄마다 새 <code>EventLog</code>·<code>TouchdownGuard</code>를 만들고, 앞 계획(계획 번호 1, <code>FLYING,LANDED,FLYING</code>) 뒤에 본 계획(계획 번호 2)을 돈다.</p>
+</details>
+<details>
+  <summary><b>단계 2의 솔루션 빌드·시험</b></summary>
+  <p><code>dotnet build KspBridge.slnx</code> 오류 0·경고 0(어댑터 포함). <code>dotnet test KspBridge.slnx --no-build</code> 종료 0, 걸린 시간 198.7초. 출력 끝 25줄에 보인 모든 시험 어셈블리가 실패 0(예: <code>Monitor.Tests</code> 71건 통과, <code>Parts.Tests</code> 122건 통과, <code>Server.Tests</code> 135건 통과). 어댑터는 <code>Exe</code> 프로젝트라 시험 대상이 아니며 <code>dotnet test</code>가 그것 때문에 실패하지 않았다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>오라클 <code>gen 20261220 2000 40</code></td><td>0.16초</td><td>종료 0, 2000줄</td></tr>
+  <tr><td>어댑터 실행</td><td>0.08초</td><td>종료 0, 2000줄</td></tr>
+  <tr><td>오라클 <code>check</code></td><td>0.07초</td><td>종료 0, <code>cases=2000, mismatches=0</code></td></tr>
+  <tr><td><code>dotnet test KspBridge.slnx --no-build</code></td><td>198.7초</td><td>종료 0, 실패 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>이 확인은 <code>TouchdownReader</code>(게임 값 읽기)와 계획이 끝나는 프레임의 순서(<code>R01-R8</code>)를 보지 않는다. 입력은 상황 이름만 가지며 크기 상한 40 아래의 짧은 계획만 만든다(태스크 위험 4·6). 게임에서 본 것은 <code>T01_02</code>의 게임 확인이다.</li>
+  <li>요구사항 <code>R01-R5</code>의 다른 수용 기준 <code>R01-A17</code>·<code>R01-A18</code>(게임 확인)는 이 태스크의 범위 밖이며 이 보고서는 판정하지 않는다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, PowerShell 7, Lean 4.37.1(<code>ELAN_HOME</code>을 그 프로세스에서만 <code>H:\.agents\tools\lean-4.37.1\elan</code>으로 둠), .NET SDK로 <code>net472</code> 어댑터 빌드.</li>
+    <li>저장소의 코드·<code>lean/</code>은 고치지 않았다. 입력·출력·임시 <code>.lean</code> 파일은 스크래치 폴더에만 두었고 저장소에 남기지 않았다. <code>lean/.lake/</code>는 git이 추적하지 않는다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

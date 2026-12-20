@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 접지 기록</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 접지 기록</h1>
+
+<div class="summary warn">
+  <p><strong>수용 기준 일곱 개(<code>R01-A14</code>~<code>R01-A20</code>) 가운데 여섯 개가 통과했고 <code>R01-A17</code>(계획 안에서 낙하산으로 내려와 물에 닿는 <code>SPLASHED</code>)만 미확인이다. 새 기체 <code>Kerbal 2 Probe</code>로 낙하산 하강 비행이 되었고, 땅에 닿은 비행(<code>LANDED</code>)에서 <code>touchdown</code>이 하강 계획 번호와 함께 하나 남았다. 같은 비행을 계획 없이 한 <code>SPLASHED</code> 접지에는 남지 않았다. 계획 안의 <code>SPLASHED</code>는 아홉 번 발사해도 만들지 못했다(발사 비행이 뒤집히고 흩어져 다섯 번은 육지로 향했고, 두 번은 기체가 부서졌고, 한 번은 연소가 일어나지 않았다. 나머지 한 번이 바다로 갔으나 계획이 끝난 뒤의 비행이었다).</strong></p>
+  <p class="counts"><span class="pass">통과 6</span><span class="fail">미달 0</span><span class="skip">미확인 1</span></p>
+  <p>정해야 할 것: 아래 "정해야 할 것" 2건</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-20</td></tr>
+  <tr><th>확인한 커밋</th><td>40c73b8 + 작업 트리(이 태스크의 변경은 커밋 전)</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td><code>R01-A17</code></td><td>낙하산 하강 끝에 물에 닿은 비행에 <code>SPLASHED</code> <code>touchdown</code>이 하나 있다(계획 안).</td><td class="skip">미확인</td><td>계획 안에서 <code>SPLASHED</code>로 끝나는 하강 비행을 만들지 못했다. 발사부터 하강 계획까지 해 본 비행 아홉 번의 결과가 "자세히"에 있다. <code>SPLASHED</code> 접지는 순서 5(계획 없음)에서 한 번 보았을 뿐이고 그것은 이 기준의 근거가 아니다.</td></tr>
+  <tr><td><code>R01-A14</code></td><td>계획이 실행되지 않는 동안 공중에서 접지 상황이 되어도 <code>touchdown</code>이 남지 않는다.</td><td class="pass">통과</td><td>단위: <code>TouchdownPlanTests</code>를 포함한 71건 통과(<code>dotnet test</code>). 게임(순서 5): 하강 계획 28이 <code>plan_completed</code>(<code>seq</code> 401, <code>E5</code>)로 끝난 직후 <code>get_flight</code> <code>FLYING</code>, <code>get_plan</code> <code>current</code> null. 이후 기체가 낙하산으로 내려와 <code>SPLASHED</code>(<code>get_flight</code> UT 16913.5)가 된 뒤 두 번 읽은 <code>get_flight_events</code>(<code>since</code> 401)가 모두 빈 목록, 마지막 <code>seq</code> 401 그대로. 대조: 순서 1에서는 같은 방식의 비행이 계획 안에서 <code>touchdown</code>(<code>seq</code> 250)을 남겼다.</td></tr>
+  <tr><td><code>R01-A15</code></td><td><code>touchdown</code>에 필드 여섯이 있고 <code>situation</code>이 <code>LANDED</code> 또는 <code>SPLASHED</code>이다.</td><td class="pass">통과</td><td>단위 71건 통과. 게임(순서 1): 하강 계획 20의 <code>touchdown</code>(<code>seq</code> 250)에 키 여섯이 모두 있다: <code>situation</code> <code>LANDED</code>, <code>body</code> <code>Kerbin</code>, <code>latitude_deg</code> -0.02317919, <code>longitude_deg</code> -74.65968992, <code>surface_mps</code> 0.37193124, <code>vertical_mps</code> -0.37156396. 순서 3의 육지 접지(계획 22, <code>seq</code> 318)도 같은 키 여섯과 <code>LANDED</code>, <code>Kerbin</code>이었다.</td></tr>
+  <tr><td><code>R01-A16</code></td><td><code>touchdown</code>의 값이 그 접지 프레임에서 <code>get_flight</code>와 같은 계산으로 읽은 값이다.</td><td class="pass">통과</td><td>단위 71건 통과. 게임(순서 1): <code>touchdown</code>(<code>seq</code> 250)과 <code>condition_met</code>(<code>seq</code> 251)이 같은 <code>ut</code> 16105.08이고 <code>surface_mps</code> 0.37193123551235968, <code>vertical_mps</code> -0.37156396312505269가 소수 끝까지 같다. <code>get_flight</code>(접지 약 3초 뒤)는 <code>situation</code> <code>LANDED</code>, <code>body</code> <code>Kerbin</code>, 위도 -0.02317679, 경도 -74.65969007로 차이가 위도 2.4e-6°·경도 1.5e-7°(0.01° 안), 경도는 -180~180 범위.</td></tr>
+  <tr><td><code>R01-A18</code></td><td>낙하산 하강 끝에 땅에 닿은 비행에 <code>LANDED</code> <code>touchdown</code>이 하나 있다.</td><td class="pass">통과</td><td>순서 1: 발사 계획 19(<code>plan_completed</code>) 뒤 <code>FLYING</code>에서 낸 하강 계획 20(<code>wait_until</code> 하강 조건 → <code>stage</code> → <code>wait_until</code> <code>LANDED</code>과 <code>C</code>)이 낙하산(<code>stage_activated</code> 0, <code>seq</code> 209)으로 약 300초 내려와 <code>touchdown</code>(<code>seq</code> 250, <code>plan_id</code> 20, <code>LANDED</code>, <code>Kerbin</code>) 하나를 남겼다. 계획 20이 끝난 뒤 <code>seq</code> 250~254를 다시 읽고(다음 계획이 28초 뒤 제출됨) 계획 20의 <code>touchdown</code>은 하나뿐이다.</td></tr>
+  <tr><td><code>R01-A19</code></td><td>접지 프레임에 계획이 끝나도 <code>touchdown</code>이 종료 이벤트보다 먼저 남는다.</td><td class="pass">통과</td><td>단위 71건 통과(마지막 단계 완료, 단계 실패, 시간 초과, 다른 감시 트립 둘). 게임(순서 1): 계획 20의 마지막 단계가 접지 프레임에 끝나 <code>touchdown</code>(<code>seq</code> 250) → <code>condition_met</code>(251) → <code>step_completed</code>(252) → <code>plan_completed</code>(253)이고 넷이 모두 <code>ut</code> 16105.08이다.</td></tr>
+  <tr><td><code>R01-A20</code></td><td>접지 프레임에 끝나지 않은 단계가 남은 계획이 <code>get_plan</code>에서 실행 중이다.</td><td class="pass">통과</td><td>단위 71건 통과. 게임(순서 3의 육지 접지 경우): 하강 계획 22가 <code>LANDED</code>로 닿아 <code>touchdown</code>(<code>seq</code> 318)을 남긴 직후 <code>get_plan</code>의 <code>current</code>가 계획 22, <code>state</code> <code>running</code>, <code>step_index</code> 2(<code>SPLASHED</code>를 기다리는 <code>wait_until</code>이 <code>running</code>, 그 단계의 <code>actual</code>은 <code>LANDED</code>)이고 <code>plan_aborted</code>·<code>plan_completed</code>가 없었다(이 기준은 태스크가 <code>R01-A17</code>과 따로 판정하게 한 경우다).</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li><strong><code>R01-A17</code>을 어떻게 확인할지.</strong> 태스크의 발사 계획 <code>L3</code>(<code>attitude</code> 단계, <code>tolerance_deg</code> 25)은 정렬 판정이 시작 직후 끝나 기체가 기울어지지 않고, 연소 중 기체가 뒤집혀(<code>flip_warning</code> 받음각 약 146°) 어디로 가는지 정해지지 않는다. 바다로 가는 비행은 한 번 우연히 나왔고(계획 28, 동쪽 약 2.8 km 바다) 그것은 계획이 끝난 뒤의 비행이었다. 선택지: (가) 같은 방법으로 더 반복한다(확률에 맡김, 한 번에 약 8분), (나) 기체나 발사 계획을 바꿔 바다로 가는 비행을 안정되게 만들도록 태스크의 검증 방법을 고친다(3절 3번), (다) 이 기준을 미확인으로 두고 다음 단계로 간다. 이 때문에 <code>R01-R5</code>·<code>R01-R7</code>과 계약 <code>C01-I1</code>은 <code>반영</code>이 되지 못했고 태스크는 <code>진행</code>이다.</li>
+  <li><strong>태스크 문서의 순서 3(<code>L3</code>)과 "<code>wait</code> 8로 한 번 더"가 이 기체에서 맞지 않는다.</strong> <code>wait</code> 4는 육지(발사대 동쪽 약 1.3 km)에, <code>wait</code> 8과 6은 기체가 아래를 향해 뒤집혀 하강 계획을 내기도 전에 지면에 부딪혀 사라졌다. 순서 3은 문서대로는 <code>SPLASHED</code>를 만들 수 없다.</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>단위 시험</b> 검증 경로: 직접 실행(<code>dotnet test</code>)</summary>
+  <p><code>dotnet test tests/KspBridge.Mod.Modules.Monitor.Tests</code> 끝 코드 0, 통과 71·실패 0·건너뜀 0, 376 ms. 단위 쪽 판정에만 쓴다.</p>
+</details>
+<details>
+  <summary><b>순서 0 확인용 기체</b> 검증 경로: 실제 MCP 호출</summary>
+  <p><code>get_status</code> <code>SPACECENTER</code>, 계획 없음, 서버 세대 12·Mod 세대 6. <code>editor_enter</code>(<code>VAB</code>)·<code>wait_ready</code>. <code>editor_list_crafts</code>에 <code>Kerbal 2 Probe</code> 없음. <code>editor_load</code>(<code>Kerbal 2</code>)로 17개 부품을 읽고 <code>editor_replace</code>(루트 <code>mk1-3pod</code> id 4294613460 → <code>HECS2.ProbeCore</code>)와 <code>editor_move</code>(<code>winglet3</code> id 4294466792 <code>[0,-0.9,0]</code>, 대칭 셋이 함께 움직임). 기대(진단 값) 대조: <code>check_ship</code> 스테이지 2가 <code>start_mass_t</code> 12.754, <code>dv_asl_ms</code> 1051.8, <code>burn_s</code> 8.1, <code>twr_asl</code> 11.02, <code>warnings</code> 빈 목록으로 기대와 같다. <code>editor_get_stages</code>는 스테이지 2(발사 고정대 셋과 엔진)·1(<code>Decoupler.2</code>)·0(<code>parachuteLarge</code>), <code>editor_get_crew</code>의 <code>parts</code>와 <code>available</code>이 빈 목록으로 기대와 같다. 모두 기대와 같아 이어 갔다. <code>editor_save</code>(<code>name</code> <code>Kerbal 2 Probe</code>, <code>overwrite</code> 없음)가 <code>ok</code>, <code>overwritten</code> false, 경로 게임 저장 <code>Test</code>의 <code>Ships/VAB/Kerbal 2 Probe.craft</code>(49919 바이트, 그 폴더의 유일한 파일). <code>editor_leave</code>·<code>wait_ready</code> <code>SPACECENTER</code>. 저장소 밖에 새 <code>.craft</code> 파일이 이 순서로 생겼다.</p>
+</details>
+<details>
+  <summary><b>순서 1</b> 계획 19(발사 <code>L1</code>) → 20(하강 <code>D1</code>), 검증 경로: 실제 MCP 호출</summary>
+  <p><code>debug_launch</code>(<code>Kerbal 2 Probe</code>, <code>VAB</code>)·<code>wait_ready</code>, <code>get_flight(comm)</code> <code>PRELAUNCH</code>·<code>control_level</code> <code>FULL</code>, <code>S0</code>=186. <code>L1</code>(계획 19)이 <code>plan_completed</code>(<code>seq</code> 203)로 끝났고 <code>touchdown</code>은 없었다(발사 고정대 낙하 기록 없음). <code>S1</code>=203, <code>get_flight</code> <code>FLYING</code> 고도 1759.5 m. 하강 계획 20: 하강 조건이 <code>seq</code> 206(고도 1565.1 m, 수직 -50.06)에서 참, <code>stage_activated</code> 0(<code>seq</code> 209), 계속 구른 뒤(<code>tumble_warning</code>) 낙하산 하강 약 3 m/s, 접지 <code>ut</code> 16105.08에 <code>touchdown</code>(<code>seq</code> 250)·<code>condition_met</code>(251)·<code>step_completed</code>(252)·<code>plan_completed</code>(253). 접지 직후 <code>get_flight</code>: <code>LANDED</code>, 위도 -0.02317679, 경도 -74.65969007, 고도 65.2 m. <code>get_plan</code>의 <code>last</code>가 계획 20 <code>completed</code>. 호출 <code>wait_flight_events</code>가 120·90·60초에서 "The operation timed out."로 끊겨 <code>get_flight_events</code>·<code>get_flight</code>로 이어 읽었고, 45초와 55초는 끊기지 않았다.</p>
+</details>
+<details>
+  <summary><b>순서 3</b> 하강 계획의 <code>SPLASHED</code> 시도들, 검증 경로: 실제 MCP 호출</summary>
+  <ul>
+    <li>계획 21(발사 <code>L3</code>, <code>wait</code> 4) → 22(하강 <code>D3</code>): 발사 중 <code>touchdown</code> 없음. 하강은 낙하산으로 약 300초, 발사대 동쪽 약 1.3 km 육지(경도 -74.54506, 고도 약 65 m)에 닿아 <code>touchdown</code>(<code>seq</code> 318, <code>plan_id</code> 22, <code>LANDED</code>, <code>Kerbin</code>, 표면 속도 0.0423)이 남고 <code>get_plan</code>이 계획 22를 <code>running</code>으로 보였다(<code>R01-A20</code>). 이 비행이 <code>LANDED</code>라서 <code>abort_plan</code>으로 끝냈다.</li>
+    <li>계획 23(<code>wait</code> 8): 연소 중 <code>flip_warning</code> 받음각 146°. 계획 23은 <code>plan_completed</code>로 끝났으나 하강 계획 24를 내는 시점에 활성 기체가 이전 비행의 착지한 <code>Kerbal 2 Probe</code>(<code>get_flight</code> 접지 위치가 앞 비행과 같음)로 바뀌어 있었고 새 기체는 <code>debug_list_vessels</code>에서 사라졌다(지면에 부딪혀 부서진 것으로 보이며 부서지는 순간은 보지 못했다). 계획 24를 <code>abort_plan</code>으로 끝냈다.</li>
+    <li>계획 25(<code>wait</code> 6, 태스크의 지정 값이 아닌 변경): <code>get_flight</code>가 고도 570 m, 수직 -203 m/s로 아래를 향함. 하강 계획 26을 내는 사이 같은 일이 일어나 활성 기체가 바뀌었고 <code>abort_plan</code>으로 끝냈다.</li>
+  </ul>
+  <p>계획 안의 <code>SPLASHED</code>를 만들기 위해 발사 계획 <code>L1</code>(<code>wait</code> 9, <code>attitude</code> 없음, 순서 1·5와 같은 모양)로 바꿔 세 번 더 했다. 계획 29→30은 서쪽(경도 -74.568, 육지 위 고도 62 m 아래)으로 가서 <code>abort_plan</code>. 계획 31→32는 남서쪽(위도 -0.204, 경도 -74.599, 육지)으로 가서 <code>abort_plan</code>. 계획 33은 장면이 막 열려 기체가 레일 위(<code>on_rails</code> true)인 채 발사 계획이 지나 연소가 일어나지 않았고(<code>flip_warning</code> 없음) 하강 계획 34는 첫 프레임부터 <code>LANDED</code>라서 <code>abort_plan</code>했다. 계획 35→36은 서북서(방위 295)로 가서 <code>abort_plan</code>. 모든 발사 계획(19~35)에서 <code>touchdown</code>은 한 번도 남지 않았다. 아홉 번의 발사(순서 1, 3의 셋, 5, 추가 넷) 가운데 <code>SPLASHED</code>로 간 비행은 순서 5의 하나뿐이다.</p>
+</details>
+<details>
+  <summary><b>순서 5</b> 계획 27(발사 <code>L5</code>) → 28(하강 <code>D5</code>), 검증 경로: 실제 MCP 호출</summary>
+  <p><code>S0</code>=375, 계획 27 <code>plan_completed</code>(<code>seq</code> 393), <code>S1</code>=393. 이때는 <code>get_flight</code>가 경도 -74.458, 수평 142 m/s로 동쪽으로 날고 있었다. 계획 28: 하강 조건 참(<code>seq</code> 396, 고도 1734 m), <code>stage_activated</code> 0(<code>seq</code> 399), <code>plan_completed</code>(<code>seq</code> 401, <code>E5</code>, <code>ut</code> 16597.5). 그 직후 <code>get_flight</code> <code>FLYING</code> 고도 1568 m(<code>terrain_altitude_m</code>이 고도와 같아 바다 위), <code>get_plan</code> <code>current</code> null. 낙하산 하강을 <code>get_flight</code>와 <code>wait_flight_events</code>(<code>types</code> <code>touchdown</code>, <code>since</code> 401)로 따라가 <code>ut</code> 16913.5에 <code>get_flight</code> <code>situation</code> <code>SPLASHED</code>(위도 -0.14764, 경도 -74.29745, 수직 속도 0.0019)를 보았고, 그 뒤 두 번 읽은 <code>get_flight_events</code>(<code>since</code> 401)가 빈 목록, <code>last_seq</code> 401이었다.</p>
+</details>
+<details>
+  <summary><b>1차 때 본 발사대 위 <code>touchdown</code></b> 검증 경로: 실제 MCP 호출</summary>
+  <p>이번 차수의 발사 계획 아홉 개에서는 발사대에서 <code>touchdown</code>이 한 번도 남지 않았다(<code>Kerbal 2 Probe</code>는 1차의 <code>Kerbal 2</code>와 달리 발사 고정대가 풀린 뒤 발사대로 떨어지는 접지가 이 확인에서는 없었다). 1차 보고서의 관찰은 <code>Kerbal 2</code>(승무원 없음)에 관한 것이라 이 기체에는 해당하지 않는다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li><code>R01-A17</code>: 계획 안에서 낙하산으로 내려와 <code>SPLASHED</code>로 닿는 비행의 <code>touchdown</code>(순서 3). 위 "정해야 할 것"의 첫째.</li>
+  <li><code>touchdown</code>이 발사 직후 부서지는 충돌에서 남는지(<code>R01</code> "범위 밖"). 순서 3의 변경 비행에서 부서진 기체는 부서지는 순간을 보지 못했다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>게임 KSP 1.12.5(<code>Test</code> 저장, 샌드박스), 서버 세대 12, Mod 세대 6(게시는 이미 끝난 상태로 두고 다시 게시하지 않았다). 단위 시험은 <code>net472</code>, 이 PC의 <code>dotnet</code>.</li>
+    <li>이 확인이 만든 계획 번호는 19~36이다. 모두 끝났다(<code>plan_completed</code> 또는 <code>planner_abort</code>). 이벤트 기록의 마지막 <code>seq</code>는 536.</li>
+    <li>저장 폴더 <code>saves/Test/Ships/VAB/</code>에 새 기체 파일 <code>Kerbal 2 Probe.craft</code>가 남는다(<code>overwrite</code> 없이 저장). 순정 기체 <code>Kerbal 2</code>는 바꾸지 않았다.</li>
+    <li><code>debug_launch</code>와 <code>debug_space_center</code>가 비행 장면을 저장해, 이 확인의 <code>Kerbal 2 Probe</code>(착지·착수한 것)와 <code>Kerbal 2 Probe 잔해물</code>이 게임의 기체 목록에 남았다(<code>debug_list_vessels</code>로 봄, 일부 잔해물은 태양 탈출 궤도). 지우지 않았다.</li>
+    <li>끝난 뒤 <code>debug_space_center</code>·<code>wait_ready</code>로 장면을 <code>SPACECENTER</code>로 돌렸고 <code>get_status</code>로 장면 <code>SPACECENTER</code>, <code>vessel</code> null, <code>plan</code> null, 서버 세대 12·Mod 세대 6을 확인했다. 열려 있는 비행·편집기 없음.</li>
+    <li>코드·게임 폴더·저장 파일(<code>persistent.sfs</code>·로스터)은 직접 바꾸지 않았다. 검증 경로는 모두 실제 <code>mcp__kspbridge__*</code> 호출이며 단위 시험만 직접 실행이다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-20): <code>R01-A14</code>~<code>R01-A20</code> 모두 미확인(통과 0·미달 0·미확인 7). 게임 로스터의 승무원이 모두 사망·실종이라 <code>Kerbal 2</code>가 조종되지 않아 순서 1·3·5를 돌릴 수 없었다. 단위 시험 71건 통과. 발사대 위 첫 <code>stage</code> 직후 <code>touchdown</code>이 남는 것을 세 번 보아 "발사대 기록"이 정해야 할 것이 되었고, 그 결과 스펙에 <code>R01-R11</code>과 하강 계획을 따로 내는 확인 순서가 더해졌다. 이번 2차는 새 기체 <code>Kerbal 2 Probe</code>로 같은 순서를 다시 돌렸다.</li>
+</ul>
+
+</body>
+</html>

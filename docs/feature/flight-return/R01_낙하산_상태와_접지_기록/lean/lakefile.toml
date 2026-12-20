@@ -1,0 +1,17 @@
+name = "r01"
+defaultTargets = ["Touchdown", "Conformance", "oracle-R01-R5"]
+
+[[lean_lib]]
+name = "Touchdown"
+
+[[lean_lib]]
+name = "Conformance"
+roots = ["Conformance.Oracle", "Conformance.Link"]
+
+[[lean_lib]]
+name = "Oracles"
+roots = ["Oracles.R01R5"]
+
+[[lean_exe]]
+name = "oracle-R01-R5"
+root = "Oracles.R01R5"
