@@ -44,6 +44,7 @@
     <Project Path="tests/KspBridge.Mod.Modules.Flight.Tests/KspBridge.Mod.Modules.Flight.Tests.csproj" />
     <Project Path="tests/KspBridge.Mod.Modules.Maneuver.Tests/KspBridge.Mod.Modules.Maneuver.Tests.csproj" />
     <Project Path="tests/KspBridge.Mod.Modules.Measure.Tests/KspBridge.Mod.Modules.Measure.Tests.csproj" />
+    <Project Path="tests/KspBridge.Mod.Modules.Monitor.Conformance/KspBridge.Mod.Modules.Monitor.Conformance.csproj" />
     <Project Path="tests/KspBridge.Mod.Modules.Monitor.Tests/KspBridge.Mod.Modules.Monitor.Tests.csproj" />
     <Project Path="tests/KspBridge.Mod.Modules.Parts.Tests/KspBridge.Mod.Modules.Parts.Tests.csproj" />
     <Project Path="tests/KspBridge.Mod.Modules.Warp.Tests/KspBridge.Mod.Modules.Warp.Tests.csproj" />

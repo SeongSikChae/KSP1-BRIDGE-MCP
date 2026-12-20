@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="KspBridge.Mod.Modules.Monitor.Tests" />
+    <InternalsVisibleTo Include="KspBridge.Mod.Modules.Monitor.Conformance" />
   </ItemGroup>
 
   <ItemGroup>
