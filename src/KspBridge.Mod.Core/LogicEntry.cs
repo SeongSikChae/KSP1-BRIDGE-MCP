@@ -27,6 +27,7 @@ namespace KspBridge.Mod.Core
         internal Coordinator Coordinator { get; private set; }
         internal Controller Controller { get; private set; }
         internal FlightSession Session { get; private set; }
+        internal TranslationStatus Translation { get; private set; }
 
         public void Start(ILoaderHost host, string carry)
         {
@@ -37,7 +38,8 @@ namespace KspBridge.Mod.Core
             Subscriptions = new Subscriptions(host.LogError);
             Events = new EventLog(Clock);
             Session = new FlightSession();
-            Coordinator = new Coordinator(Steps, Events, Clock, ActiveVessel, Session.PlanBlockReason, () => Session.Id, Guards);
+            Translation = new TranslationStatus();
+            Coordinator = new Coordinator(Steps, Events, Clock, ActiveVessel, Session.PlanBlockReason, () => Session.Id, Guards, Translation);
             Controller = new Controller(Coordinator);
             Subscriptions.Add(() => Controller.Detach());
 
@@ -80,7 +82,7 @@ namespace KspBridge.Mod.Core
                 foreach (Type type in SafeTypes(assembly).Where(t => typeof(IBridgeModule).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface))
                 {
                     IBridgeModule module = (IBridgeModule)Activator.CreateInstance(type);
-                    module.Register(new ModuleContext(module.Name, Router, Steps, Subscriptions, Coordinator, Events, Host.Log, Session, Guards));
+                    module.Register(new ModuleContext(module.Name, Router, Steps, Subscriptions, Coordinator, Events, Host.Log, Session, Guards, Translation));
                     Host.Log("module " + module.Name + " registered (" + assembly.GetName().Name + ")");
                 }
             }

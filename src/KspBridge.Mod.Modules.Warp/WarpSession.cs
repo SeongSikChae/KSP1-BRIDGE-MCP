@@ -34,16 +34,13 @@ namespace KspBridge.Mod.Modules.Warp
         private double startReal;
         private bool arrived;
         private int frames;
-        private readonly Action lateUpdate;
-
-        /// <summary>The rails rate index decided in a physics frame and not set yet; set in the next LateUpdate (D01_08).</summary>
-        private int? pending;
+        private readonly WarpApplier applier;
 
         public WarpSession(IWarpGame game, WarpArgs args)
         {
             this.game = game;
             this.args = args;
-            lateUpdate = OnLateUpdate;
+            applier = new WarpApplier(game);
         }
 
         public double TargetUt { get; private set; }
@@ -167,55 +164,9 @@ namespace KspBridge.Mod.Modules.Warp
             // no command included, drops it and is followed in this physics frame.
             if (!(command.Change && command.AtLateUpdate))
                 Drop();
-            Apply(command, now);
+            applier.Apply(command, now);
         }
 
-        private void Apply(WarpCommand command, WarpReading now)
-        {
-            if (!command.Change)
-                return;
-            if (command.SwitchMode)
-            {
-                if (now.Warping)
-                    game.SetRate(0, instant: true);
-                game.SetMode(command.Rails);
-            }
-            if (command.AtLateUpdate)
-            {
-                // D01_08: the rate is set in a later LateUpdate, not in this physics frame, so the game itself puts every vessel on
-                // rails in the LateUpdate that sees it and no physics frame advances UT with a vessel still in the physics.
-                if (!pending.HasValue)
-                    game.AddLateUpdate(lateUpdate);
-                pending = command.Index;
-                return;
-            }
-            game.SetRate(command.Index, command.Instant);
-        }
-
-        /// <summary>The game's LateUpdate before OrbitPhysicsManager (D01_08).</summary>
-        private void OnLateUpdate()
-        {
-            if (!pending.HasValue)
-            {
-                game.RemoveLateUpdate(lateUpdate);
-                return;
-            }
-            // While the game overrides the orbits (a contract or mission makes a vessel) it puts no vessel on rails, so a rate set now
-            // would run vessels in the physics at a rails rate. Ask again in the next render frame.
-            if (game.OverrideOrbit)
-                return;
-            int index = pending.Value;
-            pending = null;
-            game.RemoveLateUpdate(lateUpdate);
-            game.SetRate(index, instant: true);
-        }
-
-        private void Drop()
-        {
-            if (!pending.HasValue)
-                return;
-            pending = null;
-            game.RemoveLateUpdate(lateUpdate);
-        }
+        private void Drop() => applier.Drop();
     }
 }

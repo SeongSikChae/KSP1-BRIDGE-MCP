@@ -133,6 +133,77 @@ namespace KspBridge.Mod.Core.Tests
             Assert.AreEqual("not_ready", ex.Code);
         }
 
+        private Coordinator WithTranslation(bool running, List<double> asked)
+        {
+            TranslationStatus status = new TranslationStatus();
+            status.Provide(at =>
+            {
+                asked.Add(at);
+                return running;
+            });
+            return new Coordinator(registry, events, () => ut, () => null, () => block, () => session, null, status);
+        }
+
+        // R01-R26 / R01-A33
+        [TestMethod]
+        public void Submit_WhileTranslating_IsBadRequestAndTheCoordinatorIsNotRunning()
+        {
+            Coordinator translating = WithTranslation(running: true, new List<double>());
+            ut = 321;
+
+            BridgeException ex = Assert.ThrowsExactly<BridgeException>(() => translating.Submit(Plan(Step(1)), replace: false));
+
+            Assert.AreEqual("bad_request", ex.Code);
+            Assert.IsFalse(translating.Running);
+        }
+
+        // R01-R26: the not_ready conditions come first
+        [TestMethod]
+        public void Submit_WhileTranslatingAndBlocked_IsNotReady()
+        {
+            Coordinator translating = WithTranslation(running: true, new List<double>());
+            block = "flight scene is not ready";
+
+            BridgeException ex = Assert.ThrowsExactly<BridgeException>(() => translating.Submit(Plan(Step(1)), replace: false));
+
+            Assert.AreEqual("not_ready", ex.Code);
+        }
+
+        [TestMethod]
+        public void Submit_WhenNotTranslating_AcceptsTheSamePlan()
+        {
+            Coordinator idle = WithTranslation(running: false, new List<double>());
+
+            idle.Submit(Plan(Step(1)), replace: false);
+
+            Assert.IsTrue(idle.Running);
+        }
+
+        [TestMethod]
+        public void Submit_AsksTheTranslationAtTheCurrentUt()
+        {
+            List<double> asked = new List<double>();
+            Coordinator idle = WithTranslation(running: false, asked);
+            ut = 88.5;
+
+            idle.Submit(Plan(Step(1)), replace: false);
+
+            CollectionAssert.AreEqual(new[] { 88.5 }, asked);
+        }
+
+        // R01-R8: a translation on a vessel that is on rails is ended by the frame, not by its own callback
+        [TestMethod]
+        public void FixedUpdate_WithoutAPlan_AsksTheTranslationOnceAtTheCurrentUt()
+        {
+            List<double> asked = new List<double>();
+            Coordinator idle = WithTranslation(running: false, asked);
+            ut = 110;
+
+            idle.FixedUpdate();
+
+            CollectionAssert.AreEqual(new[] { 110.0 }, asked);
+        }
+
         [TestMethod]
         public void SecondSubmit_NeedsReplace()
         {

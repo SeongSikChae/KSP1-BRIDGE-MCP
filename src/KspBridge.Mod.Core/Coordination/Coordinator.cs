@@ -32,14 +32,16 @@ namespace KspBridge.Mod.Core
         private readonly Func<string> blockReason;
         private readonly Func<int> sessionId;
         private readonly GuardRegistry guards;
+        private readonly TranslationStatus translation;
         private Plan current;
         private string controlFailure;
         private string guardFailure;
 
         public Coordinator(StepRegistry registry, EventLog events, Func<double> clock, Func<Vessel> vessel,
-            Func<string> blockReason, Func<int> sessionId, GuardRegistry guards = null)
+            Func<string> blockReason, Func<int> sessionId, GuardRegistry guards = null, TranslationStatus translation = null)
         {
             this.guards = guards ?? new GuardRegistry();
+            this.translation = translation;
             this.registry = registry;
             this.events = events;
             this.clock = clock;
@@ -73,6 +75,8 @@ namespace KspBridge.Mod.Core
             string blocked = blockReason();
             if (blocked != null)
                 throw BridgeException.NotReady(blocked);
+            if (translation != null && translation.IsActive(clock()))
+                throw BridgeException.BadRequest("an RCS translation is running (set_rcs): stop it with stop_translation or state \"off\" before submitting a plan");
 
             List<object> steps = body.Arr("steps", required: true);
             if (steps.Count == 0)
@@ -169,6 +173,8 @@ namespace KspBridge.Mod.Core
         /// <summary>One physics frame.</summary>
         public void FixedUpdate()
         {
+            // A translation on a vessel that is on rails never gets its control callback, so its end is noticed here.
+            translation?.IsActive(clock());
             if (current == null)
                 return;
             Plan plan = current;

@@ -71,6 +71,12 @@ namespace KspBridge.Mod.Modules.Warp.Tests
         /// <summary>The game calls the step made, in order: "SetMode:rails", "SetRate:index:instant".</summary>
         public readonly List<string> Calls = new List<string>();
 
+        /// <summary>
+        /// The calls of the code under test in order: "RailsLimit:index", "CancelAutoWarp", "SetMode:rails", "SetRate:index:instant".
+        /// The limit check the fake makes itself inside a rate change is not in it.
+        /// </summary>
+        public readonly List<string> Order = new List<string>();
+
         /// <summary>UT (s) that passed in physics frames while the rate was above 1 and the vessel was not on rails.</summary>
         public double UtInPhysicsAboveRate1;
         public bool ThrowOnLimit;
@@ -138,6 +144,13 @@ namespace KspBridge.Mod.Modules.Warp.Tests
 
         public int RailsLimit(int index, out string reason)
         {
+            Order.Add("RailsLimit:" + index);
+            return LimitOf(index, out reason);
+        }
+
+        /// <summary>The game's own limit check, which it makes itself when it sets a rails rate (not a call of the code under test).</summary>
+        private int LimitOf(int index, out string reason)
+        {
             if (ThrowOnLimit)
                 throw new InvalidOperationException("limit");
             reason = null;
@@ -179,6 +192,7 @@ namespace KspBridge.Mod.Modules.Warp.Tests
         public void SetRate(int index, bool instant)
         {
             Calls.Add("SetRate:" + index + ":" + instant);
+            Order.Add("SetRate:" + index + ":" + instant);
             SetRateCalls++;
             int before = Index;
             Change(index, instant, instantIfLower: false, force: true);
@@ -193,10 +207,15 @@ namespace KspBridge.Mod.Modules.Warp.Tests
         public void SetMode(bool rails)
         {
             Calls.Add("SetMode:" + rails);
+            Order.Add("SetMode:" + rails);
             RailsMode = rails;
         }
 
-        public void CancelAutoWarp() => AutoWarp = false;
+        public void CancelAutoWarp()
+        {
+            Order.Add("CancelAutoWarp");
+            AutoWarp = false;
+        }
 
         public void SetThrottle(double value)
         {
@@ -247,7 +266,7 @@ namespace KspBridge.Mod.Modules.Warp.Tests
             int to = index;
             if (RailsMode && index > 0)
             {
-                to = RailsLimit(index, out string reason);
+                to = LimitOf(index, out string reason);
                 if (to < index && instantIfLower && (reason == "in_atmosphere" || reason == "about_to_crash"))
                     instant = true;
             }

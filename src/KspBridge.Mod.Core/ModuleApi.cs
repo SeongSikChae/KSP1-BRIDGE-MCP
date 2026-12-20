@@ -201,8 +201,10 @@ namespace KspBridge.Mod.Core
         private readonly GuardRegistry guards;
 
         internal ModuleContext(string moduleName, Router router, StepRegistry steps, Subscriptions subscriptions,
-            ICoordinator coordinator, EventLog events, Action<string> log, FlightSession session, GuardRegistry guards = null)
+            ICoordinator coordinator, EventLog events, Action<string> log, FlightSession session, GuardRegistry guards = null,
+            TranslationStatus translation = null)
         {
+            Translation = translation ?? new TranslationStatus();
             ModuleName = moduleName;
             this.router = router;
             this.steps = steps;
@@ -223,6 +225,9 @@ namespace KspBridge.Mod.Core
         public EventLog Events { get; }
         public Action<string> Log { get; }
         public FlightSession Session { get; }
+
+        /// <summary>Whether a free RCS translation is running; the control module supplies the answer, others only read it.</summary>
+        public TranslationStatus Translation { get; }
 
         public void AddStepType(IStepType stepType) => steps.Add(stepType);
 

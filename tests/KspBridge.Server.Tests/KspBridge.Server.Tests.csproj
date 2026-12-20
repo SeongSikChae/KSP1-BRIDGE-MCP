@@ -9,7 +9,13 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\KspBridge.Server\KspBridge.Server.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Server.Contracts\KspBridge.Server.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Control\KspBridge.Server.Modules.Control.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Core\KspBridge.Server.Modules.Core.csproj" />
+    <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Warp\KspBridge.Server.Modules.Warp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\Shared\BridgeArguments.cs" Link="Shared\BridgeArguments.cs" />
   </ItemGroup>
 
 

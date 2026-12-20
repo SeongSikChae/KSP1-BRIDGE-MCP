@@ -86,7 +86,8 @@ namespace KspBridge.Mod.Modules.Warp
         /// <param name="rails">Whether the wanted rate is a rails rate.</param>
         /// <param name="index">The wanted rate index (0 for rate 1).</param>
         /// <param name="rates">The rates of the wanted mode.</param>
-        public static WarpCommand Decide(WarpReading now, bool rails, int index, IReadOnlyList<float> rates)
+        /// <param name="waitsForSettled">A rate is raised only once the game is not changing the rate; false raises it at once.</param>
+        public static WarpCommand Decide(WarpReading now, bool rails, int index, IReadOnlyList<float> rates, bool waitsForSettled = true)
         {
             if (index <= 0)
             {
@@ -103,7 +104,7 @@ namespace KspBridge.Mod.Modules.Warp
                 return new WarpCommand { Change = true, Index = index, AtLateUpdate = true };
             if (now.Index > index || now.Rate > rates[index])
                 return new WarpCommand { Change = true, Index = index, Instant = true };
-            if (now.Index < index && now.Settled)
+            if (now.Index < index && (now.Settled || !waitsForSettled))
                 return new WarpCommand { Change = true, Index = index };
             return WarpCommand.None;
         }
