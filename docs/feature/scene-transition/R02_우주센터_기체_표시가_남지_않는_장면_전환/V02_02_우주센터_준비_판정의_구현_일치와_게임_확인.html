@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_02 우주센터 준비 판정의 구현 일치와 게임 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_02 우주센터 준비 판정의 구현 일치와 게임 확인</h1>
+
+<div class="summary warn">
+  <p><strong>구현은 형식 명제의 관계와 2000줄 세 방식 모두에서 일치했고, 게임에서도 표시 배치 프레임까지 막고 다음 프레임에 풀렸으며 남은 착륙 기체 표시가 없었다. 착륙 기체가 없는 우주센터(<code>R02-A3</code>)는 그런 저장이 없어 확인하지 못했다. 미달은 없다.</strong></p>
+  <p class="counts"><span class="pass">통과 7</span><span class="fail">미달 0</span><span class="skip">미확인 1</span></p>
+  <p>정해야 할 것: 아래 "정해야 할 것" 1건</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-22</td></tr>
+  <tr><th>확인한 커밋</th><td>8ec1587 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A3</td><td>착륙 기체가 없는 우주센터도 처음 준비됨이 되는 프레임이 착륙 기체가 있을 때와 같다.</td><td class="skip">미확인</td><td>Lean·오라클 확인(출력 A)은 통과했다. 게임 쪽은 착륙·착수한 기체가 없는 저장이 없어 진입을 만들지 못했다.</td></tr>
+  <tr><td>R02-A1</td><td>착륙 기체가 있는 우주센터에 들어올 때 표시 배치 프레임까지 상태 조회가 준비되지 않음이다.</td><td class="pass">통과</td><td>출력 A 2000줄 불일치 0. 게임 진입 5번 모두 로드 요청 프레임부터 <code>f0 + 14</code>까지 17프레임의 <code>reason</code>이 <code>null</code>이 아니고, <code>first_marker</code>가 <code>f0 + 15</code>다.</td></tr>
+  <tr><td>R02-A2</td><td>표시 배치 프레임의 다음 프레임부터 다른 로드 요청 전까지 준비됨이다.</td><td class="pass">통과</td><td>출력 A 불일치 0. 게임 진입 5번 모두 <code>first_ready = f0 + 15 = first_marker</code>이고 그 뒤 마지막 줄까지 <code>reason</code>이 모두 <code>null</code>이다.</td></tr>
+  <tr><td>R02-A4</td><td>처음 준비됨이 된 프레임에 장면 로드를 요청해도 남는 착륙 기체 표시가 없다.</td><td class="pass">통과</td><td>출력 A 불일치 0. 자동 요청 5번 모두 요청 프레임이 <code>first_ready</code>와 같고, <code>AnchoredDialog.Start</code> 줄 0(<code>N0</code> 0), 편집기 표시 수 0(<code>M0</code> 0).</td></tr>
+  <tr><td>R02-A6</td><td>표시 배치 프레임 뒤에 로직 세대가 다시 읽혀도 준비됨이 유지된다.</td><td class="pass">통과</td><td>출력 B 2000줄 불일치 0, 배치 뒤 교체 885번. 게임 <code>reload</code> 3번 모두 직후 <code>ready</code> 참이고 교체 뒤 <code>reason</code>이 모두 <code>null</code>이다.</td></tr>
+  <tr><td>R02-A7</td><td>표시 배치 프레임 전에 세대가 다시 읽혀도 배치 프레임까지 막고 그 뒤 준비됨이다.</td><td class="pass">통과</td><td>출력 B 불일치 0, 표시 창 안 교체 1167번. 게임 <code>reload</code> 3번 모두 실제 로더가 넘긴 <code>gui_ready_frame</code>이 그 진입의 <code>f0</code>와 같다.</td></tr>
+  <tr><td>R02-A8</td><td>이어진 세대가 아닌 새 세대는 막지 않는다.</td><td class="pass">통과</td><td>단위 시험 4건 통과. 실제 옛 세대에서 넘어온 첫 게시의 상태는 <code>id</code>·<code>loading</code>(거짓)·<code>requested_scene</code> 셋뿐이었고, 그 뒤 <code>reason</code> 293줄이 모두 <code>null</code>, <code>ready</code> 참이었다.</td></tr>
+  <tr><td>R02-A9</td><td>GUI 준비 신호 전에 세대가 다시 읽히면, 옛 세대에 이 구현이 없어도 배치 프레임까지 막는다.</td><td class="pass">통과</td><td>출력 C 2000줄 불일치 0, 옛 모양 교체 1731번. 태스크대로 오프라인 판정만 쓴다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li><code>R02-A3</code>을 어떻게 할지. 확인하려면 착륙·착수한 기체가 없는 상태의 게임이 있어야 한다(예: 저장 <code>Test</code>의 사본에서 사람이 발사대의 <code>Unmanned_80km_Return_Fixed</code>를 회수한 뒤 우주센터에 두기). 그 상태에서 진단 패치를 다시 게시하고 G1을 한 번 더 한다. 미확인으로 두고 닫을지도 정할 수 있다. 그때까지 <code>R02-R1</code>은 "승인", <code>T02_02</code>는 "진행"이다.</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>구현 일치 확인</b> 명령 1~10(<code>R02-A1</code>~<code>A4</code>, <code>A6</code>, <code>A7</code>, <code>A9</code> 공통)</summary>
+  <ul>
+    <li>1. <code>lake build SpaceCenterReady</code> 종료 0. <code>«R02-R1»</code>의 공리 <code>[propext, Classical.choice]</code>.</li>
+    <li>2. <code>lake build SpaceCenterReady Oracles.R02R1 Conformance.Link</code> 종료 0, <code>lake build oracle-R02-R1</code> 종료 0.</li>
+    <li>3. <code>Check\Link.lean</code> 실행 <code>link ok</code> 두 줄, 종료 0. <code>main</code>의 공리 <code>[propext, Classical.choice, Quot.sound]</code>.</li>
+    <li>4. <code>lean/Conformance/</code>의 두 파일이 도구 원본과 해시가 같다.</li>
+    <li>5. 어댑터 빌드 오류 0. <code>gen 20261221 2000 40</code>으로 2000줄.</li>
+    <li>6·7. 출력 파일 없음을 확인한 뒤 옵션 없음(A), <code>--reload</code>(B), <code>--legacy</code>(C) 모두 종료 0, 각 2000줄, BOM 없음. B: <code>swaps_before_signal=1279 swaps_in_marker_window=1167 swaps_after_placement=885 lines_without_swap=229</code>. C: <code>legacy_swaps=1731</code>.</li>
+    <li>8~10. A, B, C 모두 <code>cases=2000 mismatches=0</code>, 종료 0.</li>
+    <li>태스크 위험 5의 수와 같다. 입력에서 따로 다시 셌을 때도 첫 교체 1771, 둘째 1560(합 3331), 교체 없는 줄 229, 옛 모양 교체 1731(신호 프레임 820)이었다.</li>
+    <li>손으로 쓴 입력 4줄은 세 방식 모두 기대 줄과 같았고, 읽을 수 없는 줄(<code>14</code>, <code>a b</code>)은 종료 1에 출력 파일이 없었다.</li>
+    <li>어댑터는 태스크 문서대로 <code>Snapshot()</code> → <code>Json.Write</code> → <code>ReleaseAll()</code> 순서로 부른다. 실제 <code>LogicEntry.Stop</code>은 <code>ReleaseAll()</code>을 먼저 하고 <code>Snapshot()</code>을 부른다. <code>Snapshot()</code>은 구독 상태를 읽지 않아 결과는 같다. 실제 순서의 경로는 게임의 <code>reload</code>와 첫 게시가 지났다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>G0</b> 옛 세대와 첫 게시(<code>R02-A8</code>)</summary>
+  <p>커밋 제목에 <code>[scene-transition/T02_01]</code>이 든 커밋은 아직 없다(구현이 커밋 전). 구현 직전 커밋인 <code>HEAD</code> 8ec1587(<code>gui_ready_frame</code> 없음)을 기준 커밋으로 삼아 임시 worktree에서 게시했다(세대 1 → 2). 이 세대에서 편집기에 들어갔다 나온 뒤 <code>get_status</code> 3번, 이어 진단 패치 D-a를 게시했다(세대 3).</p>
+  <p><code>restored session={"id":5,"loading":false,"requested_scene":"SPACECENTER"}</code>. 세대 3의 <code>reason</code>은 다음 로드 요청 전까지 293줄 모두 <code>null</code>, 게시 직후 <code>ready</code> 참.</p>
+</details>
+<details>
+  <summary><b>G1</b> 진입 5번(<code>R02-A1</code>, <code>R02-A2</code>)</summary>
+  <p>저장 <code>Test</code>에는 비행 저장이 없어(<code>persistent.sfs</code>는 우주센터에서 저장한 것) 태스크대로 편집기에서 오는 진입만 5번 했다. 비행에서 오는 진입은 보지 않았다.</p>
+  <table>
+    <tr><th>진입</th><th>r</th><th>f0</th><th>first_ready</th><th>first_marker</th></tr>
+    <tr><td>1</td><td>29659</td><td>29661</td><td>29676</td><td>29676</td></tr>
+    <tr><td>2</td><td>29723</td><td>29725</td><td>29740</td><td>29740</td></tr>
+    <tr><td>3</td><td>29788</td><td>29790</td><td>29805</td><td>29805</td></tr>
+    <tr><td>4</td><td>29852</td><td>29854</td><td>29869</td><td>29869</td></tr>
+    <tr><td>5</td><td>29919</td><td>29921</td><td>29936</td><td>29936</td></tr>
+  </table>
+  <p><code>reason</code> 줄에 빠진 프레임은 없었다.</p>
+</details>
+<details>
+  <summary><b>G3</b> 배치 프레임 뒤의 <code>reload</code> 3번(<code>R02-A6</code>, <code>R02-A7</code>)</summary>
+  <p>진입의 <code>f0</code> 30468, 30670, 30785에서 각각 37, 39, 40프레임 뒤에 교체됐고, <code>restored session=</code>의 <code>gui_ready_frame</code>은 30468, 30670, 30785였다. 교체 뒤 다음 로드 요청 전까지 막은 줄은 0이고 <code>reload</code> 직후 <code>get_status</code>는 모두 <code>ready</code> 참(세대 4, 5, 6).</p>
+</details>
+<details>
+  <summary><b>G4</b> 배치 프레임 전의 <code>reload</code> 시도 10번(판정에 쓰지 않음)</summary>
+  <p><code>editor_leave</code> 뒤 곧바로 <code>reload</code>를 10번 불렀다. 1번은 <code>mod_busy</code>로 실행되지 않았고 9번이 교체됐다(세대 7~15). 9번 모두 배치 프레임 전이었는데, GUI 준비 신호보다도 앞선 <code>f0 − 1</code>(요청 다음 프레임)이었다(<code>loading</code> 참, <code>gui_ready_frame</code> <code>null</code>). 따라서 태스크 G4가 세는 "<code>f0</code> 뒤 <code>f0 + 14</code> 이하"에 든 진입은 0이다.</p>
+  <p>교체된 9번의 진입 모두 <code>f0 + 14</code>까지 막고 <code>f0 + 15</code>에 풀렸고 그때 표시가 처음 늘었다.</p>
+</details>
+<details>
+  <summary><b>G2</b> 첫 준비됨 프레임의 자동 요청(<code>R02-A4</code>)</summary>
+  <p>첫 시도는 <code>M0</code>가 기록되지 않았다(<code>editor_leave</code>가 편집기 준비 26프레임 뒤에 처리되어 60프레임 뒤의 기록이 덮였다). D-b를 되돌려 게시하고 우주센터로 나간 뒤 D-b를 다시 게시해 처음부터 했다. <code>N0</code> 0, <code>M0</code> 0.</p>
+  <p>다시 한 첫 5번: 요청 프레임 34921, 34997, 35074, 35150, 35227이 모두 <code>first_ready = f0 + 15</code>였고 표시 수는 모두 0이었다. 다만 4번은 표시 수가 편집기를 벗어난 직후에 찍혔다.</p>
+  <p>그래서 표시 수가 편집기 안에서 찍힌 것을 보고 나가도록 5번을 더 했다: 요청 프레임 35888, 36050, 36204, 36361, 36520이 모두 <code>first_ready</code>와 같고, 편집기의 표시 수 5개가 모두 0(= <code>M0</code>). 실행 뒤 <code>AnchoredDialog.Start</code> 0, <code>NullReferenceException</code> 0.</p>
+  <p>이 기준의 문장만으로는 수정 전 코드도 통과할 수 있다(태스크 "통과하지만 요구를 어기는 구현"). 수정이 걸린 것은 <code>R02-A1</code>·<code>R02-A2</code>의 판정이 가른다.</p>
+</details>
+<details>
+  <summary><b>R02-A8</b> 단위 시험</summary>
+  <p><code>Restore_SnapshotFromGenerationWithoutGuiReadyFrameInsideWindow_DoesNotBlock</code>, <code>…AfterWindow_DoesNotBlock</code>, <code>Restore_SnapshotWithNullGuiReadyFrame_DoesNotBlock</code>, <code>Restore_NullSnapshot_DoesNotBlock</code> 통과(<code>FlightSessionTests</code> 14건 통과, 종료 0).</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li><code>R02-A3</code>: 착륙 기체가 없는 우주센터의 게임 진입.</li>
+  <li><code>R02-A6</code>~<code>R02-A9</code>의 착륙 기체 없는 쪽은 게임에서 보지 못했다. 어댑터와 단위 시험의 입력에는 착륙 기체가 없어 두 경우가 같은 줄로 판정되므로 오프라인 판정이 근거다(태스크 위험 7).</li>
+  <li>비행 장면에서 우주센터로 오는 게임 진입(비행 저장 없음).</li>
+  <li>표시 배치 프레임의 창 안(GUI 준비 신호 뒤)에서의 실제 세대 교체, 실제 옛 세대에서의 신호 전 교체(태스크 위험 9).</li>
+  <li>새 세대의 <code>Start</code>가 실패한 중간 세대가 끼는 경우(태스크 위험 13).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, Lean 4.37.1, .NET SDK 11.0.101, KSP 1.12.5, 저장 <code>Test</code>(궤도 소행성 9, 발사대의 <code>PRELAUNCH</code> 기체 1). 게임 조작은 모두 실제 <code>mcp__kspbridge__*</code> 호출, 판정은 <code>Player.log</code>의 <code>[diag]</code> 줄.</li>
+    <li>진단 패치 D-a·D-b를 <code>git apply -R</code>로 되돌렸고, <code>src/KspBridge.Mod.Core</code>의 diff가 진단 전과 바이트까지 같다. 임시 worktree는 지웠고 <code>git worktree list</code>에 없다.</li>
+    <li>진단 없는 빌드를 다시 게시했다(세대 19, <code>0.1.355.2654</code>). 그 뒤 <code>[diag]</code> 줄 0. 게임은 우주센터에 두었다. 저장 <code>Test</code>는 장면 전환 때 게임이 다시 저장한다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

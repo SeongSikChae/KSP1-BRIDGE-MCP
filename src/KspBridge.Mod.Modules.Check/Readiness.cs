@@ -5,7 +5,10 @@ namespace KspBridge.Mod.Modules.Check
     {
         public bool GameLoaded;
 
-        /// <summary>The core's scene-load block reason (FlightSession.BlockReason()); null when no scene load is in progress.</summary>
+        /// <summary>
+        /// The core's block reason (FlightSession.BlockReason()): non-null during a scene load, while the space center waits for
+        /// stock to place its landed-vessel markers, and while the game or the flight scene is not ready; otherwise null.
+        /// </summary>
         public string CoreBlockReason;
 
         public string SceneName;

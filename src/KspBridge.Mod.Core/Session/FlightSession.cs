@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace KspBridge.Mod.Core
@@ -7,10 +8,29 @@ namespace KspBridge.Mod.Core
     /// and starts a new session id, so status never shows a previous flight's plan.
     /// HighLogic.LoadScene sets LoadedScene at request time, so a load counts as finished only on the requested scene's
     /// ready signal (FLIGHT: onFlightReady; others: onLevelWasLoadedGUIReady).
+    /// The space center stays not ready for a while after that signal: stock places the landed-vessel markers 14 frames
+    /// later, and a scene load requested in that frame leaves an empty marker behind.
+    /// A generation that starts in the space center takes from stock's MessageSystem.Ready whether the scene is still
+    /// loading, because it may have seen neither the load request nor the GUI ready signal.
     /// </summary>
     public sealed class FlightSession
     {
+        // Stock KSCVesselMarkers places the markers on the 15th deferred call after its Awake.
+        private const int StockMarkerPlacementDelayFrames = 14;
+
+        private readonly Func<int> currentFrame;
+        private readonly int markerPlacementDelayFrames;
+        private readonly Func<bool> readStockSceneReady;
+        private int? spaceCenterGuiReadyFrame;
         private ICoordinator coordinator;
+
+        public FlightSession(Func<int> currentFrame = null, int markerPlacementDelayFrames = StockMarkerPlacementDelayFrames,
+            Func<bool> readStockSceneReady = null)
+        {
+            this.currentFrame = currentFrame ?? UnityFrameCount;
+            this.markerPlacementDelayFrames = markerPlacementDelayFrames;
+            this.readStockSceneReady = readStockSceneReady ?? StockSceneReady;
+        }
 
         public int Id { get; private set; } = 1;
         public bool Loading { get; private set; }
@@ -26,7 +46,10 @@ namespace KspBridge.Mod.Core
         public string BlockReason()
         {
             if (Loading)
-                return "scene " + RequestedScene + " is loading; call wait_ready";
+                return SceneLoadingReason();
+            if (RequestedScene == GameScenes.SPACECENTER && spaceCenterGuiReadyFrame is int guiReadyFrame
+                && currentFrame() <= guiReadyFrame + markerPlacementDelayFrames)
+                return SceneLoadingReason();
             if (HighLogic.LoadedScene == GameScenes.LOADING || HighLogic.LoadedScene == GameScenes.LOADINGBUFFER)
                 return "game is loading";
             if (InFlight && (!FlightGlobals.ready || FlightGlobals.ActiveVessel == null))
@@ -55,7 +78,25 @@ namespace KspBridge.Mod.Core
             subscriptions.Add(GameEvents.onFlightReady, OnFlightReady);
             subscriptions.Add(GameEvents.onLevelWasLoadedGUIReady, OnLevelReady);
             subscriptions.Add(GameEvents.onVesselChange, OnVesselChange);
+            if (HighLogic.LoadedScene == GameScenes.SPACECENTER)
+                TakeSpaceCenterLoadStateFromStock();
         }
+
+        private static int UnityFrameCount() => UnityEngine.Time.frameCount;
+
+        private static bool StockSceneReady() => KSP.UI.Screens.MessageSystem.Ready;
+
+        private void TakeSpaceCenterLoadStateFromStock()
+        {
+            Loading = !readStockSceneReady();
+            if (Loading)
+            {
+                RequestedScene = GameScenes.SPACECENTER;
+                spaceCenterGuiReadyFrame = null;
+            }
+        }
+
+        private string SceneLoadingReason() => "scene " + RequestedScene + " is loading; call wait_ready";
 
         private void OnLoadRequested(GameScenes scene)
         {
@@ -63,6 +104,7 @@ namespace KspBridge.Mod.Core
             coordinator?.Abort(reason, "scene load requested: " + scene);
             Loading = true;
             RequestedScene = scene;
+            spaceCenterGuiReadyFrame = null;
             Id++;
         }
 
@@ -74,8 +116,11 @@ namespace KspBridge.Mod.Core
 
         private void OnLevelReady(GameScenes scene)
         {
-            if (scene == RequestedScene && scene != GameScenes.FLIGHT)
-                Loading = false;
+            if (scene != RequestedScene || scene == GameScenes.FLIGHT)
+                return;
+            Loading = false;
+            if (scene == GameScenes.SPACECENTER)
+                spaceCenterGuiReadyFrame = currentFrame();
         }
 
         private void OnVesselChange(Vessel vessel)
@@ -90,6 +135,7 @@ namespace KspBridge.Mod.Core
             ["id"] = Id,
             ["loading"] = Loading,
             ["requested_scene"] = RequestedScene?.ToString(),
+            ["gui_ready_frame"] = spaceCenterGuiReadyFrame,
         };
 
         public void Restore(Dictionary<string, object> snapshot)
@@ -101,8 +147,10 @@ namespace KspBridge.Mod.Core
             if (snapshot.TryGetValue("loading", out object loading) && loading is bool b)
                 Loading = b;
             if (snapshot.TryGetValue("requested_scene", out object scene) && scene is string s
-                && System.Enum.TryParse(s, out GameScenes parsed))
+                && Enum.TryParse(s, out GameScenes parsed))
                 RequestedScene = parsed;
+            if (snapshot.TryGetValue("gui_ready_frame", out object frame) && frame is double f)
+                spaceCenterGuiReadyFrame = (int)f;
         }
     }
 }

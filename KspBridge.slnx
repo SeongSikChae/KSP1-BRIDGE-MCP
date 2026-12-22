@@ -34,6 +34,7 @@
     <Project Path="src/KspBridge.Server/KspBridge.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/KspBridge.Mod.Core.Conformance/KspBridge.Mod.Core.Conformance.csproj" />
     <Project Path="tests/KspBridge.Mod.Core.Tests/KspBridge.Mod.Core.Tests.csproj" />
     <Project Path="tests/KspBridge.Mod.Modules.Ascent.Tests/KspBridge.Mod.Modules.Ascent.Tests.csproj" />
     <Project Path="tests/KspBridge.Mod.Modules.Check.Tests/KspBridge.Mod.Modules.Check.Tests.csproj" />

@@ -1,0 +1,17 @@
+name = "r02"
+defaultTargets = ["SpaceCenterReady", "Conformance", "oracle-R02-R1"]
+
+[[lean_lib]]
+name = "SpaceCenterReady"
+
+[[lean_lib]]
+name = "Conformance"
+roots = ["Conformance.Oracle", "Conformance.Link"]
+
+[[lean_lib]]
+name = "Oracles"
+roots = ["Oracles.R02R1"]
+
+[[lean_exe]]
+name = "oracle-R02-R1"
+root = "Oracles.R02R1"

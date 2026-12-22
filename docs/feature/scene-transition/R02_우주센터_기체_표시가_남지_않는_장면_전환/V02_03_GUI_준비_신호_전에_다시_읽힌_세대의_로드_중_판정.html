@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_03 GUI 준비 신호 전에 다시 읽힌 세대의 로드 중 판정</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_03 GUI 준비 신호 전에 다시 읽힌 세대의 로드 중 판정</h1>
+
+<div class="summary">
+  <p><strong>GUI 준비 신호 전에 빈 넘김으로 다시 읽힌 세대도 게임에서 표시 배치 프레임까지 막았고, 신호 뒤에 다시 읽힌 세대는 막지 않았다. 착륙 기체가 없는 우주센터도 착륙 기체가 있을 때와 같은 프레임에 준비됐다.</strong></p>
+  <p class="counts"><span class="pass">통과 8</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-22</td></tr>
+  <tr><th>확인한 커밋</th><td>8ec1587 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A1</td><td>착륙 기체가 있는 우주센터에 들어올 때 표시 배치 프레임까지 상태 조회가 준비되지 않음이다.</td><td class="pass">통과</td><td>출력 A 2000줄 불일치 0. 게임 G1 진입 2번 모두 로드 요청 프레임부터 <code>f0 + 14</code>까지 <code>reason</code>이 <code>null</code>이 아니었다.</td></tr>
+  <tr><td>R02-A2</td><td>표시 배치 프레임의 다음 프레임부터 다른 로드 요청 전까지 준비됨이다.</td><td class="pass">통과</td><td>출력 A 불일치 0. 게임 G1 진입 2번 모두 <code>f0 + 15</code>부터 진입 끝까지 <code>reason</code>이 모두 <code>null</code>이었다.</td></tr>
+  <tr><td>R02-A3</td><td>착륙 기체가 없는 우주센터도 처음 준비됨이 되는 프레임이 착륙 기체가 있을 때와 같다.</td><td class="pass">통과</td><td>출력 A 불일치 0(1차 실행, 그 뒤 코드 변경 없음). 착륙 기체를 회수한 게임 G4b의 진입 3번 모두 <code>first_ready − f0</code>가 15였다.</td></tr>
+  <tr><td>R02-A5</td><td>배치 프레임까지 막는 동안의 이유가 로딩 중 이유와 같은 문구다.</td><td class="pass">통과</td><td><code>FlightSessionTests</code> 21건 통과, 실패 0(<code>dotnet test --filter</code>, 종료 0).</td></tr>
+  <tr><td>R02-A6</td><td>표시 배치 프레임 뒤에 로직 세대가 다시 읽혀도 준비됨이 유지된다.</td><td class="pass">통과</td><td>출력 B 불일치 0, 배치 뒤 교체 885번. 게임 G2의 <code>reload</code> 2번 모두 <code>msg_ready=True</code>, <code>ready</code> 참, 교체 뒤 <code>reason</code>이 모두 <code>null</code>이었다.</td></tr>
+  <tr><td>R02-A7</td><td>배치 프레임 전에 세대가 다시 읽혀도 배치 프레임까지 막고 그 뒤 준비됨이다.</td><td class="pass">통과</td><td>출력 B·D 불일치 0. 게임 G3의 신호 전 교체 2번 모두 옛 세대 <code>stop failed</code> 뒤 <code>msg_ready=False</code>로 시작해 <code>f0 + 14</code>까지 막고 <code>f0 + 15</code>부터 준비됐다.</td></tr>
+  <tr><td>R02-A8</td><td>이어진 세대가 아닌 새 세대는 막지 않는다.</td><td class="pass">통과</td><td>단위 시험 5개(6건) 통과. 게임 G4의 <code>reload</code> 2번 모두 <code>stop failed</code> 뒤 <code>msg_ready=True</code>로 시작해 진입 끝까지 <code>reason</code>이 <code>null</code>, <code>ready</code> 참이었다.</td></tr>
+  <tr><td>R02-A9</td><td>GUI 준비 신호 전에 세대가 다시 읽히면, 옛 세대에 이 구현이 없어도 배치 프레임까지 막는다.</td><td class="pass">통과</td><td>출력 C(옛 모양 교체 1731번)·D 불일치 0. 게임 G3의 신호 전 교체 2번이 <code>R02-A7</code>과 같이 막고 풀렸다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>구현 일치 확인</b> 명령 1~11(<code>R02-A1</code>·<code>A2</code>·<code>A3</code>·<code>A6</code>·<code>A7</code>·<code>A9</code> 공통)</summary>
+  <ul>
+    <li>1·2. <code>lake build SpaceCenterReady</code> 종료 0, <code>«R02-R1»</code>의 공리 <code>[propext, Classical.choice]</code>.</li>
+    <li>3·4. <code>lake build SpaceCenterReady Oracles.R02R1 Conformance.Link</code>와 <code>lake build oracle-R02-R1</code> 종료 0. <code>Check\Link.lean</code>은 <code>link ok</code> 두 줄, 종료 0. <code>main</code>의 공리 <code>[propext, Classical.choice, Quot.sound]</code>.</li>
+    <li>5. <code>lean/Conformance/</code>의 <code>Oracle.lean</code>·<code>Link.lean</code>이 도구 원본과 해시가 같다.</li>
+    <li>6·7. 어댑터는 <code>dotnet build KspBridge.slnx</code>(오류 0)로 함께 빌드했다. <code>gen 20261221 2000 40</code>으로 2000줄, 출력 파일 없음을 확인했다.</li>
+    <li>8. 옵션 없음(A), <code>--reload</code>(B), <code>--legacy</code>(C), <code>--lost</code>(D) 모두 종료 0, 각 2000줄, BOM 없음. B: <code>swaps_before_signal=1279 swaps_in_marker_window=1167 swaps_after_placement=885 lines_without_swap=229</code>. C: <code>legacy_swaps=1731</code>. D: <code>lost_empty=590 lost_other_scene=570 lost_earlier_space_center=571 followup_swaps=1612</code>.</li>
+    <li>9~11. A, B, C, D 모두 <code>cases=2000 mismatches=0</code>, 종료 0.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>G0·G1</b> 교체 없는 진입(<code>R02-A1</code>·<code>A2</code>)</summary>
+  <p>저장 <code>Test</code>의 우주센터에서 <code>before-diag.patch</code>를 저장하고 진단 패치 D-a를 게시했다(세대 24 → 25). 편집기에서 오는 진입만 했다.</p>
+  <table>
+    <tr><th>진입</th><th>r</th><th>f0</th><th>first_ready</th></tr>
+    <tr><td>1</td><td>153317</td><td>153319</td><td>153334</td></tr>
+    <tr><td>2</td><td>153352</td><td>153354</td><td>153369</td></tr>
+  </table>
+  <p>두 진입 모두 <code>reason</code> 줄에 빠진 프레임이 없었고 막는 동안의 문구는 <code>scene SPACECENTER is loading; call wait_ready</code>였다.</p>
+</details>
+<details>
+  <summary><b>G2</b> 신호 뒤 교체, 넘김 정상(<code>R02-A6</code>)</summary>
+  <table>
+    <tr><th>진입</th><th>r</th><th>f0</th><th>새 세대의 시작</th><th><code>msg_ready</code></th></tr>
+    <tr><td>1</td><td>153618</td><td>153620</td><td>153644 (세대 26)</td><td>True</td></tr>
+    <tr><td>2</td><td>153666</td><td>153668</td><td>153691 (세대 27)</td><td>True</td></tr>
+  </table>
+  <p>두 <code>reload</code> 직후 <code>get_status</code>의 <code>ready</code>는 참이었고, 시작 줄부터 진입 끝까지 막은 줄은 0이었다.</p>
+</details>
+<details>
+  <summary><b>G3</b> 신호 전 교체, 넘김이 빔(<code>R02-A7</code>·<code>A9</code>)</summary>
+  <p>진단 패치 D-e(<code>LogicEntry.Stop</code>이 예외)를 더해 게시했다(세대 28). <code>editor_leave</code>와 <code>reload</code>를 7번 함께 보냈다: 1~4번은 <code>reload</code>가 <code>mod_busy</code>로 실행되지 않았고, 5번은 신호 뒤(<code>f0 + 7</code>)에 교체됐으며, 6·7번이 신호 전 교체 진입이다.</p>
+  <p>적힌 순서와 다른 점: 1~4번이 모두 로딩 구간에 걸려, 5번부터는 같은 메시지의 두 호출 사이에 읽기 호출 하나를 끼워 <code>reload</code>의 도착을 늦췄다(5번 <code>get_status</code>, 6·7번 작업 트리 상태 조회). 판정 조건은 바꾸지 않았다.</p>
+  <table>
+    <tr><th>시도</th><th>r</th><th>f0</th><th>새 세대의 시작</th><th><code>msg_ready</code></th><th>first_ready</th></tr>
+    <tr><td>6</td><td>154575</td><td>154577</td><td>154576 (세대 30)</td><td>False</td><td>154592</td></tr>
+    <tr><td>7</td><td>154708</td><td>154710</td><td>154709 (세대 31)</td><td>False</td><td>154725</td></tr>
+  </table>
+  <p>두 진입 모두 시작 줄 앞에 <code>diag: stop fails</code>가 든 <code>stop failed</code> 줄이 있었고, 시작 줄부터 <code>f0 + 14</code>까지 16프레임이 모두 로딩 중 문구, <code>f0 + 15</code>부터 진입 끝까지 모두 <code>null</code>이었으며 <code>wait_ready</code>가 성공했다. 넘김이 빈 상태라 고치기 전 코드라면 시작 프레임부터 준비됨이었을 경우다.</p>
+  <p>5번(신호 뒤 <code>f0 + 7</code>의 교체)은 <code>msg_ready=True</code>였고 시작 줄부터 진입 끝까지 <code>reason</code>이 모두 <code>null</code>이었다(<code>R02-A8</code>).</p>
+</details>
+<details>
+  <summary><b>G4</b> 신호 뒤 교체, 넘김이 빔(<code>R02-A8</code>)</summary>
+  <table>
+    <tr><th>진입</th><th>r</th><th>f0</th><th>새 세대의 시작</th><th><code>msg_ready</code></th></tr>
+    <tr><td>1</td><td>154869</td><td>154871</td><td>154893 (세대 32)</td><td>True</td></tr>
+    <tr><td>2</td><td>154916</td><td>154918</td><td>154940 (세대 33)</td><td>True</td></tr>
+  </table>
+  <p>두 번 모두 <code>stop failed</code>(진단 예외)가 있었고 직후 <code>get_status</code>의 <code>ready</code>는 참, 시작 줄부터 진입 끝까지 막은 줄은 0이었다.</p>
+</details>
+<details>
+  <summary><b>G4b</b> 착륙 기체 없는 진입(<code>R02-A3</code>, 2차)</summary>
+  <p>사용자가 발사대의 <code>Unmanned_80km_Return_Fixed</code>를 회수했고, <code>debug_list_vessels</code>에서 <code>LANDED</code>·<code>SPLASHED</code>·<code>PRELAUNCH</code> 기체가 0개였다(남은 9개는 모두 <code>ORBITING</code>). 진단 패치 D-a를 게시하고(세대 34 → 35) <code>editor_enter</code>(<code>VAB</code>)·<code>wait_ready</code>·<code>editor_leave</code>·<code>wait_ready</code>를 <code>reload</code> 없이 3번 했다.</p>
+  <table>
+    <tr><th>진입</th><th>r</th><th>f0</th><th>first_ready</th><th><code>first_ready − f0</code></th></tr>
+    <tr><td>1</td><td>184695</td><td>184697</td><td>184712</td><td>15</td></tr>
+    <tr><td>2</td><td>184845</td><td>184847</td><td>184862</td><td>15</td></tr>
+    <tr><td>3</td><td>184977</td><td>184979</td><td>184994</td><td>15</td></tr>
+  </table>
+  <p>세 진입 모두 <code>reason</code> 줄에 빠진 프레임이 없었고, <code>r</code>부터 <code>f0 + 14</code>까지는 모두 로딩 중 문구, <code>f0 + 15</code>부터 진입 끝까지는 모두 <code>null</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R02-A8</b> 단위 시험</summary>
+  <p><code>Restore_SnapshotFromGenerationWithoutGuiReadyFrameInsideWindow_DoesNotBlock</code>, <code>…AfterWindow_DoesNotBlock</code>, <code>Restore_SnapshotWithNullGuiReadyFrame_DoesNotBlock</code>, <code>Restore_NullSnapshot_DoesNotBlock</code>, <code>Hook_SpaceCenterReadyAndLoadingHandedOver_DoesNotBlock</code>(<code>SPACECENTER</code>·<code>EDITOR</code>)이 통과했다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx</code></td><td>5초(증분)</td><td>종료 0, 경고 0, 오류 0</td></tr>
+  <tr><td><code>dotnet test KspBridge.slnx</code></td><td>3분 23초</td><td>종료 0, 1647건 통과, 실패 0(Core 101건)</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li><code>R02-A6</code>~<code>R02-A9</code>의 착륙 기체 없는 쪽은 게임에서 보지 않았다. 어댑터와 단위 시험의 입력에는 착륙 기체가 없어 두 경우가 같은 줄로 판정된다.</li>
+  <li>비행 장면에서 우주센터로 오는 게임 진입, 새 세대의 <code>Start</code>가 실패한 중간 세대가 낀 경우의 게임 확인(단위 시험만).</li>
+  <li><code>R02-A4</code>는 태스크대로 다시 확인하지 않았다(<code>V02_02</code>의 판정).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, Lean 4.37.1, .NET SDK 11.0.101, KSP 1.12.5, 저장 <code>Test</code>(발사대의 <code>PRELAUNCH</code> 기체 1, 궤도 물체 9). 게임 조작은 모두 실제 <code>mcp__kspbridge__*</code> 호출, 판정은 <code>Player.log</code>의 <code>[diag]</code> 줄.</li>
+    <li>진단 패치 D-e·D-a를 <code>git apply -R</code>로 되돌렸다. <code>src/KspBridge.Mod.Core</code>의 diff가 진단 전과 바이트까지 같고 <code>LogicEntry.cs</code>·<code>FlightSession.cs</code>의 해시도 같다. 임시 worktree는 만들지 않았다.</li>
+    <li>진단 없는 빌드를 다시 게시했다(세대 34, <code>0.1.355.4737</code>). 그 뒤 <code>[diag]</code> 줄 0, 우주센터에서 <code>ready</code> 참.</li>
+    <li>D-e가 게시된 동안의 교체로 Mod의 세션 번호가 1부터 다시 시작했고 이벤트 기록·계획 요약이 비었다.</li>
+    <li>저장 <code>Test</code>의 <code>persistent.sfs</code>는 확인 동안 다시 쓰이지 않았다.</li>
+    <li><code>Player.log</code>의 <code>AnchoredDialog.Start</code> 0줄. <code>NullReferenceException</code> 1건은 스톡 알람 시계 앱(<code>AlarmClockUIAddPane.Awake</code>)의 것이다.</li>
+    <li>2차(G4b): 저장 <code>Test</code>는 착륙 기체 0, 궤도 물체 9였다. 진단 패치 D-a를 <code>git apply -R</code>로 되돌려 <code>src/KspBridge.Mod.Core</code>의 diff와 두 파일의 해시가 진단 전과 같고, 진단 없는 빌드를 다시 게시했다(세대 36, <code>0.1.355.6007</code>). 그 뒤 <code>[diag]</code> 줄 0, <code>ready</code> 참.</li>
+    <li>2차 동안 저장 <code>Test</code>의 <code>persistent.sfs</code>·<code>persistent.loadmeta</code>는 다시 쓰이지 않았고(해시 같음), <code>Player.log</code>의 <code>AnchoredDialog</code>·<code>NullReferenceException</code> 줄은 0이었다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-22): 통과 7, 미달 0, 미확인 1(<code>R02-A3</code>). 2차에서 발사대 기체를 회수한 뒤 G4b를 해 <code>R02-A3</code>을 통과로 바꿨다.</li>
+</ul>
+
+</body>
+</html>
