@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_01 궤도 모델 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_01 궤도 모델 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 19개가 모두 통과했다. 빌드에 <code>sorry</code>가 없고, 요구사항 ID 정리 14개는 Lean의 기본 공리 셋에만 기댄다.</strong></p>
+  <p class="counts"><span class="pass">통과 19</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>889064b + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>"증명 확인"은 태스크의 확인 1(빌드 종료 0, <code>sorry</code> 경고 0), 확인 2(<code>fixed exit 0</code>, 문장 18개 중 바뀐 것 0, 새 선언 0), 확인 3(그 정리의 공리가 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code>뿐)이 모두 맞았다는 뜻이다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>중력 가속도의 크기와 방향을 말하는 정리가 증명되어 있다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R01-A2</td><td>Kerbin·Mun의 값과 중력 상수 계산이 전제와 같다.</td><td class="pass">통과</td><td>확인 4의 값 비교에 오류가 없고, 첫 <code>#eval</code>의 첫째·둘째 값이 <code>true</code>였다.</td></tr>
+  <tr><td>R01-A3</td><td>구간 동안 중력만 받으면 궤도 에너지가 변하지 않는다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R01-A4</td><td>자전 좌표계의 가속도가 중력·코리올리·원심 가속도의 합이다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R01-A5</td><td>타원·쌍곡선에서 시각마다 이각이 하나뿐이고 위치·속도가 그 이각의 것이다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R01-A6</td><td>타원 궤도가 중력만 받는 움직임이다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R01-A7</td><td>쌍곡선 궤도가 중력만 받는 움직임이다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R01-A8</td><td>Mun의 영향권 반지름 계산이 전제의 식과 같다.</td><td class="pass">통과</td><td>첫 <code>#eval</code>의 셋째 값이 <code>true</code>였고, 따로 계산한 값은 약 2,429,559 m였다.</td></tr>
+  <tr><td>R01-A9</td><td>기체가 속한 천체를 말하는 정리가 증명되어 있다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R01-A10</td><td>기준 천체를 바꿨다가 되돌리면 처음과 같다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R01-A11</td><td>만남 판정이 전제 7의 조건과 같다.</td><td class="pass">통과</td><td>확인 4에서 판정 정의가 전제 7을 옮긴 식과 <code>Iff.rfl</code>로 같았다(오류 없음).</td></tr>
+  <tr><td>R01-A12</td><td>만남으로 판정한 기체가 영향권에 드는 시각이 있다.</td><td class="pass">통과</td><td>증명 확인. 정리의 가정은 최근접 거리가 실제 거리라는 것뿐이다.</td></tr>
+  <tr><td>R01-A13</td><td>만남이 없는 구간의 탈출 판정이 양쪽 방향으로 증명되어 있다.</td><td class="pass">통과</td><td>증명 확인. 영향권에 끝이 없는 경우도 정리에 들어 있다.</td></tr>
+  <tr><td>R01-A14</td><td>전이 위상각의 성질이 증명되어 있고 정의가 전제 9와 같다.</td><td class="pass">통과</td><td>증명 확인. 확인 4의 위상각 비교에 오류가 없었다.</td></tr>
+  <tr><td>R01-A15</td><td>탈출 속도의 성질이 증명되어 있고 정의가 전제 9와 같다.</td><td class="pass">통과</td><td>증명 확인. 확인 4의 탈출 속도 비교에 오류가 없었다.</td></tr>
+  <tr><td>R01-A16</td><td>노드의 위치·속도·에너지 변화가 증명되어 있다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R01-A17</td><td>연소와 노드의 속도·위치 차이가 증명되어 있다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R01-A18</td><td>부동소수 계산이 같은 정의를 쓰고 이각이 케플러 방정식을 대략 채운다.</td><td class="pass">통과</td><td>확인 4의 같은 정의 검사에 오류가 없고 마지막 <code>#eval</code>이 <code>(true, true)</code>였다.</td></tr>
+  <tr><td>R01-A19</td><td>같은 이름의 정리를 가진 다른 프로젝트가 이 모델을 가져다 써 빌드된다.</td><td class="pass">통과</td><td>확인 5가 종료 0이었고, <code>info</code>에 <code>3531599999999.999512</code>가 있고 <code>error</code>·<code>cloning</code> 줄이 없었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>확인 1~3</b> 빌드, 문장과 정의, 공리</summary>
+  <ul>
+    <li>이 모델의 빌드 산출물(<code>lean/.lake/build</code>)을 지운 뒤 <code>lake build OrbitModel OrbitRequirements</code>를 실행했다. 종료 0, <code>declaration uses</code> 경고 0, 내려받기 줄 0이었다. 남은 경고는 Mathlib의 <code>module</code> 방식 안내뿐이었다.</li>
+    <li><code>lake build OrbitRequirements</code>도 종료 0이었다.</li>
+    <li>커밋 <code>75103b8</code>과 견주어 정의·설정 파일 14개의 차이가 없었고, <code>Theorems.lean</code>의 정리 문장 18개가 그대로였다. 더해진 것은 <code>import</code> 둘, <code>private theorem</code> 45개, <code>mutual</code> 블록 하나와 절 제목 주석이다.</li>
+    <li><code>#print axioms</code>: <code>R01-R1</code>, <code>R3</code>~<code>R7</code>, <code>R9</code>, <code>R10</code>, <code>R12</code>~<code>R17</code> 14개 모두 <code>[propext, Classical.choice, Quot.sound]</code>였다.</li>
+    <li>모델 폴더에서 <code>sorry</code>·<code>admit</code>·<code>axiom</code>·<code>native_decide</code>·<code>implemented_by</code>·<code>extern</code> 검색 결과는 0건이었다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A13</b> 탈출 판정 정리의 가정</summary>
+  <p>정리는 중력 상수가 양수라는 가정을 둔다. 기준 문장에는 적혀 있지 않지만, 중력 상수가 양수가 아니면 모델의 평균 운동이 0이 되어 궤도 위를 움직이지 않으므로 탈출 판정과 "먼 곳을 지나는 시각"이 맞지 않는다. 문장은 확인받은 커밋 <code>75103b8</code>의 것 그대로다.</p>
+</details>
+<details>
+  <summary><b>R01-A18</b> 표본 밖에서 본 계산 한계</summary>
+  <ul>
+    <li>확인 4의 최댓값 계산은 NaN 뒤에 정상 값이 오면 NaN이 지워지는 모양이다. 같은 표본(타원 54개, 쌍곡선 60개)을 하나씩 판정하는 검사를 덧붙였고, 넘는 표본은 없었다.</li>
+    <li>타원은 이심률 0.999999·0.99999999, 평균 근점 이각 10<sup>6</sup>까지 덧붙여 시험해 모두 통과했다.</li>
+    <li>쌍곡선은 평균 근점 이각 10<sup>6</sup>까지(이심률 1.000001·100·10<sup>4</sup>) 통과했다. 10<sup>7</sup>에서는 이심률 1.000001·1.5가 수렴하지 않았고, 10<sup>8</sup>·10<sup>9</sup>(이심률 1.5)는 NaN이었다. 반복 200번이 모자라는 크기다.</li>
+    <li>평균 근점 이각은 평균 운동 × 경과 시간이다. 평균 운동 0.01 rad/s면 10<sup>7</sup>은 10<sup>9</sup>초(게임 시간 100년 이상)다. 판정은 태스크가 정한 표본으로 했다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A19</b> 가져다 쓰는 프로젝트</summary>
+  <p>태스크의 확인 5 명령 블록을 문서에서 그대로 꺼내 실행했다. 임시 프로젝트는 요구사항 ID 이름의 정리 19개를 두고 <code>OrbitModel</code>의 정의와 정리를 썼다. 출력은 <code>exit 0</code>과 <code>info: Use.lean:29:0: 3531599999999.999512</code> 한 줄이었고, 끝난 뒤 임시 프로젝트는 지워졌다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>모델 빌드(Mathlib 산출물은 미리 있음)</td><td>19초</td><td>종료 0</td></tr>
+  <tr><td>확인 4</td><td>5초</td><td>종료 0</td></tr>
+  <tr><td>확인 5</td><td>7초</td><td>종료 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 게임이 이 모델대로 움직이는지는 이 태스크의 범위가 아니다(<code>R01</code> "범위 밖").</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, PowerShell 7, Lean 4.37.1, Mathlib <code>v4.37.1</code>. 게임은 실행하지 않았다.</li>
+    <li>단계 1의 패키지 복사는 이미 되어 있어 리비전 검사만 했고 <code>True</code>였다(9개). 네트워크에서 받은 것은 없다.</li>
+    <li>태스크와 다르게 한 것: 임시 파일은 저장소 밖의 별도 폴더 <code>game-model-check-r01</code>에 두었고, 빌드 전에 이 모델의 <code>.lake/build</code>를 지웠으며, 위 <code>R01-A18</code>의 보강 검사를 덧붙였다.</li>
+    <li>끝난 뒤 작업 트리의 <code>Theorems.lean</code>은 검증 전과 해시가 같다. <code>lean/.lake/</code>는 git이 무시하는 산출물로 남는다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
