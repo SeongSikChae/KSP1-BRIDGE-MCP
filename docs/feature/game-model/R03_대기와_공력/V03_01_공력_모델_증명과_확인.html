@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_01 공력 모델 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_01 공력 모델 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>공력 모델의 정리 10개는 증명이 끝났고, 식·값의 확인과 다른 프로젝트에서 가져다 쓰기까지 수용 기준 24개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 24</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>f5717d8 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A1</td><td>기압·기온·밀도·음속의 식, 곡선을 읽는 법, Kerbin의 값이 전제 1·2·4와 같다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건이었고, 게임 파일과 견준 결과가 곡선 29개·점 163개에 <code>different: []</code>였다.</td></tr>
+  <tr><td>R03-A2</td><td>동압과 마하수의 식이 전제 1과 같다.</td><td class="pass">통과</td><td>정의 확인 파일이 종료 0, 해당 절에 오류 0건이었다.</td></tr>
+  <tr><td>R03-A3</td><td>대기 상한 이상(상한 고도 포함)에서 기압·밀도·동압이 0이라는 정리의 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인 셋이 맞았다.</td></tr>
+  <tr><td>R03-A4</td><td>기온 치우침의 식이 전제 3과 같다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건이었다. 그 절이 견주는 것은 태스크가 정한 대로 위도·낮밤 폭 곡선과 낮밤 비율을 합치는 식이다.</td></tr>
+  <tr><td>R03-A5</td><td>부품 항력의 식·곡선·배수와 상자 여럿의 평균이 전제 5·6과 같다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건, 곡선 차이 0건, <code>dragCubeMultiplier=0.1</code>·<code>dragMultiplier=8</code>이었다.</td></tr>
+  <tr><td>R03-A6</td><td>가리는 넓이와 가려진 뒤의 항력 계수의 식이 전제 7과 같다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건이었고, 음수 <code>overrideArea</code>에서 붙은 부품의 여섯 면으로 넓이를 구하는 경우가 그 절에 있다.</td></tr>
+  <tr><td>R03-A7</td><td>남는 넓이가 원래 넓이에서 가리는 넓이를 뺀 값과 0 중 큰 것이고 범위를 벗어나지 않는다는 정리의 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인 셋이 맞았다.</td></tr>
+  <tr><td>R03-A8</td><td>조건을 채운 화물칸이 있으면 가려지고 없으면 가려지지 않는다는 정리의 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인 셋이 맞았다.</td></tr>
+  <tr><td>R03-A9</td><td>화물칸이 닫힌 조건과 부품을 안에 담는 조건이 전제 8과 같다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건이었다.</td></tr>
+  <tr><td>R03-A10</td><td>가려진 부품의 항력·날개 면의 힘·몸통 양력의 합이 0이라는 정리의 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인 셋이 맞았다.</td></tr>
+  <tr><td>R03-A11</td><td>날개 면의 양력·항력의 식·곡선·배수가 전제 9와 같다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건, 곡선 차이 0건, <code>liftMultiplier=0.036</code>·<code>liftDragMultiplier=0.015</code>였다.</td></tr>
+  <tr><td>R03-A12</td><td>조종면과 에어브레이크의 힘의 식이 전제 10과 같다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건, <code>SpeedBrake</code> 곡선 차이 0건이었다.</td></tr>
+  <tr><td>R03-A13</td><td>날의 동압과 마하수의 식이 전제 11과 같다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건이었다.</td></tr>
+  <tr><td>R03-A14</td><td>몸통 양력이 생기는 조건을 양쪽 방향으로 말하는 정리의 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인 셋이 맞았다.</td></tr>
+  <tr><td>R03-A15</td><td>몸통 양력이 생기는 조건이 전제 12와 같다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건이었다.</td></tr>
+  <tr><td>R03-A16</td><td>몸통 양력의 크기·방향의 식·곡선·배수가 전제 13과 같다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건, <code>BodyLift</code> 곡선 차이 0건, <code>bodyLiftMultiplier=18</code>이었다.</td></tr>
+  <tr><td>R03-A17</td><td>기체의 힘이 부품의 힘의 합이고 부품의 힘에 빠지거나 두 번 더한 것이 없다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건이었다.</td></tr>
+  <tr><td>R03-A18</td><td>모든 부품의 속도가 같을 때의 여섯 면 항력의 합을 말하는 정리의 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인 셋이 맞았다(<code>«R03-R16»</code>).</td></tr>
+  <tr><td>R03-A19</td><td>회전이 만드는 동압의 차이를 같다는 식으로 말하는 정리의 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인 셋이 맞았다(<code>«R03-R17»</code>).</td></tr>
+  <tr><td>R03-A20</td><td>수평 비행 속도·실속 속도·활공비의 정의가 기준의 뜻대로다.</td><td class="pass">통과</td><td>정의 확인의 해당 절에 오류 0건이었다.</td></tr>
+  <tr><td>R03-A21</td><td>배수가 속력에 따라 바뀌지 않을 때 수평 비행 속도가 그 닫힌 식 하나뿐이라는 정리의 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인 셋이 맞았고 정의 확인의 해당 절에도 오류 0건이었다(<code>«R03-R19»</code>).</td></tr>
+  <tr><td>R03-A22</td><td>실속 속도가 동압당 양력이 가장 큰 받음각의 수평 비행 속도라는 정리의 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인 셋이 맞았고 정의 확인의 해당 절에도 오류 0건이었다(<code>«R03-R20»</code>).</td></tr>
+  <tr><td>R03-A23</td><td>평형 활공에서 내려간 거리에 대한 나아간 거리의 비가 활공비라는 정리의 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인 셋이 맞았다(<code>«R03-R21»</code>).</td></tr>
+  <tr><td>R03-A24</td><td>같은 이름의 정리를 가진 다른 Lake 프로젝트가 상대 경로로 의존해 모델을 쓰며 빌드된다.</td><td class="pass">통과</td><td>임시 프로젝트 <code>useAero</code>의 빌드가 종료 0, <code>info: Use.lean:36:0: 99.832371</code>이었고 <code>error</code>·<code>cloning</code> 줄은 0건이었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>증명 확인</b> R03-A3, A7, A8, A10, A14, A18, A19, A21~A23이 함께 쓰는 세 가지</summary>
+  <p>빌드(확인 1): <code>lake build AeroModel AeroRequirements</code>가 <code>exit 0</code>, <code>sorry warnings: 0</code>이었다(6727 jobs, <code>error</code> 줄 0건). 빌드 산출물이 있는 상태에서 돌렸다.</p>
+  <p>공리(확인 2): <code>«R03-R3»</code>·<code>R7</code>·<code>R8</code>·<code>R9</code>·<code>R13</code>·<code>R16</code>·<code>R17</code>·<code>R19</code>·<code>R20</code>·<code>R21</code> 열 개 모두 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code>에만 기대었고 <code>sorryAx</code>는 없었다.</p>
+  <p>정리가 말하는 것(확인 3): 태스크의 <code>example</code> 15개를 담은 파일이 종료 0, 출력 없음이었다.</p>
+</details>
+<details>
+  <summary><b>R03-A1, A2, A4~A6, A9, A11~A13, A15~A17, A20</b> 정의</summary>
+  <p>확인 4의 파일(<code>example</code> 53개)이 종료 0, 오류 0건이었다. <code>warning</code>(쓰이지 않는 전술, 폐기 예정 이름)만 나왔고 태스크대로 판정에 쓰지 않았다.</p>
+</details>
+<details>
+  <summary><b>R03-A1, A5, A11, A12, A16</b> 곡선과 값</summary>
+  <p>확인 5에서 <code>dump exit 0</code>, <code>compare exit 0</code>이었다. 출력은 <code>curves compared: 29, keys: 163, different: []</code>와 <code>multipliers: bodyLiftMultiplier=18 dragCubeMultiplier=0.1 dragMultiplier=8 liftDragMultiplier=0.015 liftMultiplier=0.036</code>였다. 견준 원본은 게임의 <code>Physics.cfg</code>와 <code>KSP_x64_Data/sharedassets9.assets</code>다.</p>
+</details>
+<details>
+  <summary><b>R03-A24</b> 가져다 쓰는 프로젝트</summary>
+  <p>태스크 "확인 6"대로 작업 트리 최상위에 <code>tmp-use-aero</code>를 만들어 <code>«R03-R1»</code>~<code>«R03-R24»</code>와 같은 이름의 정리, 모델의 정리 셋을 쓰는 정리를 두고 빌드했다. 공유 Mathlib에 연결했고(패키지 9개) 빌드가 끝난 뒤 폴더를 지웠다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 게임이 모델대로 움직인다는 것은 이 스펙의 범위 밖이며, 게임 값과의 대조는 <code>V03_02</code>에 있다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh 7.7.1, Lean 4.37.1(MCP 도구 문서 <code>lean-4.37.1</code>), 공유 Mathlib(<code>mathlib-4.37.1</code>), Python 3.12.16(<code>-I</code>). 내려받기와 게임 실행은 하지 않았다.</li>
+    <li>확인 파일은 태스크 문서의 코드 블록을 스크립트로 그대로 뽑아 저장했고, 태스크의 PowerShell 명령은 자리표시자를 채워 pwsh 한 프로세스에서 돌렸다(출력 확인용 줄만 더했다).</li>
+    <li>임시 프로젝트 <code>tmp-use-aero</code>와 임시 폴더 <code>game-model-aero-check</code>는 지웠다. <code>lean/.lake/</code>(git이 추적하지 않는 빌드 산출물과 <code>package-overrides.json</code>)는 남았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

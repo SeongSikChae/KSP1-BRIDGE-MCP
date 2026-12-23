@@ -1,0 +1,12 @@
+name = "aeroModel"
+defaultTargets = ["AeroModel", "AeroRequirements"]
+
+[[require]]
+name = "orbitModel"
+path = "../../R01_중력_궤도_영향권_전환/lean"
+
+[[lean_lib]]
+name = "AeroModel"
+
+[[lean_lib]]
+name = "AeroRequirements"
