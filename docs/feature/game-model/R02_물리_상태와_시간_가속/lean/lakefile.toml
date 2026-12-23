@@ -1,0 +1,8 @@
+name = "warpModel"
+defaultTargets = ["WarpModel", "WarpRequirements"]
+
+[[lean_lib]]
+name = "WarpModel"
+
+[[lean_lib]]
+name = "WarpRequirements"
