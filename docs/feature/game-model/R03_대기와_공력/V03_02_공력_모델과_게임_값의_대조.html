@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_02 공력 모델과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_02 공력 모델과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>모델이 낸 감속과 밀도가 Jumping Flea의 비행에서 읽은 값과 정한 폭 안으로 맞아 수용 기준 2개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 2</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>f5717d8 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A25</td><td>음속 앞뒤를 담은 여러 때에 모델의 항력으로 구한 감속이 잰 감속과 대략 같다.</td><td class="pass">통과</td><td>비교 계산의 줄 18개(음속 앞뒤 1개, 표본 17개)가 모두 <code>pass</code>였고, 감속 차는 공기 몫의 최대 약 1.9%였다(허용 10%).</td></tr>
+  <tr><td>R03-A26</td><td>동압을 읽은 두 때에 모델의 밀도가 동압에서 되구한 밀도와 대략 같다.</td><td class="pass">통과</td><td>줄 2개가 모두 <code>pass</code>였고, 밀도 차는 최대 약 2.6%였다(허용 5%).</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A25</b> 감속</summary>
+  <p><code>lake build AeroModel</code>이 <code>build exit 0</code>, 비교 파일이 <code>compare exit 0</code>, <code>error</code> 줄 0건이었다. 표본의 마하수는 1.68에서 0.33까지였다.</p>
+  <p>낮밤 비율을 읽지 않아 0과 1 두 값으로 계산했고 둘 다 폭 안이었다. 첫 표본(고도 2,611 m, 마하 1.68)은 잰 감속 30.006 m/s², 모델 29.961·29.814 m/s²였고, 마지막 표본(11,394 m, 마하 0.33)은 잰 값 9.749, 모델 9.745·9.743 m/s²였다.</p>
+</details>
+<details>
+  <summary><b>R03-A26</b> 밀도</summary>
+  <p>고도 4,859 m에서 되구한 밀도 0.6282 kg/m³에 모델은 0.6262·0.6121, 고도 5,998 m에서 0.5382에 모델은 0.5366·0.5261이었다(낮밤 비율 0·1).</p>
+</details>
+<details>
+  <summary><b>폭의 뜻</b> 통과를 가르는 값이며 보장이 아니다</summary>
+  <p>감속은 공기 몫의 10%, 밀도는 5%로 가른다(<code>D01_04</code>). 이 폭은 기온 치우침이나 평균 속도 같은 작은 항을 빠뜨린 계산까지 가르지 못한다(태스크 "위험").</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 다른 기체나 받음각이 있는 비행, 날개 면의 힘·몸통 양력·가림·기온 치우침의 따로 대조는 스펙의 범위 밖이다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh 7.7.1, Lean 4.37.1, 공유 Mathlib. 게임은 실행하지 않았고 입력 값은 태스크 문서에 적힌 것(<code>R03</code> 전제 14·16)이다.</li>
+    <li>비교 파일은 태스크 문서의 코드 블록을 스크립트로 그대로 뽑아 저장했고, 임시 폴더 <code>game-model-ingame-aero</code>는 끝난 뒤 지웠다. 저장소의 <code>lean/</code>에는 파일을 더하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
