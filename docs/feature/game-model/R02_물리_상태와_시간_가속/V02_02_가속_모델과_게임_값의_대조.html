@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_02 가속 모델과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_02 가속 모델과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 6개가 모두 통과했다. 게임에서 읽은 값을 넣은 가속 모델이 게임이 한 것과 맞았다(판정 줄 23개 모두 <code>pass</code>, <code>error</code> 0).</strong></p>
+  <p class="counts"><span class="pass">통과 6</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>7086882 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>모든 행은 단계 1의 빌드(<code>build exit 0</code>)와 확인 1의 실행(<code>compare exit 0</code>)을 함께 채웠다. 폭은 태스크의 확인 1에 적힌 값이며 모델이나 게임에 대한 보장이 아니다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A14</td><td>레일 가속 상황마다 모델이 허용한 단의 배율이 게임이 낸 배율과 같다.</td><td class="pass">통과</td><td>줄 13개가 모두 <code>pass</code>였고, 일곱 상황의 배율을 말하는 <code>example</code> 10개가 <code>error</code> 없이 처리됐다.</td></tr>
+  <tr><td>R02-A15</td><td>게임이 낸 가장 높은 물리 가속 배율이 모델 표의 가장 높은 배율과 같다.</td><td class="pass">통과</td><td>모델 4, 게임 4로 줄 1개가 <code>pass</code>였다.</td></tr>
+  <tr><td>R02-A16</td><td>레일 가속 전과 뒤의 이심률과 긴반지름이 대략 같다.</td><td class="pass">통과</td><td>두 구간의 줄 2개가 <code>pass</code>였다. 이심률 차이는 0.000001 미만(폭 1e-6), 긴반지름 차이는 0.00001 m 미만(폭 1 m)이다.</td></tr>
+  <tr><td>R02-A17</td><td>물리 가속 뒤의 긴반지름이 그 시각의 고도·속력으로 구한 값에 더 가깝다.</td><td class="pass">통과</td><td>고도·속력으로 구한 1,035,174.85 m에 뒤 값은 7.3 m, 앞 값은 124.1 m 떨어져 줄 1개가 <code>pass</code>였다.</td></tr>
+  <tr><td>R02-A18</td><td>궤도 상황의 다른 기체가 내리는 거리 안에서는 불러온 상태, 밖에서는 내린 상태다.</td><td class="pass">통과</td><td>불러온 1,721.5 m &lt; 모델 2,500 m &lt; 내린 2,924.4 m로 줄 2개가 <code>pass</code>였다.</td></tr>
+  <tr><td>R02-A19</td><td>레일 거리보다 먼 내린 잔해가 대기 안에서도 남아 있다가 땅에 닿기 전에 없어진다.</td><td class="pass">통과</td><td>줄 4개가 모두 <code>pass</code>였고(거리, 대기 안 고도 두 번, 없어진 때의 고도 13,095 m), 확인 2의 두 행이 모두 판정을 채웠다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>확인한 방법</b> 태스크의 공통 설정, 단계 1, 확인 1, 확인 2</summary>
+  <p>태스크에 적힌 PowerShell 명령을 같은 pwsh에서 실행했다. 꺾쇠 자리에는 MCP 도구 <code>lean-4.37.1</code>과 <code>mathlib-4.37.1</code>의 폴더를 넣었고, <code>CompareWarp.lean</code>은 태스크의 Lean 블록을 그대로 뽑아 저장했다. <code>build exit 0</code>, <code>compare exit 0</code>이었고 <code>error</code> 줄은 없었다. 빌드 출력의 Mathlib <code>warning</code> 줄은 태스크대로 판정에 쓰지 않았다.</p>
+</details>
+<details>
+  <summary><b>R02-A14</b> 상황별 배율과 입력</summary>
+  <ul>
+    <li>게임이 낸 배율과 같다고 확인된 모델의 배율: ① 1,000, ② 50, ③ 100, ④ 100,000, ⑤ 100, ⑥ 50, ⑦ 1.</li>
+    <li>한 프레임 뒤 고도 줄 10개는 궤도 모델의 값과 태스크에 적은 목록이 1 m 안에서 같았다.</li>
+    <li>⑥의 영향권까지 남은 시간은 63.53초(적은 값 64), ⑤의 Mun 지형 값은 4,644.35 m(적은 값 4,644), ⑦의 추력/질량은 0.407 g(적은 값 0.4)였다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R02-A19</b> 고도와 확인 2의 관찰 값</summary>
+  <ul>
+    <li>모델의 레일 거리 10,000 m는 관찰한 잔해 거리 65,884 m, 66,601 m보다 가깝다.</li>
+    <li>잔해 고도: UT 1655.02에 31,178 m, UT 1659.08에 30,491 m, UT 1775.02에 13,095 m.</li>
+    <li>UT 1659.08 전의 목록에 잔해 둘이 <code>SUB_ORBITAL</code>, <code>loaded</code> 거짓으로 있었고, UT 1775.02 뒤의 목록에는 둘 다 없었다.</li>
+    <li>착지점 지형 높이는 읽지 않아, 태스크대로 10,000 m보다 높은지로 땅에 닿기 전을 갈랐다.</li>
+  </ul>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>임시 프로젝트 준비, <code>OrbitModel</code>·<code>WarpModel</code> 빌드, <code>CompareWarp.lean</code> 실행</td><td>23.5초</td><td><code>build exit 0</code>, <code>compare exit 0</code>, <code>pass</code> 23줄, <code>FAIL</code> 0줄, <code>error</code> 0줄</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1에 연결한 임시 사본에서 돌렸다. 임시 폴더 위치를 정하는 환경 변수 <code>TEMP</code>·<code>TMP</code>는 그 프로세스에서만 작업용 폴더로 바꿨다.</li>
+    <li>게임은 다시 실행하지 않았다(<code>D01_04</code>). 게임 값은 태스크에 적힌 2026-12-23의 값이다.</li>
+    <li>임시 폴더는 지웠다. 실행 뒤 <code>git status --porcelain</code>으로 본 저장소의 <code>R01</code>·<code>R02</code> <code>lean/</code>에는 출력이 없었다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
