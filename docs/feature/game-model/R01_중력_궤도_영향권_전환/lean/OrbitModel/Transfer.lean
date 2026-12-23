@@ -1,4 +1,8 @@
-import OrbitModel.Conic
+module
+
+public import OrbitModel.Conic
+
+@[expose] public section
 
 namespace OrbitModel
 

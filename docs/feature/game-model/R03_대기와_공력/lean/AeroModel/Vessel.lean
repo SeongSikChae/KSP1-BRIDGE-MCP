@@ -1,6 +1,10 @@
-import AeroModel.Lift
+module
+
+public import AeroModel.Lift
 
 /-! 부품의 힘과 기체 전체의 힘. -/
+
+@[expose] public section
 
 namespace AeroModel
 

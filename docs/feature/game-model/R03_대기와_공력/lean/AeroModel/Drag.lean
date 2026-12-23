@@ -1,6 +1,10 @@
-import AeroModel.Atmosphere
+module
+
+public import AeroModel.Atmosphere
 
 /-! 부품의 여섯 면이 받는 항력. 넓이는 m², 힘은 kN이다. -/
+
+@[expose] public section
 
 namespace AeroModel
 

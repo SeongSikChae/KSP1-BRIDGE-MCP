@@ -1,6 +1,10 @@
-import AeroModel.Curve
+module
+
+public import AeroModel.Curve
 
 /-! 화물칸·서비스 베이·페어링이 안의 부품을 공기 흐름에서 가리는 규칙. -/
+
+@[expose] public section
 
 namespace AeroModel
 

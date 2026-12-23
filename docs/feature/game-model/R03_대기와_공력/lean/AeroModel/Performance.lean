@@ -1,7 +1,11 @@
-import AeroModel.Real
-import AeroModel.Vessel
+module
+
+public import AeroModel.Real
+public import AeroModel.Vessel
 
 /-! 추력 없이 정하는 비행 성능. 위쪽은 z축이다. -/
+
+@[expose] public section
 
 namespace AeroModel
 

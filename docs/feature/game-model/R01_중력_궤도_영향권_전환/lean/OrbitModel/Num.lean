@@ -1,4 +1,8 @@
+module
+
 /-! 모델의 식이 쓰는 수 연산. `Float` 인스턴스는 여기, `ℝ` 인스턴스는 `OrbitModel.Real`에 있다. -/
+
+@[expose] public section
 
 namespace OrbitModel
 

@@ -1,4 +1,8 @@
-import OrbitModel.Gravity
+module
+
+public import OrbitModel.Gravity
+
+@[expose] public section
 
 namespace OrbitModel
 

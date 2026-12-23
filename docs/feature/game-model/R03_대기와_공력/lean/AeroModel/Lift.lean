@@ -1,6 +1,10 @@
-import AeroModel.Drag
+module
+
+public import AeroModel.Drag
 
 /-! 날개 면과 몸통이 받는 힘. 힘은 kN이다. -/
+
+@[expose] public section
 
 namespace AeroModel
 

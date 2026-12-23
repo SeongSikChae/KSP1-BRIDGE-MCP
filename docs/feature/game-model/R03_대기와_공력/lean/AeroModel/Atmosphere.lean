@@ -1,6 +1,10 @@
-import AeroModel.Curve
+module
+
+public import AeroModel.Curve
 
 /-! 고도·위도·낮밤에 따른 공기. 압력은 kPa, 온도는 K, 밀도는 kg/m³, 속도는 m/s다. -/
+
+@[expose] public section
 
 namespace AeroModel
 

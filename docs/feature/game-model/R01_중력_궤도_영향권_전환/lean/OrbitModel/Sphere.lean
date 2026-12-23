@@ -1,4 +1,8 @@
-import OrbitModel.Real
+module
+
+public import OrbitModel.Real
+
+@[expose] public section
 
 namespace OrbitModel
 

@@ -1,8 +1,12 @@
-import Mathlib.Tactic
-import AeroModel.Performance
-import AeroModel.Shield
+module
+
+public import Mathlib.Tactic
+public import AeroModel.Performance
+public import AeroModel.Shield
 
 /-! 다른 증명이 가져다 쓰는 정리. 요구사항 ID 이름의 정리는 `AeroRequirements`에 있다. -/
+
+@[expose] public section
 
 namespace AeroModel
 
@@ -93,7 +97,7 @@ theorem covered_area (faces : Faces ℝ) (contacts : List (Contact ℝ)) (side :
   simp only [greatest_eq, num_zero, lt_iff]
   split_ifs with h
   · rfl
-  · exact num_zero.trans (le_antisymm (le_max_left _ _) (not_lt.1 h))
+  · exact le_antisymm (le_max_left _ _) (not_lt.1 h)
 
 private theorem clampUnit_nonneg (x : ℝ) : 0 ≤ clampUnit x := by
   unfold clampUnit; rw [greatest_eq, num_zero]; exact le_max_left _ _

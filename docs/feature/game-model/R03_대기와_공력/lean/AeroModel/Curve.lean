@@ -1,6 +1,10 @@
-import OrbitModel
+module
+
+public import OrbitModel
 
 /-! 게임의 식이 쓰는 크기 비교와 곡선. -/
+
+@[expose] public section
 
 namespace AeroModel
 

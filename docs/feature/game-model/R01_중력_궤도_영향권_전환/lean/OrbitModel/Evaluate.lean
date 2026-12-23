@@ -1,7 +1,11 @@
-import OrbitModel.Conic
+module
+
+public import OrbitModel.Conic
 
 /-! 모델의 정의를 `Float`로 계산해 게임에서 읽은 값과 견주는 데 쓴다. 이각을 구하는 반복은 계산용이며 게임의
 풀이 과정을 옮긴 것이 아니다. -/
+
+@[expose] public section
 
 namespace OrbitModel
 

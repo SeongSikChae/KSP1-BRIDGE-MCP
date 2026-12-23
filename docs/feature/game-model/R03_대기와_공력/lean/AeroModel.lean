@@ -1,12 +1,14 @@
-import AeroModel.Curve
-import AeroModel.Atmosphere
-import AeroModel.Drag
-import AeroModel.Shield
-import AeroModel.Lift
-import AeroModel.Vessel
-import AeroModel.Real
-import AeroModel.Performance
-import AeroModel.Theorems
+module
+
+public import AeroModel.Curve
+public import AeroModel.Atmosphere
+public import AeroModel.Drag
+public import AeroModel.Shield
+public import AeroModel.Lift
+public import AeroModel.Vessel
+public import AeroModel.Real
+public import AeroModel.Performance
+public import AeroModel.Theorems
 
 /-!
 게임(KSP 1.12.5)의 대기와 공력 모델.

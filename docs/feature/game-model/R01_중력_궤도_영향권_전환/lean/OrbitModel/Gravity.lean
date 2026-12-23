@@ -1,4 +1,8 @@
-import OrbitModel.Vec
+module
+
+public import OrbitModel.Vec
+
+@[expose] public section
 
 namespace OrbitModel
 

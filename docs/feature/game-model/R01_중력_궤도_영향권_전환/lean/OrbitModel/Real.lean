@@ -1,9 +1,13 @@
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import OrbitModel.Conic
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import OrbitModel.Conic
 
 /-! 증명에 쓰는 실수 모델: `ℝ`의 연산, 벡터의 미분, 시각의 함수로 본 궤도. -/
+
+@[expose] public section
 
 namespace OrbitModel
 

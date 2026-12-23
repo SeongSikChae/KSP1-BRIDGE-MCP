@@ -1,13 +1,15 @@
-import OrbitModel.Num
-import OrbitModel.Vec
-import OrbitModel.Gravity
-import OrbitModel.Conic
-import OrbitModel.Evaluate
-import OrbitModel.Transfer
-import OrbitModel.Maneuver
-import OrbitModel.Real
-import OrbitModel.Sphere
-import OrbitModel.Theorems
+module
+
+public import OrbitModel.Num
+public import OrbitModel.Vec
+public import OrbitModel.Gravity
+public import OrbitModel.Conic
+public import OrbitModel.Evaluate
+public import OrbitModel.Transfer
+public import OrbitModel.Maneuver
+public import OrbitModel.Real
+public import OrbitModel.Sphere
+public import OrbitModel.Theorems
 
 /-!
 게임(KSP 1.12.5)의 중력·궤도·영향권 전환 모델.

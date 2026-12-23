@@ -1,4 +1,8 @@
-import OrbitModel.Num
+module
+
+public import OrbitModel.Num
+
+@[expose] public section
 
 namespace OrbitModel
 

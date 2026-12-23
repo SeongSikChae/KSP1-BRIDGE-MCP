@@ -1,10 +1,14 @@
-import Mathlib.Tactic
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import OrbitModel.Sphere
-import OrbitModel.Transfer
-import OrbitModel.Maneuver
+module
+
+public import Mathlib.Tactic
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import OrbitModel.Sphere
+public import OrbitModel.Transfer
+public import OrbitModel.Maneuver
 
 /-! 다른 증명이 가져다 쓰는 정리. 요구사항 ID 이름의 정리는 `OrbitRequirements`에 있다. -/
+
+public section
 
 namespace OrbitModel
 
