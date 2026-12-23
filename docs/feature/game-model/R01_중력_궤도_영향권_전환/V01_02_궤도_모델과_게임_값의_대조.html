@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 궤도 모델과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 궤도 모델과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 10개가 모두 통과했다. 게임에서 읽은 값으로 다시 계산한 궤도 모델의 값이 정해 둔 폭 안에서 게임 값과 같았다(판정 줄 34개 모두 <code>pass</code>).</strong></p>
+  <p class="counts"><span class="pass">통과 10</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>7086882 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>모든 행은 단계 1의 빌드(<code>build exit 0</code>)와 확인 1의 실행(<code>compare exit 0</code>)을 함께 채웠다. 폭은 태스크의 확인 1에 적힌 값이며 모델이나 게임에 대한 보장이 아니다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A20</td><td>Kerbin·Mun의 중력 상수와 반지름, Mun의 영향권 반지름이 게임 값과 대략 같다.</td><td class="pass">통과</td><td>확인 1의 줄 5개가 모두 <code>pass</code>였고, 모델 값과 게임 값이 출력된 자릿수까지 같았다.</td></tr>
+  <tr><td>R01-A21</td><td>정한 타원 궤도의 뒤 시각 여섯 값이 레일과 물리 상태에서 읽은 게임 값과 대략 같다.</td><td class="pass">통과</td><td>줄 12개가 모두 <code>pass</code>였다. 가장 큰 차이는 고도 9.5 m(폭 50 m), 속력 0.001 m/s 미만(폭 0.5 m/s), 위도·경도 0.0003° 미만(폭 0.01°)이다.</td></tr>
+  <tr><td>R01-A22</td><td>노드 Δv로 낸 뒤 궤도의 원지점·근점·이심률·원지점까지 시간이 게임 값과 대략 같다.</td><td class="pass">통과</td><td>줄 4개가 모두 <code>pass</code>였다. 원지점 차이 0.02 m 미만, 원지점까지 시간 차이 0.001 s 미만이다.</td></tr>
+  <tr><td>R01-A23</td><td>노드 시각의 위상각이 모델의 전이 위상각과 대략 같고, 그 노드로 Mun에 부딪치는 궤도에 들었다.</td><td class="pass">통과</td><td>모델 110.711°, 게임 값에서 구한 110.706°(폭 1°)로 줄 1개가 <code>pass</code>였고, 확인 2의 세 행이 모두 판정을 채웠다.</td></tr>
+  <tr><td>R01-A24</td><td>연소 뒤 읽은 값만으로 낸 진입 시각이 게임의 앞뒤 관찰 시각 사이다.</td><td class="pass">통과</td><td>모델의 진입 UT 25573.53이 25510.00과 25635.38 사이였다(줄 1개 <code>pass</code>).</td></tr>
+  <tr><td>R01-A25</td><td>진입 뒤 Mun 기준 궤도의 근점·이심률·긴반지름이 게임 값과 대략 같다.</td><td class="pass">통과</td><td>줄 3개가 모두 <code>pass</code>였다. 근점 차이 0.05 m(폭 200 m), 긴반지름 차이 0.2 m(폭 2,000 m), 이심률은 출력된 자릿수까지 같다.</td></tr>
+  <tr><td>R01-A26</td><td>Mun 쌍곡선의 뒤 시각 고도·궤도 속력·수직 속력이 게임 값과 대략 같다.</td><td class="pass">통과</td><td>줄 3개가 모두 <code>pass</code>였다. 고도 차이 9.3 m(폭 100 m), 두 속력은 출력된 자릿수까지 같다.</td></tr>
+  <tr><td>R01-A27</td><td>탈출 노드 뒤 이심률이 같고, 벗어나기 직전 속력이 정한 경계 속력과 대략 같다.</td><td class="pass">통과</td><td>줄 3개가 모두 <code>pass</code>였다. 이심률 1.139620 대 1.139619(폭 0.001), 경계 속력 300 m/s 대 298.86 m/s(폭 5 m/s)다.</td></tr>
+  <tr><td>R01-A28</td><td>연소 뒤 읽은 값만으로 낸 벗어나는 시각이 게임의 앞뒤 관찰 시각 사이다.</td><td class="pass">통과</td><td>모델의 벗어나는 UT 36017.70이 36011.00과 36018.00 사이였다(줄 1개 <code>pass</code>).</td></tr>
+  <tr><td>R01-A29</td><td>고도에 맞춘 벗어나는 방향 하나에서 Kerbin 기준 속력·수직 속력·긴반지름·이심률이 게임 값과 대략 같다.</td><td class="pass">통과</td><td>고도에 맞는 방향 2개 가운데 193.51°에서 네 값이 모두 폭 안이어서 줄 1개가 <code>pass</code>였다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>확인한 방법</b> 태스크의 공통 설정, 단계 1, 확인 1, 확인 2</summary>
+  <p>태스크에 적힌 PowerShell 명령을 같은 pwsh에서 실행했다. 꺾쇠 자리에는 MCP 도구 <code>lean-4.37.1</code>과 <code>mathlib-4.37.1</code>의 폴더를 넣었고, <code>CompareOrbit.lean</code>은 태스크의 Lean 블록을 그대로 뽑아 저장했다. <code>build exit 0</code>, <code>compare exit 0</code>이었고 <code>error</code> 줄은 없었다. 빌드 출력의 Mathlib <code>warning</code> 줄은 태스크대로 판정에 쓰지 않았다.</p>
+</details>
+<details>
+  <summary><b>R01-A21</b> 맞춘 값</summary>
+  <p>근점 편각 −0.000254°, 경도 원점 −89.999685°를 UT 364.44의 위도·경도로 정했고, 이 값은 견준 것으로 치지 않았다. 견준 것은 UT 2905.22(레일)와 UT 3525.78(물리 상태)의 여섯 값이다.</p>
+</details>
+<details>
+  <summary><b>R01-A23</b> 확인 2의 관찰 값</summary>
+  <ul>
+    <li>Mun의 영향권에 들었다: 뒤에 읽은 기준 천체가 Mun이다.</li>
+    <li>다른 기동이 없었다: 세 시각의 질량이 87.979194641113281 t로 같고 추력이 0 kN이다.</li>
+    <li>근점이 지표보다 낮다: Mun 기준 근점 고도 −199301.89 m.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A29</b> 고도에 맞는 두 방향</summary>
+  <p>193.51°: 속력 531.011 m/s, 수직 속력 240.157 m/s, 긴반지름 16,120,494 m, 이심률 0.465915. 259.82°: 속력 790.347 m/s, 긴반지름 음수(쌍곡선)라 게임 값과 다르다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>임시 프로젝트 준비, <code>OrbitModel</code> 빌드, <code>CompareOrbit.lean</code> 실행</td><td>21.6초</td><td><code>build exit 0</code>, <code>compare exit 0</code>, <code>pass</code> 34줄, <code>FAIL</code> 0줄</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1에 연결한 임시 사본에서 돌렸다. 임시 폴더 위치를 정하는 환경 변수 <code>TEMP</code>·<code>TMP</code>는 그 프로세스에서만 작업용 폴더로 바꿨다.</li>
+    <li>게임은 다시 실행하지 않았다(<code>D01_04</code>). 게임 값은 태스크에 적힌 2026-12-23의 값이다.</li>
+    <li>임시 폴더는 지웠다. 실행 뒤 <code>git status --porcelain</code>으로 본 저장소의 <code>R01</code> <code>lean/</code>에는 출력이 없었다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
