@@ -14,6 +14,10 @@ Lean 기본 라이브러리(코어 `Rat`)만 쓴다(오라클 실행 파일이 M
   허용 안) 허용보다 `slackAngle`(`RelativeReal.lean`)만큼 안쪽까지만 완전하다(`D01_05`).
 * 거리가 0일 때의 다가가는 속도와, 자기 기준 축이나 목표 축이 영벡터일 때의 포트 값은 판정하지 않는다(`R01` 범위 밖).
 -/
+module
+
+@[expose] public section
+
 namespace Relative
 
 /-! ## 벡터 -/

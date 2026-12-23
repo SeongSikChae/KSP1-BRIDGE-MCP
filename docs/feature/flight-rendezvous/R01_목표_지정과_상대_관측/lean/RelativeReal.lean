@@ -12,11 +12,15 @@
 `angle_complete`(허용 − `slackAngle` 안이면 통과). 판정 띠를 받아들인 것은 `D01_05`다.
 모델은 실수 정의값에 1e-7 안으로 가까운 유리수다(`near`).
 -/
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.SeriesBounds
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Tactic
-import Relative
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.SeriesBounds
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+public import Mathlib.Analysis.Real.Pi.Bounds
+public import Mathlib.Tactic
+public import Relative
+
+@[expose] public section
 
 namespace Relative
 
@@ -84,9 +88,9 @@ theorem key (a b t : ℝ) (ht : 0 ≤ t) :
       refine ⟨hb, ?_⟩
       by_cases ha : a ≤ 0
       · exact Or.inl ha
-      · right; push_neg at ha; nlinarith
+      · right; push Not at ha; nlinarith
     · left
-      push_neg at hb
+      push Not at hb
       have hbt : b * t ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hb ht
       refine ⟨hb, by linarith, ?_⟩
       nlinarith
@@ -171,7 +175,7 @@ theorem valsOk_iff (x : Obs) (v : Vals) :
 
 /-! ## R01-R15(축 방향 거리·옆 오차)의 뜻 -/
 
-theorem axialR_eq (x : In15) (h : 0 < x.targetAxis.dot x.targetAxis) :
+theorem axialR_eq (x : In15) (_h : 0 < x.targetAxis.dot x.targetAxis) :
     axialR x = ((x.dpos.dot x.targetAxis : ℚ) : ℝ) /
       Real.sqrt ((x.targetAxis.dot x.targetAxis : ℚ) : ℝ) := by
   unfold axialR unitR
@@ -326,7 +330,7 @@ theorem cos_gap {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ Real.pi) 
       have s2 : 2 / Real.pi * ((b - a) / 2) ≤ 2 / Real.pi * ((a + b) / 2) :=
         mul_le_mul_of_nonneg_left (by linarith) (by positivity)
       rw [e2]; linarith
-    · push_neg at hw
+    · push Not at hw
       rw [← Real.sin_pi_sub]
       have s1 := Real.mul_le_sin (x := Real.pi - (a + b) / 2) (by linarith) (by linarith)
       have s2 : 2 / Real.pi * ((b - a) / 2) ≤ 2 / Real.pi * (Real.pi - (a + b) / 2) :=
@@ -335,7 +339,7 @@ theorem cos_gap {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ Real.pi) 
   have q0 : 0 ≤ (b - a) / Real.pi := div_nonneg (by linarith) hpi.le
   nlinarith [mul_le_mul sh sw q0 (le_trans q0 sh)]
 
-theorem cosLo_le (q : ℚ) (h0 : 0 < q) (h1 : q ≤ 1) : ((cosLo q : ℚ) : ℝ) ≤ Real.cos (q * Real.pi) := by
+theorem cosLo_le (q : ℚ) (h0 : 0 < q) (_h1 : q ≤ 1) : ((cosLo q : ℚ) : ℝ) ≤ Real.cos (q * Real.pi) := by
   have hpi := Real.pi_pos
   have hlo := piLo_lt
   have hhi := pi_lt_piHi
@@ -456,7 +460,7 @@ theorem angle_sound (s a : V3) (θ : ℚ) (hn : s.dot s * a.dot a ≠ 0) (h : An
     by_cases hq : (θ - tolAngle) / 180 ≤ 0
     · have : ((θ : ℝ) - tolAngle) / 180 ≤ 0 := by exact_mod_cast hq
       nlinarith
-    · push_neg at hq
+    · push Not at hq
       rcases hl with hl | ⟨hq1, hk⟩
       · exact absurd hl (not_le.mpr hq)
       rw [rel_le_iff _ _ _ hpos] at hk
@@ -521,11 +525,11 @@ theorem angle_complete (s a : V3) (θ : ℚ) (hn : s.dot s * a.dot a ≠ 0)
   · by_cases hq : ql ≤ 0
     · exact Or.inl hq
     right
-    push_neg at hq
+    push Not at hq
     -- ql + δ/180 ≤ 1
     have hq1 : ql + slackAngle / 180 ≤ 1 := by
       have : (((ql + slackAngle / 180 : ℚ)) : ℝ) ≤ 1 := by
-        by_contra hc1; push_neg at hc1; nlinarith
+        by_contra hc1; push Not at hc1; nlinarith
       exact_mod_cast this
     refine ⟨by linarith, ?_⟩
     rw [rel_le_iff _ _ _ hpos, ← hc]
@@ -576,7 +580,7 @@ theorem angle_complete (s a : V3) (θ : ℚ) (hn : s.dot s * a.dot a ≠ 0)
       linarith
     · -- y > piLo: 생길 수 없다
       exfalso
-      push_neg at hy
+      push Not at hy
       have h1 : (((ql + slackAngle / 180 : ℚ)) : ℝ) * Real.pi ≤ 1 * Real.pi := by linarith
       have h2 : ql + slackAngle / 180 ≤ 1 := by
         have : (((ql + slackAngle / 180 : ℚ)) : ℝ) ≤ 1 := le_of_mul_le_mul_right h1 hpi
@@ -588,10 +592,10 @@ theorem angle_complete (s a : V3) (θ : ℚ) (hn : s.dot s * a.dot a ≠ 0)
   · by_cases hq : 1 ≤ qh
     · exact Or.inl hq
     right
-    push_neg at hq
+    push Not at hq
     have hq0 : 0 ≤ qh := by
       have : (0 : ℝ) ≤ (((qh - slackAngle / 180 : ℚ)) : ℝ) := by
-        by_contra hc1; push_neg at hc1; nlinarith
+        by_contra hc1; push Not at hc1; nlinarith
       have : (0 : ℚ) ≤ qh - slackAngle / 180 := by exact_mod_cast this
       linarith
     refine ⟨hq0, hq.le, ?_⟩
