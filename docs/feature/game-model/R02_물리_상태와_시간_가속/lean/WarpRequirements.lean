@@ -56,38 +56,106 @@ theorem «R02-R7» : ∀ {α : Type} [NatCast α] [Add α] [Sub α] [Mul α] [Di
     railsRates.getD (f.allowedStep requested) 0 ≤ 50 :=
   fun f requested => f.allowedStep_near_transition requested
 
-/-- `R02-R9`: 활성 기체는 레일 가속 중에만 레일이다. 다른 기체는 레일 가속 중이거나 레일로 바뀌는 거리나
+/-- `R02-R15`: `overrideOrbit`이 참이면 활성 기체는 있던 상태 그대로이고, 다른 기체는 내리는 거리보다 멀면 레일, 아니면
+있던 상태 그대로다. 거짓이면 활성 기체는 레일 가속 중에만 레일이다. 다른 기체는 레일 가속 중이거나 레일로 바뀌는 거리나
 내리는 거리보다 멀면 레일, 그렇지 않고 물리로 바뀌는 거리보다 가깝고 물리 가속도 아니면 물리, 나머지는 있던 상태
 그대로다. 물리로 바뀌는 거리는 레일로 바뀌는 거리와 내리는 거리보다 늘 짧다. -/
-theorem «R02-R9» : ∀ {α : Type} [NatCast α] [LT α] (n : Neighbor α) (mode : Mode),
-    (∀ railsWarp, activeMode railsWarp = .rails ↔ railsWarp = true) ∧
-    (n.railsWarp = true ∨ n.Far ∨ n.BeyondUnload → n.nextMode mode = .rails) ∧
-    (n.railsWarp = false → ¬ n.Far → ¬ n.BeyondUnload → n.Near → n.physicsWarp = false →
-      n.nextMode mode = .physics) ∧
-    (n.railsWarp = false → ¬ n.Far → ¬ n.BeyondUnload → ¬ n.Near ∨ n.physicsWarp = true →
-      n.nextMode mode = mode) ∧
+theorem «R02-R15» : ∀ {α : Type} [NatCast α] [LT α] (n : Neighbor α) (mode : Mode),
+    (∀ railsWarp, activeMode true railsWarp mode = mode) ∧
+    (∀ railsWarp, activeMode false railsWarp mode = if railsWarp then .rails else .physics) ∧
+    (n.overrideOrbit = true →
+      (n.BeyondUnload → n.nextMode mode = .rails) ∧
+      (¬ n.BeyondUnload → n.nextMode mode = mode)) ∧
+    (n.overrideOrbit = false →
+      (n.railsWarp = true ∨ n.Far ∨ n.BeyondUnload → n.nextMode mode = .rails) ∧
+      (n.railsWarp = false → ¬ n.Far → ¬ n.BeyondUnload → n.Near → n.physicsWarp = false →
+        n.nextMode mode = .physics) ∧
+      (n.railsWarp = false → ¬ n.Far → ¬ n.BeyondUnload → ¬ n.Near ∨ n.physicsWarp = true →
+        n.nextMode mode = mode)) ∧
     ∀ situation, unpackDistance situation < packDistance situation ∧
       unpackDistance situation < unloadDistance situation :=
-  fun n mode => ⟨by decide, n.nextMode_rails mode, n.nextMode_physics mode, n.nextMode_same mode,
+  fun n mode => ⟨fun _ => rfl, fun _ => rfl, n.nextMode_override mode,
+    fun free => ⟨n.nextMode_rails mode free, n.nextMode_physics mode free, n.nextMode_same mode free⟩,
     fun situation => ⟨unpackDistance_lt_packDistance situation,
       unpackDistance_lt_unloadDistance situation⟩⟩
 
-/-- `R02-R10`: 레일이고 떠 있는 기체는 그 고도의 기압이 1 kPa를 넘으면, 비행 장면에서 활성 기체와의 거리가 레일로
-바뀌는 거리보다 가까운 경우가 아닌 한 제거되고, 이 조건 가운데 하나라도 빠지면 제거되지 않는다. 그래서 레일로
-바뀌는 거리보다 먼 기체는 어떤 상태였든 그런 기압에서 제거된다. -/
-theorem «R02-R10» : ∀ {α : Type} [NatCast α] [LT α] (n : Neighbor α) (mode : Mode)
+/-- `R02-R16`: 레일이고 떠 있는 기체는 그 고도의 기압이 1 kPa를 넘으면, `overrideOrbit`이 참이거나 비행 장면에서 활성
+기체와의 거리가 레일로 바뀌는 거리보다 가까운 경우가 아닌 한 제거되고, 이 조건 가운데 하나라도 빠지면 제거되지 않는다.
+그래서 `overrideOrbit`이 거짓이면, 레일로 바뀌는 거리보다 먼 기체는 어떤 상태였든 그런 기압에서 제거된다. -/
+theorem «R02-R16» : ∀ {α : Type} [NatCast α] [LT α] (n : Neighbor α) (mode : Mode)
     (landedOrSplashed inFlightScene : Bool) (pressure : α), (∀ a b : α, a < b → ¬ b < a) →
-    (mode = .rails → landedOrSplashed = false → ((1 : Nat) : α) < pressure →
+    (mode = .rails → n.overrideOrbit = false → landedOrSplashed = false →
+      ((1 : Nat) : α) < pressure →
       ¬ (inFlightScene = true ∧
         n.distance < ((packDistance n.situation : Nat) : α)) →
       n.Removed mode landedOrSplashed inFlightScene pressure) ∧
-    (mode = .physics ∨ landedOrSplashed = true ∨ ¬ ((1 : Nat) : α) < pressure ∨
+    (mode = .physics ∨ n.overrideOrbit = true ∨ landedOrSplashed = true ∨
+      ¬ ((1 : Nat) : α) < pressure ∨
       (inFlightScene = true ∧
         n.distance < ((packDistance n.situation : Nat) : α)) →
       ¬ n.Removed mode landedOrSplashed inFlightScene pressure) ∧
-    (n.Far → ((1 : Nat) : α) < pressure →
+    (n.overrideOrbit = false → n.Far → ((1 : Nat) : α) < pressure →
       n.Removed (n.nextMode mode) false inFlightScene pressure) :=
   fun n mode landedOrSplashed inFlightScene pressure asymm =>
-    ⟨fun rails flying dense away => ⟨rails, flying, dense, away⟩,
+    ⟨fun rails free flying dense away => ⟨rails, free, flying, dense, away⟩,
       n.not_removed mode landedOrSplashed inFlightScene pressure,
-      fun far dense => n.removed_after_nextMode mode inFlightScene pressure far asymm dense⟩
+      fun free far dense =>
+        n.removed_after_nextMode mode inFlightScene pressure free far asymm dense⟩
+
+/-- `R02-R17`: 렌더 프레임에 든 물리 프레임은 몇 번이든 모두 그 렌더 프레임이 시작될 때의 상태로 갱신하고, 상태는 물리
+프레임을 모두 지난 뒤 한 번 바뀐다. 상태가 바뀔 때 위치·속도와 궤도 요소는 그대로다. -/
+theorem «R02-R17» : ∀ {Elements Motion α : Type} [Add α] [Mul α]
+    (evaluate : Elements → α → Motion) (fit : Motion → α → Elements) (transition : Mode → Mode)
+    (s : FrameState Elements Motion α) (frames : List (PhysicsFrame Motion α))
+    (p : PhysicsFrame Motion α) (rate : α),
+    s.physicsFrames evaluate fit [] = s ∧
+    (s.physicsFrames evaluate fit frames).mode = s.mode ∧
+    (s.physicsFrames evaluate fit (frames ++ [p])).tracked =
+      (s.physicsFrames evaluate fit frames).tracked.update evaluate fit s.mode p.simulated
+        (s.physicsFrames evaluate fit (frames ++ [p])).time ∧
+    (s.renderFrame evaluate fit transition frames rate).mode = transition s.mode ∧
+    (s.renderFrame evaluate fit transition frames rate).tracked =
+      (s.physicsFrames evaluate fit frames).tracked :=
+  fun evaluate fit transition s frames p _ =>
+    have kept := s.physicsFrames_mode evaluate fit frames
+    ⟨rfl, kept, by rw [s.physicsFrames_concat evaluate fit frames p, ← kept]; rfl,
+      congrArg transition kept, rfl⟩
+
+/-- `R02-R18`: 물리 프레임마다 게임 시각은 배율이 1일 때 지나는 시간에 그 물리 프레임이 시작될 때의 배율을 곱한 만큼
+지나고, 그 물리 프레임에 바뀐 배율은 다음 물리 프레임부터 쓰인다. 기체는 그렇게 지난 시각으로 갱신된다. 레일이든 물리
+상태든 같다. -/
+theorem «R02-R18» : ∀ {Elements Motion α : Type} [Add α] [Mul α]
+    (evaluate : Elements → α → Motion) (fit : Motion → α → Elements) (transition : Mode → Mode)
+    (s : FrameState Elements Motion α) (frames : List (PhysicsFrame Motion α))
+    (p : PhysicsFrame Motion α) (rate : α),
+    s.physicsFrames evaluate fit [] = s ∧
+    (s.physicsFrames evaluate fit (frames ++ [p])).time =
+      (s.physicsFrames evaluate fit frames).time +
+        p.step * (s.physicsFrames evaluate fit frames).rate ∧
+    (s.physicsFrames evaluate fit (frames ++ [p])).rate = p.rate ∧
+    (s.mode = .rails → (s.physicsFrames evaluate fit (frames ++ [p])).tracked.motion =
+      evaluate (s.physicsFrames evaluate fit frames).tracked.elements
+        (s.physicsFrames evaluate fit (frames ++ [p])).time) ∧
+    (s.mode = .physics → (s.physicsFrames evaluate fit (frames ++ [p])).tracked =
+      ⟨fit p.simulated (s.physicsFrames evaluate fit (frames ++ [p])).time, p.simulated⟩) ∧
+    (s.renderFrame evaluate fit transition frames rate).time =
+      (s.physicsFrames evaluate fit frames).time ∧
+    (s.renderFrame evaluate fit transition frames rate).rate = rate := by
+  intro Elements Motion α _ _ evaluate fit transition s frames p rate
+  have kept := s.physicsFrames_mode evaluate fit frames
+  rw [s.physicsFrames_concat evaluate fit frames p]
+  refine ⟨rfl, rfl, rfl, fun rails => ?_, fun physics => ?_, rfl, rfl⟩
+  · simp [FrameState.physicsFrame, kept, rails, Tracked.update]
+  · simp [FrameState.physicsFrame, kept, physics, Tracked.update]
+
+/-- `R02-R19`: 화면의 배율 버튼과 수정 키 없이 누른 증감 키는 `CanTimeWarpHigh`가, 수정 키와 함께 누른 증감 키는
+`CanTimeWarpLow`가 꺼져 있으면 배율의 방식과 단을 그대로 두고, 켜져 있으면 조작이 정한 것으로 한다. 지금 방식과 다른
+설정은 보지 않는다. -/
+theorem «R02-R19» : ∀ (high low modifier : Bool) (current requested : WarpSetting),
+    WarpControl.button.apply high low current requested =
+      (if high then requested else current) ∧
+    (WarpControl.key modifier).apply high low current requested =
+      (if modifier then (if low then requested else current)
+        else (if high then requested else current)) := by
+  intro high low modifier current requested
+  cases high <;> cases low <;> cases modifier <;> exact ⟨rfl, rfl⟩

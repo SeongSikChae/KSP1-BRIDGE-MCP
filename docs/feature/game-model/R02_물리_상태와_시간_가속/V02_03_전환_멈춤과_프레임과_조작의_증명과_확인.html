@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_03 전환 멈춤과 프레임과 조작의 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_03 전환 멈춤과 프레임과 조작의 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>전환 멈춤, 프레임의 차례와 게임 시각, 배율 조작의 수용 기준 7건과 가져다 쓰기 기준 1건이 모두 통과했다. 다만 빌드 확인의 경고 세기 명령은 빌드 캐시가 남아 있으면 틀린 값을 내므로, 빌드 산출물을 지운 상태의 결과로 판정했다.</strong></p>
+  <p class="counts"><span class="pass">통과 8</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>9c51f15 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A13</td><td>같은 이름의 정리를 가진 다른 Lake 프로젝트가 Mathlib 없이 가속 모델을 쓰며 빌드된다.</td><td class="pass">통과</td><td>임시 프로젝트 <code>useWarp</code> 빌드가 종료 0이고 배율 목록이 출력되었으며 <code>error</code>·<code>cloning</code> 줄이 없었다. 패키지 폴더는 없었고 의존은 <code>warpModel</code> 하나였다.</td></tr>
+  <tr><td>R02-A20</td><td>정리 «R02-R15»가 전환 멈춤인 경우와 아닌 경우의 상태 전환을 모두 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, sorry 경고 0건, 문장과 정의의 해시 일치, 공리는 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code>뿐이었다.</td></tr>
+  <tr><td>R02-A21</td><td>상태를 정할 때 견주는 거리와 비교 방향이 전제와 같다.</td><td class="pass">통과</td><td>A20의 증명 확인이 통과했고, 레일 거리·물리 거리·내리는 거리의 조건을 적은 <code>example</code> 3개가 오류 없이 검사되었다(종료 0).</td></tr>
+  <tr><td>R02-A22</td><td>정리 «R02-R16»이 제거되는 경우와 제거되지 않는 경우를 모두 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드와 해시 확인이 통과했고 «R02-R16»의 공리는 기본 공리 셋뿐이었다.</td></tr>
+  <tr><td>R02-A23</td><td>제거 조건이 전제 7에 전환 멈춤 조건을 더한 것과 같다.</td><td class="pass">통과</td><td>A22의 증명 확인이 통과했고, 제거 조건을 풀어 적은 <code>example</code>이 <code>Iff.rfl</code>로 오류 없이 검사되었다.</td></tr>
+  <tr><td>R02-A24</td><td>정리 «R02-R17»이 물리 프레임 수와 상태를 바꾸는 방법에 상관없이 프레임의 차례를 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드와 해시 확인이 통과했고 «R02-R17»의 공리는 <code>propext</code>·<code>Quot.sound</code>뿐이었다.</td></tr>
+  <tr><td>R02-A25</td><td>정리 «R02-R18»이 물리 프레임마다 지나는 게임 시각과 기체의 갱신을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드와 해시 확인이 통과했고 «R02-R18»의 공리는 <code>propext</code>·<code>Quot.sound</code>뿐이었다.</td></tr>
+  <tr><td>R02-A26</td><td>정리 «R02-R19»가 조작 셋과 두 설정의 모든 조합에 대해 배율 조작이 막히는 조건을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드와 해시 확인이 통과했고 «R02-R19»는 어떤 공리에도 기대지 않았다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>확인 1</b> 빌드와 sorry 경고 세기</summary>
+  <p><code>lake build WarpModel WarpRequirements</code>를 태스크에 적힌 명령 그대로 두 번 돌렸다. 구현 때의 빌드 캐시가 남은 첫 실행은 <code>exit 0</code>, <code>sorry warnings: 1</code>이었고, <code>lake clean</code> 뒤의 실행은 <code>exit 0</code>, <code>sorry warnings: 0</code>이었다.</p>
+  <p>첫 실행의 1은 경고가 아니라 명령의 결함이다. 그때 빌드 출력 전체는 <code>Build completed successfully (21 jobs).</code> 한 줄이었다. 출력이 한 줄이면 <code>$out</code>이 배열이 아니라 문자열이 되어 <code>$out -match 'declaration uses'</code>가 <code>$False</code>를 돌려주고, <code>@($False).Count</code>가 1이 된다. 같은 식에 일치하지 않는 한 줄을 넣어 1, 두 줄을 넣어 0이 나오는 것을 확인했다.</p>
+  <p>태스크의 검증 방법은 빌드 캐시의 상태를 정하지 않으므로, 명령을 바꾸지 않고 빌드 산출물만 지운 상태의 결과로 판정했다. 같은 방법을 다시 쓰는 태스크에는 <code>@($out | Where-Object { $_ -match 'declaration uses' }).Count</code>처럼 한 줄일 때도 맞는 식으로 적어야 한다.</p>
+</details>
+<details>
+  <summary><b>확인 2</b> 문장과 정의가 그대로인가</summary>
+  <p><code>fixed changed: 0</code>, <code>statements: 18, same: True</code>, <code>declarations: 0</code>이었다.</p>
+</details>
+<details>
+  <summary><b>확인 3</b> 공리</summary>
+  <p>«R02-R1», «R02-R17», «R02-R18»은 <code>propext</code>·<code>Quot.sound</code>, «R02-R4»~«R02-R7», «R02-R15», «R02-R16»은 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code>에 기댔고, «R02-R19»는 공리에 기대지 않았다. 앞 요구의 정리 다섯(«R02-R1», «R02-R4»~«R02-R7»)도 바뀐 <code>Theorems.lean</code> 위에서 같은 검사를 통과했다.</p>
+</details>
+<details>
+  <summary><b>확인 4</b> 거리와 제거 조건</summary>
+  <p>태스크의 Lean 코드를 임시 파일로 저장해 <code>lake env lean</code>으로 검사했다. 출력이 없었고 종료 0이었다.</p>
+</details>
+<details>
+  <summary><b>확인 5</b> 가져다 쓰는 프로젝트</summary>
+  <p>작업 트리 최상위에 <code>tmp-use-warp</code>를 만들어 빌드했다. <code>exit 0</code>, <code>Use.lean</code>의 <code>info</code>에 <code>[1, 5, 10, 50, 100, 1000, 10000, 100000]</code>, <code>packages folder: False</code>, <code>dependencies: warpModel</code>이었다. 확인 뒤 폴더가 지워진 것을 보았다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1~5, 빌드 캐시가 남은 상태</td><td>2.3초</td><td>종료 0. 확인 1의 경고 수만 1(명령의 결함), 나머지는 아래 실행과 같음</td></tr>
+  <tr><td>확인 1~5, <code>lake clean</code> 뒤</td><td>4.3초</td><td>종료 0. 모든 확인이 기대 결과와 같음</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 모델이 게임과 맞는지는 이 태스크의 기준이 아니며 확인하지 않았다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, pwsh 7.7.1, Lean 4.37.1. 태스크의 명령 블록을 문서에서 그대로 뽑아 한 pwsh에서 실행했다(elan 폴더 자리만 도구 문서의 값으로 채움).</li>
+    <li>이 스펙 <code>lean/</code>의 빌드 산출물(<code>.lake</code>)은 <code>lake clean</code>으로 지운 뒤 다시 만들었다. 실행 앞뒤의 <code>git status</code>가 같았고, Lean 코드와 정의는 고치지 않았다.</li>
+    <li>임시 프로젝트 <code>tmp-use-warp</code>와 임시 폴더 <code>game-model-check</code>는 지웠다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

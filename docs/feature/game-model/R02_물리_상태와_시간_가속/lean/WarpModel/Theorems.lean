@@ -1,5 +1,7 @@
 import WarpModel.Warp
 import WarpModel.Range
+import WarpModel.Frame
+import WarpModel.Control
 
 /-! 다른 증명이 가져다 쓰는 정리. 요구사항 ID 이름의 정리는 `WarpRequirements`에 있다. -/
 
@@ -113,40 +115,82 @@ theorem unpackDistance_lt_unloadDistance (situation : Situation) :
     unpackDistance situation < unloadDistance situation := by
   cases situation <;> decide
 
-theorem Neighbor.nextMode_rails (n : Neighbor α) (mode : Mode)
+theorem Neighbor.nextMode_rails (n : Neighbor α) (mode : Mode) (free : n.overrideOrbit = false)
     (h : n.railsWarp = true ∨ n.Far ∨ n.BeyondUnload) :
     n.nextMode mode = .rails := by
-  simp [Neighbor.nextMode, h]
+  simp [Neighbor.nextMode, free, h]
 
-theorem Neighbor.nextMode_physics (n : Neighbor α) (mode : Mode) (rails : n.railsWarp = false)
-    (far : ¬ n.Far) (loaded : ¬ n.BeyondUnload) (near : n.Near) (physics : n.physicsWarp = false) :
+theorem Neighbor.nextMode_physics (n : Neighbor α) (mode : Mode) (free : n.overrideOrbit = false)
+    (rails : n.railsWarp = false) (far : ¬ n.Far) (loaded : ¬ n.BeyondUnload) (near : n.Near)
+    (physics : n.physicsWarp = false) :
     n.nextMode mode = .physics := by
   simp [Neighbor.nextMode, *]
 
-theorem Neighbor.nextMode_same (n : Neighbor α) (mode : Mode) (rails : n.railsWarp = false)
-    (far : ¬ n.Far) (loaded : ¬ n.BeyondUnload) (h : ¬ n.Near ∨ n.physicsWarp = true) :
+theorem Neighbor.nextMode_same (n : Neighbor α) (mode : Mode) (free : n.overrideOrbit = false)
+    (rails : n.railsWarp = false) (far : ¬ n.Far) (loaded : ¬ n.BeyondUnload)
+    (h : ¬ n.Near ∨ n.physicsWarp = true) :
     n.nextMode mode = mode := by
   rcases h with h | h <;> simp [Neighbor.nextMode, *]
 
+theorem Neighbor.nextMode_override (n : Neighbor α) (mode : Mode)
+    (override : n.overrideOrbit = true) :
+    (n.BeyondUnload → n.nextMode mode = .rails) ∧
+      (¬ n.BeyondUnload → n.nextMode mode = mode) := by
+  constructor <;> intro h <;> simp [Neighbor.nextMode, override, h]
+
 theorem Neighbor.removed_after_nextMode (n : Neighbor α) (mode : Mode) (inFlightScene : Bool)
-    (pressure : α) (far : n.Far)
+    (pressure : α) (free : n.overrideOrbit = false) (far : n.Far)
     (asymm : ∀ a b : α, a < b → ¬ b < a) (dense : ((1 : Nat) : α) < pressure) :
     n.Removed (n.nextMode mode) false inFlightScene pressure := by
-  exact ⟨n.nextMode_rails mode (.inr (.inl far)), rfl, dense, fun near => asymm _ _ far near.2⟩
+  exact ⟨n.nextMode_rails mode free (.inr (.inl far)), free, rfl, dense,
+    fun near => asymm _ _ far near.2⟩
 
 theorem Neighbor.not_removed (n : Neighbor α) (mode : Mode) (landedOrSplashed inFlightScene : Bool)
     (pressure : α)
-    (h : mode = .physics ∨ landedOrSplashed = true ∨ ¬ ((1 : Nat) : α) < pressure ∨
+    (h : mode = .physics ∨ n.overrideOrbit = true ∨ landedOrSplashed = true ∨
+      ¬ ((1 : Nat) : α) < pressure ∨
       (inFlightScene = true ∧
         n.distance < ((packDistance n.situation : Nat) : α))) :
     ¬ n.Removed mode landedOrSplashed inFlightScene pressure := by
-  rintro ⟨rails, flying, dense, away⟩
-  rcases h with h | h | h | h
+  rintro ⟨rails, free, flying, dense, away⟩
+  rcases h with h | h | h | h | h
   · simp [h] at rails
+  · simp [h] at free
   · simp [h] at flying
   · exact h dense
   · exact away h
 
 end
+
+section
+variable {Elements Motion α : Type} [Add α] [Mul α]
+
+theorem FrameState.physicsFrames_mode (evaluate : Elements → α → Motion)
+    (fit : Motion → α → Elements) (s : FrameState Elements Motion α)
+    (frames : List (PhysicsFrame Motion α)) :
+    (s.physicsFrames evaluate fit frames).mode = s.mode := by
+  unfold FrameState.physicsFrames
+  induction frames generalizing s with
+  | nil => rfl
+  | cons p rest ih => rw [List.foldl_cons, ih]; rfl
+
+theorem FrameState.physicsFrames_concat (evaluate : Elements → α → Motion)
+    (fit : Motion → α → Elements) (s : FrameState Elements Motion α)
+    (frames : List (PhysicsFrame Motion α)) (p : PhysicsFrame Motion α) :
+    s.physicsFrames evaluate fit (frames ++ [p]) =
+      (s.physicsFrames evaluate fit frames).physicsFrame evaluate fit p := by
+  simp [FrameState.physicsFrames]
+
+end
+
+theorem WarpControl.apply_accepted (high low : Bool) (control : WarpControl)
+    (current requested : WarpSetting) (h : control.accepted high low = true) :
+    control.apply high low current requested = requested := by
+  simp [WarpControl.apply, h]
+
+theorem WarpControl.apply_refused (high low : Bool) (control : WarpControl)
+    (current requested : WarpSetting) (h : control.accepted high low = false) :
+    control.apply high low current requested = current := by
+  simp [WarpControl.apply, h]
 
 end WarpModel
