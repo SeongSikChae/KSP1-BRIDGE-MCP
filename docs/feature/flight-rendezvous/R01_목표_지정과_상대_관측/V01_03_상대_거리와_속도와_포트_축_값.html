@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_03 상대 거리·속도와 포트 축 값</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_03 상대 거리·속도와 포트 축 값</h1>
+
+<div class="summary">
+  <p><strong>거리·속도·다가가는 속도와 포트 축 값이 단위 시험의 허용 안이고, 게임에서도 부호와 크기가 맞았다.</strong></p>
+  <p class="counts"><span class="pass">통과 7</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A2</td><td>list_targets의 distance_m이 지정 응답의 distance_m과 대략 같다.</td><td class="pass">통과</td><td>실제 MCP 호출: 두 값 차 0.151 m, 허용 1.77 m.</td></tr>
+  <tr><td>R01-A20</td><td>세 값이 게임 값으로 용어대로 계산한 값과 허용 안에서 같다(단위 시험).</td><td class="pass">통과</td><td>RelativeObservationTests·TargetCommandsTests(Target.Tests 140개 통과).</td></tr>
+  <tr><td>R01-A21</td><td>다가가는 동안 closing_speed_mps가 양수, 멀어지는 동안 음수다.</td><td class="pass">통과</td><td>실제 MCP 호출: 접근 중 129.186→127.840 m에 +2.321/+2.319, 멀어짐 119.885→120.242 m에 −0.594/−0.597.</td></tr>
+  <tr><td>R01-A22</td><td>포트 축 값이 용어대로 계산한 값과 같고 조종 기준에 따라 자기 기준이 바뀐다(단위 시험).</td><td class="pass">통과</td><td>RelativeObservationTests·SelfReferenceTests 통과.</td></tr>
+  <tr><td>R01-A23</td><td>목표가 vessel·body이면 port가 null이다.</td><td class="pass">통과</td><td>실제 MCP 호출: 기체·천체 목표의 port null.</td></tr>
+  <tr><td>R01-A37</td><td>추력 없이 이어 부른 두 응답에서 거리 감소량이 다가가는 속도×시간과 대략 맞는다.</td><td class="pass">통과</td><td>실제 MCP 호출: 기체 차 0.265 m(허용 3.12), 포트 0.18 m, Mun 1052 m(허용 39694 m).</td></tr>
+  <tr><td>R01-A38</td><td>포트 앞쪽에서 다가갈 때 축 방향 거리가 양수로 줄고, 마주 보면 축 사이 각 &lt; 90°, 등지면 &gt; 90°다.</td><td class="pass">통과</td><td>실제 MCP 호출: axial 124.33→123.46 m, 마주 본 포트를 기준으로 4.0°, 등진 포트 176.16°.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R01-A38</b> 축 방향 거리와 축 사이 각</summary>
+  <p>목표는 분리한 조각의 활성 기체를 마주 보는 뒤 포트. set_rcs translation z=+1로 밀고 get_target 두 번, invoke_part_event MakeReferenceTransform으로 조종 기준을 앞 포트(A_inner), 뒤 포트(A_outer)로 차례로 바꿔 get_target.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 1.12.5 샌드박스 세이브 Test, 시험 기체 RVD-Test. 남긴 것은 V01_02에 적었다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

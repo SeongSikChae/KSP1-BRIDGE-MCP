@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_03 위상 맞추기 전이 노드</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_03 위상 맞추기 전이 노드</h1>
+
+<div class="summary">
+  <p><strong>goal.intercept는 게임에서 검색 구간 안에 진행 성분만 가진 노드를 만들어 목표를 10 km 안으로 지나게 하고, 궤도면이 다르거나 해가 없으면 노드를 남기지 않고 거절한다.</strong></p>
+  <p class="counts"><span class="pass">통과 8</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A1</td><td>노드 시각이 검색 구간 안이고 법선·방사 성분이 0이며 최근접 거리가 문턱과 허용 안이다.</td><td class="pass">통과</td><td>실제 MCP 호출: 요청 앞 UT 8330.78에서 노드 UT 8931.44(범위 8930.78~30706.8), 법선·방사 0, closest.distance_m 9835.7 m(10010 m 이하).</td></tr>
+  <tr><td>R02-A3</td><td>구해 본 노드 시각이 훑는 촘촘함을 채우고 찾은 해 가운데 Δv가 가장 작은 것이다.</td><td class="pass">통과</td><td>InterceptSearch 단위 시험의 사례 여덟이 360칸 이상·간격 P₁/144 이하·거리와 경로 조건·최솟값을 확인하며 통과했다.</td></tr>
+  <tr><td>R02-A6</td><td>상대 경사각 1° 초과는 이유와 각을 담은 bad_request이고 노드 목록이 같다.</td><td class="pass">통과</td><td>단위 시험(1.001°·5°·180°·승교점 차 5°)과 실제 호출: 경사 5° 목표에서 "differs ... by 5°, more than 1°", 노드 목록 같음.</td></tr>
+  <tr><td>R02-A7</td><td>두 조건을 함께 채우는 짝이 없으면 이유를 담은 bad_request이고 노드 목록이 같다.</td><td class="pass">통과</td><td>가짜 게임의 세 경우(대기를 지나야만 되는 목표, 멀어지는 쌍곡선 목표, 빈 구간)가 모두 no prograde burn in the search window의 bad_request에 노드 추가 0이었다.</td></tr>
+  <tr><td>R02-A11</td><td>게임의 노드 뒤 궤도가 거리·경로 조건을 채우지 않으면 bad_request이고 노드가 없다.</td><td class="pass">통과</td><td>intercept 몫: 가짜 게임의 12 km 통과와 70 km 아래 경로에서 노드가 지워졌다. closest 몫은 V02_02.</td></tr>
+  <tr><td>R02-A14</td><td>검색 시작이 마지막 노드보다 이른 요청이 성공하고 노드 시각이 마지막 노드보다 뒤다.</td><td class="pass">통과</td><td>단위 시험과 실제 호출: 첫 노드 UT 11344.560, 둘째(ut 8406으로 요청) UT 11344.561, 노드 둘.</td></tr>
+  <tr><td>R02-A16</td><td>거리 조건만 채우는 가장 작은 해가 경로를 어기는 경우에도 두 조건을 함께 채운다.</td><td class="pass">통과</td><td>intercept 몫: 단위 시험 사례 ㉮·㉯ 통과. closest 몫은 V02_02.</td></tr>
+  <tr><td>R02-A17</td><td>정상 저궤도 사례에서 Δv가 호만 Δv의 2배 이하다.</td><td class="pass">통과</td><td>intercept 몫: 고도 쌍 다섯 × 앞선 각 넷에서 |진행 성분| 66.9·63.7·207.1·184.8·38.5 m/s가 모두 2배 안이었다. closest 몫은 V02_02.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R02-A1</b> 검색 구간 계산</summary>
+  <p>debug_set_orbit으로 활성 기체 150 km 원, 목표 200 km 원(같은 궤도면). P₁ 2171.63 s(get_flight), P₂ 2392.4 s(넣은 값으로 계산), L = min(23533, 21716) = 21716 s. 노드 Δv 65.34 m/s.</p>
+</details>
+<details>
+  <summary><b>R02-A7</b> 쌍곡선 목표의 명령 수준 확인</summary>
+  <p>저장소의 시험은 이 사례를 InterceptSearch까지만 본다. 저장소 밖 임시 폴더에 src와 시험 프로젝트를 복사하고 같은 가짜 게임으로 RendezvousCommand를 부르는 시험 하나를 더해 돌렸다: bad_request, 노드 추가 0, 남은 노드 0. 저장소 파일은 바꾸지 않았다.</p>
+</details>
+<details>
+  <summary><b>R02-A3·A16·A17</b> 단위 시험</summary>
+  <p>dotnet test tests/KspBridge.Mod.Modules.Maneuver.Tests --no-build: 132개 통과, 실패 0. 거리와 경로는 탐색 코드와 따로 쓴 시험용 궤도(TestConic)로 확인한다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>게임의 create_node intercept(KSP.log의 처리 시간)</td><td>A1 851 ms, A14 390 ms, 계산 전 거절 0~1 ms</td><td>mod_unreachable·mod_busy 없음(서버 제한 3000 ms)</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태, 판정 밖 관찰</summary>
+  <ul>
+    <li>KSP 1.12.5 샌드박스 세이브 Test. 서버 generation 10, Mod 로직 0.1.356.5986. 노드는 모두 지웠다.</li>
+    <li>판정 밖: A14의 둘째 노드는 첫 노드 0.001초 뒤에 놓였다. 기준은 채우지만 두 연소가 사실상 같은 시각이다.</li>
+    <li>판정 밖: A1의 노드 Δv 65.3 m/s는 호만 Δv(약 34.7 m/s)보다 크다. 계산상 다음 호만 기회(UT 약 31450)가 검색 구간 끝(약 30647) 뒤라서이며, 회합 주기(23533 s)가 상한 10주기(21716 s)보다 긴 배치다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

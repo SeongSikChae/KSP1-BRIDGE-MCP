@@ -1,0 +1,53 @@
+name = "r01"
+defaultTargets = ["Request", "Designation", "Closest", "Relative", "RelativeText", "RelativeReal", "Conformance", "oracle-R01-R6", "oracle-R01-R7", "oracle-R01-R14", "oracle-R01-R15", "oracle-R01-R17"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "Request"
+
+[[lean_lib]]
+name = "Designation"
+
+[[lean_lib]]
+name = "Closest"
+
+[[lean_lib]]
+name = "Relative"
+
+[[lean_lib]]
+name = "RelativeText"
+
+[[lean_lib]]
+name = "RelativeReal"
+
+[[lean_lib]]
+name = "Conformance"
+roots = ["Conformance.Oracle", "Conformance.Link"]
+
+[[lean_lib]]
+name = "Oracles"
+roots = ["Oracles.R01R6", "Oracles.R01R7", "Oracles.R01R14", "Oracles.R01R15", "Oracles.R01R17"]
+
+[[lean_exe]]
+name = "oracle-R01-R6"
+root = "Oracles.R01R6"
+
+[[lean_exe]]
+name = "oracle-R01-R7"
+root = "Oracles.R01R7"
+
+[[lean_exe]]
+name = "oracle-R01-R14"
+root = "Oracles.R01R14"
+
+[[lean_exe]]
+name = "oracle-R01-R15"
+root = "Oracles.R01R15"
+
+[[lean_exe]]
+name = "oracle-R01-R17"
+root = "Oracles.R01R17"

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_06 create_node 검색 시작 시각 안내</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_06 <code>create_node</code> 검색 시작 시각 안내</h1>
+
+<div class="summary">
+  <p><strong>새 MCP 클라이언트 세션이 받은 <code>create_node</code> 설명이 두 기준을 모두 채운다.</strong></p>
+  <p class="counts"><span class="pass">통과 2</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_06</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>65290e9 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A18</td><td><code>create_node</code> 설명에 <code>R02-R14</code>의 주의가 같은 뜻으로 있고, 그 주의 없이 "검색 시작 시각이 마지막 노드보다 일러도 된다"고 하는 문장이 없다.</td><td class="pass">통과</td><td>새 세션이 받은 설명에 주의 세 가지가 있고, 옛 문구 <code>may be earlier than the last node</code>는 없다. 매개변수 설명에도 그런 문장이 없다. 검증 경로: 실제 MCP 클라이언트.</td></tr>
+  <tr><td>R02-A13</td><td><code>create_node</code> 설명에 <code>R02-R12</code>가 정한 내용이 같은 뜻으로 있다.</td><td class="pass">통과</td><td>같은 설명에 목표 기반 계산, <code>set_target</code>, 진행 성분만, 1° 거절, 기본값 100 m, <code>get_target</code> 확인이 모두 있다. 검증 경로: 실제 MCP 클라이언트.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details open>
+  <summary><b>R02-A18</b> 설명의 검색 시작 시각 주의</summary>
+  <ul>
+    <li>1~3단계(1차에서 함): <code>mcp__kspbridge__get_status</code>의 <code>server.generation</code> 11, <code>dotnet publish src/KspBridge.Server.Modules.Maneuver</code> 종료 0, 다시 읽은 <code>server.generation</code> 12, <code>last_error</code> null.</li>
+    <li>4단계: 게시 뒤 새로 연 앱 세션 <code>local_b87b41dc-57ce-4569-ade1-61e2ce4240ff</code>이 <code>ToolSearch</code> <code>select:mcp__kspbridge__create_node,mcp__kspbridge__get_status</code>로 도구 정의를 받고 <code>mcp__kspbridge__get_status</code>를 불렀다(<code>server.generation</code> 12, <code>loaded_at</code> 2026-12-23T16:59:53+09:00, <code>last_error</code> null). 판정은 통과로 보고했다.</li>
+    <li>검증 역할의 확인: 그 세션의 기록을 <code>list_events</code>로 읽어 두 호출이 있음을 보았다. <code>list_events</code>는 도구 결과를 보여 주지 않으므로 그 세션의 원본 기록 파일에서 클라이언트가 받은 도구 정의(<code>deferred_tools_record</code>)와 <code>get_status</code> 결과를 읽었다. 받은 설명 3304자는 <code>ManeuverTools.cs</code>의 <code>create_node</code> 설명 문자열을 이은 것과 바이트까지 같다.</li>
+    <li>받은 설명의 해당 문장: "With goal.intercept the time given is not the node time but where the search for the node starts. When that start is not after the last node, the new node can be placed right after the last node and then may not be runnable, because the last node's burn can end after the new node's time (a burn starts half its estimated burn_time_s before its node's ut, see get_nodes, and runs past it). So when there is a node, give a start after it that leaves time to finish the last node's burn and to get ready for the new node's burn."</li>
+    <li><code>R02-R14</code>와 대조: 검색 시작이 마지막 노드보다 뒤가 아니면 바로 뒤에 놓일 수 있음(있음), 연소가 새 노드의 시각을 지나 끝나 실행하지 못할 수 있음("may not be runnable", 단정 아님), 마지막 노드의 연소를 끝내고 새 연소를 준비할 시간을 두고 시작 시각을 주라는 것(있음).</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R02-A13</b> 설명의 목표 기반 goal 안내</summary>
+  <ul>
+    <li><code>R02-A18</code>과 같은 설명을 읽었다. "intercept and closest are worked out from the target, which must be a vessel or a docking port: set it first with set_target.", "intercept: a node with prograde delta-v only", "rejected when the two orbit planes differ by more than 1°", "closest.distance_m (m, &gt;= 0, default 100)", "After creating the node, confirm it with get_target's closest."</li>
+    <li><code>goal</code> 매개변수 설명에도 <code>distance_m</code> 기본값 100과 <code>set_target</code>을 먼저 하라는 말이 있다.</li>
+  </ul>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. <code>create_node</code>는 부르지 않았다. 두 기준은 설명 문장만 본다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>새 앱 세션(Claude Code 2.1.354, 비행 장면)에서 읽었다. 그 세션은 파일과 게임 상태를 바꾸지 않았다.</li>
+    <li>남긴 것: 서버 세대 12. 2차에서 이 보고서와 <code>R02</code> 스펙, <code>T02_06</code>, <code>D02_01</code>을 맞췄다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-23): 통과 0, 미확인 2. 게시와 세대 12는 확인했으나, 검증 세션의 도구 설명은 옛것이었고 headless 새 클라이언트는 로그인 만료(종료 1)로 설명을 읽지 못했다.</li>
+</ul>
+
+</body>
+</html>

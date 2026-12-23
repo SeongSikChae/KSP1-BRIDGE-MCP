@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_04 거절 판정 구현 일치 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_04 거절 판정 구현 일치 확인</h1>
+
+<div class="summary">
+  <p><strong>거절 판정의 C# 코드가 생성한 입력 2000건에서 Lean 관계를 모두 지켰고, 정리와 오라클에 허용 밖 공리가 없다.</strong></p>
+  <p class="counts"><span class="pass">통과 1</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_04</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A10</td><td>목표를 보는 거절 조건에서 이유를 담은 bad_request이고 노드 목록이 같다(구현 일치).</td><td class="pass">통과</td><td>lake 빌드 종료 0, 공리는 propext·Classical.choice·Quot.sound뿐, 연결 검사 link ok 둘, 복사본 해시 같음, check 종료 0(cases=2000 mismatches=0).</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R02-A10</b> 검증 방법의 순서 1~7</summary>
+  <p>Lean 4.37.1(ELAN_HOME은 그 프로세스에서만)로 lean/ 폴더에서: lake build Refusal 0, «R02-R9» 공리 셋, lake build Refusal Oracles.R02R9 Conformance.Link와 oracle-R02-R9 0, Check\R02R9.lean 0, main 공리 셋, Conformance/Oracle.lean·Link.lean이 도구 원본과 같음. lean/의 원본(.lake 제외)은 바뀌지 않았다.</p>
+  <p>gen 1 2000 100 0 → 어댑터 0 → check 0. 입력 2000줄(서로 다른 줄 36개), 출력 분포 other_body 654, other 369, body_target 326, no_target 309, target_surface 230, open_orbit 112(거절은 모두 unchanged).</p>
+  <p>손 입력 네 줄은 no_target, other_body, open_orbit, other로 기대와 같았고, 읽을 수 없는 줄은 종료 1에 출력 파일이 없었다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 이 확인은 게임 값을 읽는 부분과 ManeuverModule의 분기를 보지 않으며, 그것은 V02_01의 단위 시험과 게임 확인이 본다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, PowerShell 7, .NET 빌드 뒤 net472 어댑터. 입출력은 저장소 밖 임시 폴더.</li>
+    <li>lean/.lake/ 빌드 산출물이 남았다(git 무시).</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

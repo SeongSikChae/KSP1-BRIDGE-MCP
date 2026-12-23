@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_02 최근접점 보정 노드</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_02 최근접점 보정 노드</h1>
+
+<div class="summary">
+  <p><strong>goal.closest는 게임에서 준 시각에 노드를 만들어 다음 최근접을 요청한 거리(100 m·5000 m·기본값)에 맞추고, 해가 없으면 노드를 남기지 않고 거절한다.</strong></p>
+  <p class="counts"><span class="pass">통과 7</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A4</td><td>closest 노드의 시각이 준 시각이고 만든 직후의 최근접 거리가 distance_m과 허용 안에서 같다.</td><td class="pass">통과</td><td>실제 MCP 호출: ut 8840·100 m는 100.00006 m, ut 8860·5000 m는 5000.001 m였고 노드 ut는 준 값이었다.</td></tr>
+  <tr><td>R02-A5</td><td>구해 본 최근접 시각이 훑는 범위와 촘촘함을 채우고 찾은 해 가운데 Δv가 가장 작은 것이다.</td><td class="pass">통과</td><td>ClosestCorrection 단위 시험의 사례 일곱이 범위 3주기·간격 1/2000 이하·거리와 경로 조건·최솟값을 확인하며 통과했다.</td></tr>
+  <tr><td>R02-A8</td><td>해가 없는 closest가 이유를 담은 bad_request이고 노드 목록이 같다.</td><td class="pass">통과</td><td>단위 시험 두 사례(거리 초과, 대기를 지나야만 되는 경우)가 노드 추가 0이었고, 실제 호출 distance_m 100000000은 그 거리를 만들 Δv가 없다는 bad_request에 노드 목록이 같았다.</td></tr>
+  <tr><td>R02-A9</td><td>distance_m 없이 만든 노드의 최근접 거리가 100 m와 허용 안에서 같다.</td><td class="pass">통과</td><td>실제 MCP 호출: goal {"closest":{}}, in_s 600 뒤 closest.distance_m 99.99998 m.</td></tr>
+  <tr><td>R02-A11</td><td>게임의 노드 뒤 궤도가 거리·경로 조건을 채우지 않으면 bad_request이고 노드가 없다.</td><td class="pass">통과</td><td>closest 몫: 가짜 게임의 다섯 경우(궤도 없음, 열림, 다른 천체, 거리 벗어남, 70 km 아래)와 읽기 예외에서 새 노드가 지워지고 앞 노드는 남았다.</td></tr>
+  <tr><td>R02-A16</td><td>거리 조건만 채우는 가장 작은 해가 경로를 어기는 경우에도 두 조건을 함께 채운다.</td><td class="pass">통과</td><td>closest 몫: 단위 시험 사례 ㉮·㉯ 통과(㉮는 경로 하한 0의 해가 70 km를 어기는 것을 먼저 확인).</td></tr>
+  <tr><td>R02-A17</td><td>정상 저궤도 사례에서 Δv가 호만 Δv의 2배 이하다.</td><td class="pass">통과</td><td>closest 몫: 고도 쌍 다섯에서 |Δv| 73.6·71.2·212.0·192.1·45.6 m/s가 모두 2배 안이었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R02-A4·A9</b> 게임 확인</summary>
+  <p>활성 기체 Kerbin 150 km 원궤도, 목표는 155 km 원궤도(첫 최근접 5000 m). 노드 Δv는 100 m 7.14 m/s, 5000 m 6.43 m/s, 기본값 7.17 m/s였다. 노드는 확인마다 delete_node로 지웠다.</p>
+</details>
+<details>
+  <summary><b>R02-A5·A8·A11·A16·A17</b> 단위 시험</summary>
+  <p>dotnet test tests/KspBridge.Mod.Modules.Maneuver.Tests --no-build: 132개 통과, 실패 0. 거리와 경로는 풀이 코드와 따로 쓴 시험용 궤도(TestConic)로 확인한다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>게임의 create_node closest(KSP.log의 처리 시간)</td><td>해를 푼 호출 403~652 ms, 탐색 없이 거절한 호출 0~2 ms</td><td>mod_unreachable·mod_busy 없음(서버 제한 3000 ms)</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 1.12.5 샌드박스 세이브 Test. 서버 generation 10, Mod 로직 0.1.356.5986.</li>
+    <li>노드는 모두 지웠다. 궤도의 RVD-Test 조각들은 debug_set_orbit으로 옮긴 궤도에 남아 있다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_02 결합 때 계획 종료와 docked 이벤트</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_02 결합 때 계획 종료와 docked 이벤트</h1>
+
+<div class="summary">
+  <p><strong>결합하면 활성 기체가 바뀌든 아니든 계획이 docked로 끝나고, 그 앞에 docked 이벤트가 하나 남았다.</strong></p>
+  <p class="counts"><span class="pass">통과 4</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A18</td><td>우세·비우세 모두 end_reason docked이고 vessel_change가 아니다.</td><td class="pass">통과</td><td>실제 MCP 세 번(우세 기체 활성 한 번, 작은 조각 활성 두 번) 모두 docked였다.</td></tr>
+  <tr><td>R03-A19</td><td>dock이 아닌 단계 중 결합해도 docked다.</td><td class="pass">통과</td><td>세 번 모두 submit_wait(120초) 중에 결합했다.</td></tr>
+  <tr><td>R03-A20</td><td>계획마다 docked 이벤트 하나, 필드 여섯, plan_aborted보다 앞.</td><td class="pass">통과</td><td>계획 33·35·37마다 docked 하나에 필드 여섯이 있었고 seq가 plan_aborted 바로 앞이었다.</td></tr>
+  <tr><td>R03-A21</td><td>부품 id와 active_vessel_changed가 맞다.</td><td class="pass">통과</td><td>part_id·other_part_id·other_vessel_id가 결합 전에 적은 값과 같고 changed가 결합 뒤 활성 기체와 맞았다. 전제(다가온 속도 0.1~0.2 m/s)를 지킨 두 번의 상대 속도는 0.27·0.13 m/s.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A18~A21</b> 세 번의 실행</summary>
+  <ul>
+    <li>① 우세 기체 활성, 다가간 속도 0.126 m/s: seq 152 docked(상대 속도 0.265, changed false) → 153 plan_aborted(docked).</li>
+    <li>② 작은 조각 활성, 다가간 속도 0.241 m/s(전제 범위 밖): docked(상대 속도 0.606, changed true), 활성 기체가 합친 기체로 바뀜. 0.606은 전제의 0.5 검사 대상이 아니지만 기록해 둔다(게임 끌림으로 붙기 직전 빨라진다. V03_03 참조).</li>
+    <li>③ 작은 조각 활성, 다가간 속도 0.1875 m/s: seq 168 docked(상대 속도 0.134, changed true) → 169 plan_aborted(docked), get_plan last가 docked.</li>
+  </ul>
+  <p>세 번 모두 결합 뒤 게임 로그에 예외가 없었고 plan_end_error·plan_guard_error 이벤트도 없었다. 단위 시험(DockedPairingTests·DockedWatchTests)은 125/125 안에서 통과했다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, 실행 중인 KSP의 샌드박스 세이브 Test. craft RVD-Test를 debug_launch·debug_set_orbit으로 띄워 Undock·set_rcs로 시험했다. mcp__kspbridge__* 실제 MCP 호출.</li>
+    <li>Test 세이브에 띄운 시험 기체·조각이 남았다. 되돌리지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

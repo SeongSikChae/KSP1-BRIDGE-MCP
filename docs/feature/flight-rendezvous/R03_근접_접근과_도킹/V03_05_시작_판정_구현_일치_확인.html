@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_05 시작 판정 구현 일치 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_05 시작 판정 구현 일치 확인</h1>
+
+<div class="summary">
+  <p><strong>approach와 dock의 시작 판정 C# 코드가 생성한 입력 2000건씩에서 Lean 관계를 모두 지켰고, 정리와 오라클에 허용 밖 공리가 없다.</strong></p>
+  <p class="counts"><span class="pass">통과 2</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_05</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A1</td><td>approach 시작 실패 조건에서 쓰기 없이 실패한다(구현 일치 R03-R1).</td><td class="pass">통과</td><td>빌드 종료 0, 공리 [propext], 연결 검사 link ok, check 종료 0(cases=2000 mismatches=0), started changed 266건.</td></tr>
+  <tr><td>R03-A10</td><td>dock 시작 실패 조건에서 쓰기 없이 실패한다(구현 일치 R03-R9).</td><td class="pass">통과</td><td>같은 순서가 모두 종료 0, mismatches 0, started changed 178건.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A1·A10</b> 구현 일치 확인 명령 1~4</summary>
+  <p>Lean 4.37.1(ELAN_HOME은 그 프로세스에서만)로 요구마다 lake build 정리 모듈 0, #print axioms, lake build 직접 import 모듈과 oracle 실행 파일 0, Check 파일 0(link ok 두 줄), main 공리는 propext·Classical.choice·Quot.sound, Conformance/Oracle.lean·Link.lean이 도구 원본과 같음(Get-FileHash). lean/ 원본은 바뀌지 않았다.</p>
+  <p>어댑터 빌드 오류 0 → gen 1 2000 100(2000줄) → 어댑터 종료 0 → check 종료 0. started changed/failed unchanged 줄 수: R03-R1 266/1734, R03-R9 178/1822. 어댑터가 실제 ApproachStart.Run·DockStart.Run을 부르는 것을 코드로 확인했다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 이 확인은 게임 값을 읽고 쓰는 GameApproachWorld·GameDockWorld를 보지 않으며, 그것은 V03_01·V03_03의 게임 확인이 본다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, PowerShell 7, net472 어댑터. 입출력은 저장소 밖 임시 폴더.</li>
+    <li>lean/.lake/ 빌드 산출물이 남았다(git 무시).</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

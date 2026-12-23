@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_01 지정 후보 조회</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_01 지정 후보 조회</h1>
+
+<div class="summary">
+  <p><strong>list_targets는 겨냥한 수용 기준 다섯을 모두 채운다.</strong></p>
+  <p class="counts"><span class="pass">통과 5</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A1</td><td>list_targets의 기체 id 모음이 게임 기체 목록에서 활성 기체를 뺀 것과 같다.</td><td class="pass">통과</td><td>실제 MCP 호출: debug_list_vessels에서 active를 뺀 id 모음과 list_targets의 id 모음이 같고 활성 기체 id는 없었다.</td></tr>
+  <tr><td>R01-A2</td><td>기체 줄마다 C01-E3 필드가 있고 게임 값과 같으며 distance_m이 지정 응답과 대략 같다.</td><td class="pass">통과</td><td>실제 MCP 호출: 여덟 필드가 모두 있고 type·situation·body·loaded가 debug_list_vessels 값과 같았다. 거리 대조는 태스크대로 V01_03에서 판정해 통과했다.</td></tr>
+  <tr><td>R01-A3</td><td>포트가 있는 불러온 기체의 ports가 도킹 포트 모듈마다 한 줄이고 state가 같다.</td><td class="pass">통과</td><td>실제 MCP 호출: 분리한 조각의 ports와 그 조각으로 옮겨 부른 get_parts의 docking_ports가 (부품 id, 모듈 번호)·state까지 같았다.</td></tr>
+  <tr><td>R01-A4</td><td>불러오지 않은 기체의 ports는 null, 포트 없는 불러온 기체는 빈 목록이다.</td><td class="pass">통과</td><td>실제 MCP 호출: 먼 기체는 loaded false·ports null, 도킹 포트 없는 불러온 기체는 ports []였다.</td></tr>
+  <tr><td>R01-A28</td><td>기체 줄은 거리(같으면 id) 순, 포트 줄은 (부품 id, 모듈 번호) 순이다.</td><td class="pass">통과</td><td>단위 시험(TargetCandidatesTests, Target.Tests 140개 통과)과 실제 MCP 호출에서 distance_m 오름차순, ports 부품 id 순을 보았다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R01-A28</b> 정렬</summary>
+  <p>dotnet test tests/KspBridge.Mod.Modules.Target.Tests: 통과 140, 실패 0. 같은 거리의 기체 둘·같은 부품의 포트 둘을 섞은 입력을 시험이 담고 있는 것을 읽어 확인했다. 게임에서는 모듈 번호가 0이 아닌 도킹 포트 부품이 없어 (부품 id, 모듈 번호) 가운데 모듈 번호 순은 단위 시험만 본다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 1.12.5 샌드박스 세이브 Test. 서버 generation 10(target 모듈 올라옴, protocol 일치), Mod 로직 0.1.356.5986.</li>
+    <li>시험 기체 RVD-Test(saves\Test\Ships\VAB\RVD-Test.craft)를 편집기 도구로 만들어 띄웠다. 게임에 남긴 기체는 V01_02 "환경과 남긴 것"에 적었다. 세이브는 되돌리지 않았다(시작 전 사본만 떠 둠).</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

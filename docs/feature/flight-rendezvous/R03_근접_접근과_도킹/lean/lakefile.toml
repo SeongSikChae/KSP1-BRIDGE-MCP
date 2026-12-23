@@ -1,0 +1,24 @@
+name = "r03"
+defaultTargets = ["ApproachStart", "DockStart", "Conformance", "oracle-R03-R1", "oracle-R03-R9"]
+
+[[lean_lib]]
+name = "ApproachStart"
+
+[[lean_lib]]
+name = "DockStart"
+
+[[lean_lib]]
+name = "Conformance"
+roots = ["Conformance.Oracle", "Conformance.Link"]
+
+[[lean_lib]]
+name = "Oracles"
+roots = ["Oracles.R03R1", "Oracles.R03R9"]
+
+[[lean_exe]]
+name = "oracle-R03-R1"
+root = "Oracles.R03R1"
+
+[[lean_exe]]
+name = "oracle-R03-R9"
+root = "Oracles.R03R9"

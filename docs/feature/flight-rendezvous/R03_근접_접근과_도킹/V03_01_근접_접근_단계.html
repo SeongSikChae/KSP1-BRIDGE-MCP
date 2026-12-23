@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_01 근접 접근 단계</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_01 근접 접근 단계</h1>
+
+<div class="summary">
+  <p><strong>접근 단계는 게임 안에서 기체 목표와 포트 목표 모두에 다가가 멈췄고, 속도 상한·완료 이벤트·실패 처리가 기준대로였다.</strong></p>
+  <p class="counts"><span class="pass">통과 11</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A1</td><td>시작 실패 조건이면 step_failed이고 스로틀·SAS가 같다.</td><td class="pass">통과</td><td>실제 MCP 네 경우(목표 없음, 천체 목표, 엔진 안 켬, 목표를 멀리 옮김) 모두 step_failed이고 앞뒤 get_flight의 스로틀·SAS가 같았다. 나머지 조건은 단위 시험과 V03_05로 봤다.</td></tr>
+  <tr><td>R03-A2</td><td>실행 중 SAS가 꺼져 있다.</td><td class="pass">통과</td><td>SAS를 켜 둔 채 낸 계획이 실행되는 동안 get_flight의 sas가 false였다.</td></tr>
+  <tr><td>R03-A3</td><td>기체·포트 목표에서 완료하고 도착 조건과 정지 속력을 채운다.</td><td class="pass">통과</td><td>상대 속력 1.3~2.7 m/s에서 시작해 기체 목표 두 번은 거리 50.0 m·상대 속력 0.39~0.40 m/s, 포트 목표는 0.38 m/s에 도착 허용 안(3.97 ≤ 5.52 m)으로 끝났다.</td></tr>
+  <tr><td>R03-A4</td><td>상한 안에서 시작하면 다가가는 속도가 상한을 넘지 않는다.</td><td class="pass">통과</td><td>max_speed_mps 2의 두 실행에서 표본 최대 1.79·1.95 m/s(상한 2.5).</td></tr>
+  <tr><td>R03-A5</td><td>상한보다 빠르게 시작하면 줄어든 뒤 다시 넘지 않는다.</td><td class="pass">통과</td><td>3.34 m/s로 다가가던 상태에서 max 1로 시작해 158.9 m에서 1.46 m/s, 이후 1.05~1.10 m/s.</td></tr>
+  <tr><td>R03-A6</td><td>완료 이벤트 하나, 필드 셋, 직후 스로틀 0.</td><td class="pass">통과</td><td>approach_completed 하나에 distance_m·min_distance_m·relative_speed_mps가 있었고 get_flight 스로틀 0.</td></tr>
+  <tr><td>R03-A7</td><td>완료 뒤 wait 동안 hold가 있다.</td><td class="pass">통과</td><td>approach → wait 30초 계획의 wait 중 get_plan hold가 attitude(pitch −35.98, heading 48.26)였고 계획이 끝나며 풀렸다. 단위 시험도 통과.</td></tr>
+  <tr><td>R03-A8</td><td>실행 중 실패 사건마다 step_failed이고 스로틀 0.</td><td class="pass">통과</td><td>실행 중 엔진을 끄자 step_failed "no engine is running", 스로틀 0, throttle_cut. 다섯 사건은 단위 시험 통과.</td></tr>
+  <tr><td>R03-A9</td><td>진행 필드가 읽은 게임 값의 계산과 같고 throttle이 명령 값이다(단위 시험).</td><td class="pass">통과</td><td>ApproachStepTests를 포함한 docking 단위 시험 125/125 통과(직접 실행).</td></tr>
+  <tr><td>R03-A24</td><td>list_step_types 설명에 R03-R22의 항목이 있다(approach 몫).</td><td class="pass">통과</td><td>실제 MCP 응답의 approach 설명에 인자·범위·기본값, 시작 실패, 완료, 실행 중 실패, 진행 필드, set_target 선행이 있다.</td></tr>
+  <tr><td>R03-A26</td><td>진행 필드가 모두 있고 distance_m이 get_target과 대략 같은 거리다.</td><td class="pass">통과</td><td>진행 필드 다섯이 있었고 차는 기체 목표 0.27 m(허용 2.8), 포트 목표 2.05 m(허용 10.8).</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A1</b> 직접 호출 네 경우</summary>
+  <p>목표 없음, 천체 목표(Mun), 기체 목표에 엔진 안 켬, 활성 기체를 debug_set_orbit으로 옮겨 목표 기체가 1,446 km 떨어진 경우를 차례로 냈다. 네 번째는 걸린 이유가 "the target vessel is not loaded"다(5 km 넘게 옮기면 게임이 목표 기체를 불러오지 않는다). 네 번 모두 step_failed이고 스로틀 0·SAS가 앞뒤 같았다.</p>
+</details>
+<details>
+  <summary><b>R03-A3~A8</b> 게임 실행</summary>
+  <p>시험 기체 RVD-Eng(도킹 포트로 붙은 두 조각, 아래 조각에 FL-T100과 48-7S)를 Kerbin 궤도에서 Undock하고 set_rcs로 거리·속도를 만들었다. 실행은 submit_plan·get_plan·get_flight·get_target·get_flight_events 실제 MCP 호출로 했다. 게임 로그에서 접근 구간의 plan_end_error·plan_guard_error 이벤트는 없었다.</p>
+</details>
+<details>
+  <summary><b>판정 밖</b> 관찰</summary>
+  <ul>
+    <li>approach가 끝난 뒤 SAS는 꺼진 채이고 기체가 2~8 deg/s로 계속 돈 때가 있었다.</li>
+    <li>포트 목표 접근 한 번은 1.9초에 "the target changed"로 끝났다. 200 m를 넘어 게임이 목표를 기체로 바꾼 것으로, 태스크 위험 3에 적힌 동작이다.</li>
+    <li>"목표 기체를 불러오지 않음" 실패 메시지에는 "InvalidOperationException: " 접두어가 붙는다.</li>
+  </ul>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>다른 영향권·지상 상황·조종 불가의 시작 실패는 게임에서 직접 만들지 않았다(태스크 검증 방법대로 단위 시험과 V03_05로 판정).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, 실행 중인 KSP의 샌드박스 세이브 Test, 게시된 서버 모듈 docking·target. 단위 시험은 dotnet test 직접 실행, 게임 확인은 mcp__kspbridge__* 실제 MCP 호출.</li>
+    <li>Test 세이브에 craft RVD-Eng(VAB)와 띄운 시험 기체·조각이 남았다. 되돌리지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

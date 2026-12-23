@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_05 구현 일치 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_05 구현 일치 확인</h1>
+
+<div class="summary">
+  <p><strong>거절·상대 값·이유 코드를 만드는 C# 코드가 다섯 형식 명제의 관계를 2000건씩 모두 지켰다.</strong></p>
+  <p class="counts"><span class="pass">통과 7</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_05</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A9</td><td>입력 규칙 위반 거절이 «R01-R6»을 지킨다.</td><td class="pass">통과</td><td>빌드·공리·연결 검사·복사본 비교 통과, 오라클 check cases=2000 mismatches=0.</td></tr>
+  <tr><td>R01-A10</td><td>대상 거절이 «R01-R7»을 지킨다.</td><td class="pass">통과</td><td>위와 같은 네 가지 통과, cases=2000 mismatches=0.</td></tr>
+  <tr><td>R01-A20</td><td>거리·상대 속력·다가가는 속도가 «R01-R14»를 지킨다.</td><td class="pass">통과</td><td>네 가지 통과, cases=2000 mismatches=0.</td></tr>
+  <tr><td>R01-A21</td><td>다가가는 속도의 부호가 두 방향 모두 관계를 지킨다.</td><td class="pass">통과</td><td>A20 실행 출력에서 closing_speed_mps 양수 655, 음수 613, 0 504, null 228줄.</td></tr>
+  <tr><td>R01-A22</td><td>포트 축 값이 «R01-R15»를 지킨다.</td><td class="pass">통과</td><td>네 가지 통과, cases=2000 mismatches=0.</td></tr>
+  <tr><td>R01-A23</td><td>vessel·body 목표의 port가 null이다.</td><td class="pass">통과</td><td>A22 실행: vessel 479줄·body 501줄의 출력이 모두 null, port 1020줄은 값.</td></tr>
+  <tr><td>R01-A26</td><td>closest를 못 줄 때의 이유 코드가 «R01-R17»을 지킨다.</td><td class="pass">통과</td><td>네 가지 통과, cases=2000 mismatches=0.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>공통 절차</b> 요구마다의 명령 1~4</summary>
+  <p>ELAN_HOME=H:\.agents\tools\lean-4.37.1\elan. lake build 정리 모듈(종료 0) → #print axioms: «R01-R6»은 [propext], 나머지 정리와 다섯 main은 [propext, Classical.choice, Quot.sound] → import 모듈·오라클 빌드 종료 0 → 연결 검사 link ok, 종료 0 → Conformance\Oracle.lean·Link.lean이 도구 폴더 원본과 해시 같음 → gen 1 2000 100(2000줄) → 어댑터 종료 0(2000줄) → check 종료 0. 요구마다 19~98초.</p>
+  <p>어댑터 빌드 경고 0·오류 0. 실행 앞뒤 lean 소스 23개 해시 동일.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 이 확인은 태스크대로 GameTargetWorld(게임 값 읽기), 절대 속도의 천체 합산, 목표 종류별 위치 고르기는 보지 않는다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, PowerShell 7, lean 4.37.1. Mathlib은 사용자 허락으로 저장소 밖 임시 폴더에 받아 lean/.lake/packages를 그 폴더로 가는 디렉터리 링크로 썼다.</li>
+    <li>입출력 파일은 세션 임시 폴더에 두었고 저장소에는 .lake 빌드 산출물만 생겼다(git 비추적).</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

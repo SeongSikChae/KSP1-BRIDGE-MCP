@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 목표 지정·해제·조회</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 목표 지정·해제·조회</h1>
+
+<div class="summary warn">
+  <p><strong>지정·해제·조회는 동작하고, 목표로 정한 기체로 옮겨 가도 그 기체 자신이 목표로 돌아오지 않는다. 게임 화면에서 사람이 정한 목표(R01-A19)만 확인하지 않았다.</strong></p>
+  <p class="counts"><span class="pass">통과 14</span><span class="fail">미달 0</span><span class="skip">미확인 1</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A19</td><td>플레이어가 게임 화면에서 정한 기체 목표를 get_target이 돌려준다.</td><td class="skip">미확인</td><td>검증 방법이 사람이 지도 화면에서 "Set as Target"을 누르는 것이라 확인하지 않았고, 사용자가 미확인으로 두기로 했다.</td></tr>
+  <tr><td>R01-A18</td><td>목표로 정한 기체가 활성 기체가 되거나 결합한 뒤 target이 null이거나 활성 기체가 아닌 대상이고, 파괴된 뒤에는 null이다.</td><td class="pass">통과</td><td>실제 MCP 호출: 저장 목표가 있는 기체로 옮긴 두 방향 모두 get_target이 저장해 둔 다른 기체를 돌려줬고 활성 기체 자신이 아니었다. 파괴·결합 갈래는 1차에서 null이었다.</td></tr>
+  <tr><td>R01-A5</td><td>지정할 수 있는 기체의 id로 set_target이 성공하고 target이 그 기체다.</td><td class="pass">통과</td><td>1차의 실제 MCP 호출: set_target과 get_target의 target이 kind vessel, 준 vessel_id였다.</td></tr>
+  <tr><td>R01-A6</td><td>불러오지 않은 기체의 id로도 지정된다.</td><td class="pass">통과</td><td>1차의 실제 MCP 호출: loaded false 기체를 지정하고 get_target의 vessel_id가 같았다.</td></tr>
+  <tr><td>R01-A7</td><td>지정할 수 있는 포트의 부품 id·모듈 번호로 지정된다.</td><td class="pass">통과</td><td>1차의 실제 MCP 호출: kind port, part_id·module_index가 준 값, vessel_id가 그 부품의 기체였다.</td></tr>
+  <tr><td>R01-A8</td><td>뿌리 천체를 포함한 지정 가능 천체가 지정된다.</td><td class="pass">통과</td><td>1차의 실제 MCP 호출: Mun·Sun·Duna 각각 kind body, 준 이름이었다.</td></tr>
+  <tr><td>R01-A9</td><td>입력 규칙에 어긋난 요청이 bad_request이고 목표가 그대로다.</td><td class="pass">통과</td><td>1차의 단위 시험(TargetRequestTests·TargetCommandsTests)과 실제 MCP 호출 다섯 입력에서 모두 bad_request, target 그대로였다.</td></tr>
+  <tr><td>R01-A10</td><td>지정할 수 없는 대상이 이유와 함께 bad_request이고 목표가 그대로다.</td><td class="pass">통과</td><td>1차의 단위 시험과 실제 MCP 호출: 없는 id, 활성 기체·포트, 불러오지 않은 부품, 포트 아닌 모듈, 676 m 밖 포트, Nowhere, Kerbin, Mun 궤도에서 Kerbin 모두 bad_request였다.</td></tr>
+  <tr><td>R01-A12</td><td>목표가 있을 때 clear_target이 목표를 없앤다.</td><td class="pass">통과</td><td>1차의 실제 MCP 호출: 응답과 바로 뒤 get_target의 target이 null이었다.</td></tr>
+  <tr><td>R01-A13</td><td>목표가 없을 때 clear_target이 성공한다.</td><td class="pass">통과</td><td>1차의 실제 MCP 호출: 성공, target null.</td></tr>
+  <tr><td>R01-A14</td><td>계획 중 set_target·clear_target이 bad_request이고 목표가 그대로다.</td><td class="pass">통과</td><td>1차의 실제 MCP 호출: submit_wait 도는 중 둘 다 계획 실행 중 이유의 bad_request, target 그대로였다.</td></tr>
+  <tr><td>R01-A15</td><td>비행 장면이 아니면 네 도구가 not_ready다.</td><td class="pass">통과</td><td>1차의 실제 MCP 호출: 우주센터에서 list_targets·set_target·clear_target·get_target 모두 not_ready.</td></tr>
+  <tr><td>R01-A16</td><td>set/clear 성공 응답이 C01-E2 필드를 모두 가지고 target이 get_target과 같다.</td><td class="pass">통과</td><td>1차의 실제 MCP 호출: 일곱 필드가 있고 바로 뒤 get_target의 target과 같았다.</td></tr>
+  <tr><td>R01-A17</td><td>목표가 없으면 일곱 필드가 모두 null이다.</td><td class="pass">통과</td><td>1차의 실제 MCP 호출: clear_target 뒤 get_target의 일곱 필드가 모두 null이었다.</td></tr>
+  <tr><td>R01-A30</td><td>게임 목표 지정 함수를 잠금 무시 인자 true로 부른다.</td><td class="pass">통과</td><td>1차 결과: src의 SetVesselTarget 호출은 GameTargetWorld 한 곳(둘째 인자 true)뿐이고 set/clear 단위 시험이 통과했다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details open>
+  <summary><b>R01-A18</b> 활성 전환(이번에 확인)</summary>
+  <p>분리한 두 조각 RVD-Test(이하 원래)와 새 조각(이하 X), 불러오지 않은 셋째 기체 A를 썼다. X를 활성화해 A를 목표로 정하고 원래로 돌아와 X를 목표로 정한 뒤 X로 옮겨 5초 wait 계획을 돌리고 get_target을 불렀다. target의 vessel_id는 A였다.</p>
+  <p>반대 방향: X에서 원래를 목표로 정하고 원래로 옮겨 5초 뒤 get_target을 불렀다. target의 vessel_id는 X였다(원래가 전에 목표로 가졌던 기체).</p>
+</details>
+<details>
+  <summary><b>R01-A18</b> 파괴·결합(1차에서 확인)</summary>
+  <p>파괴: 근점 8.2 km인 불러오지 않은 기체를 목표로 정하고 워프해 debug_list_vessels에서 없어진 뒤 get_target target null.</p>
+  <p>결합: Undock한 기체에서 상대 포트를 목표로 정해 set_rcs로 다가가 결합한 뒤 get_target target null.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>R01-A19. 사람이 clear_target 뒤 지도 화면에서 다른 기체를 "Set as Target"으로 정하고 get_target을 부르면 확인된다(사용자 결정으로 미확인).</li>
+  <li>게임이 목표를 스스로 없애는 조건 넷(태스크 위험 2: 게임에서 일부러 만들 방법 없음)은 단위 시험으로만 본다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>2차: KSP 샌드박스 세이브 Test, 서버 generation 10, Mod 로직 0.1.356.11786, mcp__kspbridge__* 실제 MCP 호출.</li>
+    <li>1차: KSP 1.12.5, Mod 로직 0.1.356.5986. dotnet test Target.Tests 140개, Server.Tests의 Target 필터 3개 통과.</li>
+    <li>1차의 판정 밖 관찰(이번에 다시 보지 않음): debug_switch_vessel 직후 get_target이 한 번 mod_unreachable(3000 ms 무응답), debug_space_center 직후 wait_ready 뒤 첫 list_targets가 not_ready, 기체를 띄운 직후 첫 debug_set_orbit이 세 번 시간 초과로 실패하고 다시 부르면 성공.</li>
+    <li>게임에 남긴 것(Test 세이브, 되돌리지 않음): craft RVD-Test, 1차와 2차에서 띄우고 분리한 RVD-Test 조각·기체 여러 개. 노드는 1차에 모두 지웠다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-23): 통과 13·미달 1(R01-A18: 저장 목표가 있던 기체로 옮기면 그 저장 목표를 돌려줌)·미확인 1. 게임의 목표 되살림을 빼고 쓴 기준 문구를 고친 뒤(코드는 그대로) 활성 전환 갈래를 다시 확인했다.</li>
+</ul>
+
+</body>
+</html>

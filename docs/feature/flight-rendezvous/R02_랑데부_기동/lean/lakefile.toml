@@ -1,0 +1,17 @@
+name = "r02"
+defaultTargets = ["Refusal", "Conformance", "oracle-R02-R9"]
+
+[[lean_lib]]
+name = "Refusal"
+
+[[lean_lib]]
+name = "Conformance"
+roots = ["Conformance.Oracle", "Conformance.Link"]
+
+[[lean_lib]]
+name = "Oracles"
+roots = ["Oracles.R02R9"]
+
+[[lean_exe]]
+name = "oracle-R02-R9"
+root = "Oracles.R02R9"

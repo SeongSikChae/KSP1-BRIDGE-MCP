@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_01 목표를 보는 노드 입력과 거절</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_01 목표를 보는 노드 입력과 거절</h1>
+
+<div class="summary">
+  <p><strong>goal.intercept·goal.closest의 입력 형식 검사와 계산 전 거절이 단위 시험과 게임의 실제 MCP 호출에서 모두 맞게 동작한다.</strong></p>
+  <p class="counts"><span class="pass">통과 3</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-23</td></tr>
+  <tr><th>확인한 커밋</th><td>842c8fb + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A10</td><td>목표 없음·천체·다른 천체·열린 기준 궤도·착륙 목표의 intercept·closest가 이유를 담은 bad_request이고 노드 목록이 같다.</td><td class="pass">통과</td><td>단위 시험(이유 5 × 목표 2, 노드 추가 0)과 실제 MCP 호출 열 번이 모두 그 이유의 bad_request였고 앞뒤 get_nodes가 같았다. 구현 일치는 V02_04.</td></tr>
+  <tr><td>R02-A12</td><td>goal 둘, goal과 성분, 계획 중, 지상 활성 기체, 마지막 노드보다 이른 ut의 closest가 bad_request이고 노드 목록이 같다.</td><td class="pass">통과</td><td>단위 시험과 실제 MCP 호출 다섯 경우가 각각 그 경우의 문구를 담은 bad_request였고 노드 목록이 같았다.</td></tr>
+  <tr><td>R02-A15</td><td>형식에 맞지 않는 intercept·closest 입력이 bad_request이고 노드 목록이 같다.</td><td class="pass">통과</td><td>단위 시험의 입력 표와 실제 MCP 호출 아홉 입력이 모두 goal.intercept·goal.closest 형식 오류의 bad_request였고 노드 목록이 같았다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R02-A10</b> 목표를 보는 거절</summary>
+  <p>활성 기체는 Kerbin 150 km 원궤도. 진행 방향 1 m/s 노드 하나를 둔 채(열린 궤도 경우는 2000 m/s 노드 하나) 상태마다 goal.intercept와 goal.closest를 in_s 600으로 불렀다.</p>
+  <ul>
+    <li>clear_target 뒤: no target is set</li>
+    <li>set_target(body="Mun"): the target is a celestial body</li>
+    <li>Mun 50 km 궤도 기체: not in the same sphere of influence</li>
+    <li>2000 m/s 노드(노드 뒤 이심률 2.69): the reference orbit is open</li>
+    <li>착륙 상태 기체(발사대의 RVD-Test): the target vessel is on the surface</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R02-A12</b> 기존 노드 규칙</summary>
+  <p>차례로 give exactly one goal, give either delta-v components or 'goal' not both, a plan is running(submit_wait 120초 중, 뒤에 abort_plan), the vessel is landed, splashed or on the launch pad(발사대의 활성 기체), is not after the last node(ut 8450, 마지막 노드 8850.36).</p>
+</details>
+<details>
+  <summary><b>R02-A15</b> 입력 형식</summary>
+  <p>{"intercept":null}·{"intercept":false}·{"intercept":null,"circular":true}는 'goal.intercept' takes only true, {"closest":null}·{"closest":5}·{"closest":null,"apoapsis_m":200000}은 'goal.closest' must be an object, {"closest":{"x":1}}은 모르는 인자, distance_m -1과 "100"은 범위·형 오류였다.</p>
+  <p>단위 시험의 거절 도우미(Refused)는 메시지와 노드 추가 0을 보고 오류 코드는 보지 않는다. 코드가 bad_request인 것은 실제 호출 응답으로 확인했다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 1.12.5 샌드박스 세이브 Test. 서버 generation 10, Mod 로직 0.1.356.5986(게시본이 관련 소스의 마지막 수정보다 뒤라 다시 게시하지 않음). dotnet build KspBridge.slnx 오류 0, dotnet test KspBridge.slnx 실패 0(Maneuver.Tests 132개).</li>
+    <li>노드와 목표는 모두 지웠다. 착륙 목표를 만들려고 발사대의 RVD-Test에서 방사형 디커플러 하나를 분리했고, 떨어진 조각은 기체를 바꾼 뒤 목록에서 없어졌다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
