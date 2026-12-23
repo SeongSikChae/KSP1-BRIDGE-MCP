@@ -21,11 +21,19 @@ namespace KspBridge.Mod.Modules.Maneuver
         Apoapsis,
         Periapsis,
         Circular,
+
+        /// <summary>A transfer that meets the target.</summary>
+        Intercept,
+
+        /// <summary>A correction of the closest approach to the target.</summary>
+        Closest,
     }
 
     /// <summary>Checked parameters of create_node (spec C2). Bad input is bad_request.</summary>
     internal sealed class CreateNodeArgs
     {
+        public const double DefaultClosestDistanceM = 100;
+
         public NodeTimeKind Time;
 
         /// <summary>The UT (Ut) or the game seconds from now (InSeconds).</summary>
@@ -36,9 +44,15 @@ namespace KspBridge.Mod.Modules.Maneuver
         /// <summary>The target altitude (m) of an apoapsis or periapsis goal.</summary>
         public double GoalValue;
 
+        /// <summary>The closest approach distance (m) a closest goal asks for.</summary>
+        public double ClosestDistanceM;
+
         public double ProgradeMps;
         public double NormalMps;
         public double RadialMps;
+
+        /// <summary>The goal is worked out from the target.</summary>
+        public bool IsRendezvous => Goal == NodeGoalKind.Intercept || Goal == NodeGoalKind.Closest;
     }
 
     /// <summary>Checked parameters of delete_node (spec C4).</summary>
@@ -72,9 +86,13 @@ namespace KspBridge.Mod.Modules.Maneuver
         private const string ApKey = "apoapsis_m";
         private const string PeKey = "periapsis_m";
         private const string CircularKey = "circular";
+        private const string InterceptKey = "intercept";
+        private const string ClosestKey = "closest";
+        private const string DistanceKey = "distance_m";
 
         private static readonly string[] CreateKeys = { Ut, InS, At, Prograde, Normal, Radial, GoalKey };
-        private static readonly string[] GoalKeys = { ApKey, PeKey, CircularKey };
+        private static readonly string[] GoalKeys = { ApKey, PeKey, CircularKey, InterceptKey, ClosestKey };
+        private static readonly string[] ClosestKeys = { DistanceKey };
         private static readonly string[] DeleteKeys = { "index", "all" };
         private static readonly string[] ExecuteKeys = { "tolerance_mps", "auto_stage" };
 
@@ -123,11 +141,29 @@ namespace KspBridge.Mod.Modules.Maneuver
         private static void ParseGoal(Dictionary<string, object> goal, CreateNodeArgs a)
         {
             Known(goal, GoalKeys, "goal.");
+            // The two rendezvous goals count as given even with a JSON null, and their form is checked first.
+            bool intercept = goal.TryGetValue(InterceptKey, out object interceptValue);
+            if (intercept && !(interceptValue is bool on && on))
+                throw BridgeException.BadRequest("'goal.intercept' takes only true");
+            bool closest = goal.TryGetValue(ClosestKey, out object closestValue);
+            double closestDistanceM = closest ? ClosestDistance(closestValue) : 0;
+
             double? ap = Number(goal, ApKey, "goal.");
             double? pe = Number(goal, PeKey, "goal.");
             bool circular = goal.TryGetValue(CircularKey, out object c) && c != null;
-            if ((ap.HasValue ? 1 : 0) + (pe.HasValue ? 1 : 0) + (circular ? 1 : 0) != 1)
-                throw BridgeException.BadRequest("give exactly one goal: 'apoapsis_m', 'periapsis_m' or 'circular'");
+            if ((ap.HasValue ? 1 : 0) + (pe.HasValue ? 1 : 0) + (circular ? 1 : 0) + (intercept ? 1 : 0) + (closest ? 1 : 0) != 1)
+                throw BridgeException.BadRequest("give exactly one goal: 'apoapsis_m', 'periapsis_m', 'circular', 'intercept' or 'closest'");
+            if (intercept)
+            {
+                a.Goal = NodeGoalKind.Intercept;
+                return;
+            }
+            if (closest)
+            {
+                a.Goal = NodeGoalKind.Closest;
+                a.ClosestDistanceM = closestDistanceM;
+                return;
+            }
             if (circular)
             {
                 if (!goal.Bool(CircularKey))
@@ -137,6 +173,18 @@ namespace KspBridge.Mod.Modules.Maneuver
             }
             a.Goal = ap.HasValue ? NodeGoalKind.Apoapsis : NodeGoalKind.Periapsis;
             a.GoalValue = ap ?? pe.Value;
+        }
+
+        /// <summary>The distance of a goal.closest object, the default without one.</summary>
+        private static double ClosestDistance(object value)
+        {
+            Dictionary<string, object> closest = value as Dictionary<string, object>
+                ?? throw BridgeException.BadRequest("'goal.closest' must be an object");
+            Known(closest, ClosestKeys, "goal.closest.");
+            double? distance = Number(closest, DistanceKey, "goal.closest.");
+            if (distance < 0)
+                throw BridgeException.BadRequest("'goal.closest.distance_m' must be >= 0 (got " + Text(distance.Value) + ")");
+            return distance ?? CreateNodeArgs.DefaultClosestDistanceM;
         }
 
         public static DeleteNodeArgs Delete(Dictionary<string, object> args)

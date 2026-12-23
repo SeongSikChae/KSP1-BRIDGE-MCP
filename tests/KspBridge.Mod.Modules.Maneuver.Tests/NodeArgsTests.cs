@@ -91,6 +91,61 @@ namespace KspBridge.Mod.Modules.Maneuver.Tests
             Bad(() => NodeArgs.Create(Args(("ut", double.NaN), ("prograde_mps", 1.0))), "finite");
         }
 
+        private static CreateNodeArgs WithGoal(string key, object value) =>
+            NodeArgs.Create(Args(("in_s", 600.0), ("goal", Goal((key, value)))));
+
+        [TestMethod]
+        public void CreateWithRendezvousGoals()
+        {
+            CreateNodeArgs a = WithGoal("intercept", true);
+            Assert.AreEqual(NodeGoalKind.Intercept, a.Goal);
+            Assert.IsTrue(a.IsRendezvous);
+            a = WithGoal("closest", Goal());
+            Assert.AreEqual(NodeGoalKind.Closest, a.Goal);
+            Assert.IsTrue(a.IsRendezvous);
+            Assert.AreEqual(100.0, a.ClosestDistanceM);
+            Assert.AreEqual(100.0, WithGoal("closest", Goal(("distance_m", null))).ClosestDistanceM);
+            Assert.AreEqual(0.0, WithGoal("closest", Goal(("distance_m", 0.0))).ClosestDistanceM);
+            Assert.AreEqual(5000.0, WithGoal("closest", Goal(("distance_m", 5000.0))).ClosestDistanceM);
+            a = NodeArgs.Create(Args(("in_s", 600.0), ("goal", Goal(("intercept", true), ("circular", null)))));
+            Assert.AreEqual(NodeGoalKind.Intercept, a.Goal);
+            Assert.IsFalse(WithGoal("circular", true).IsRendezvous);
+        }
+
+        [TestMethod]
+        public void CreateRendezvousGoalForm()
+        {
+            foreach (object value in new object[] { null, false, 1.0, "true" })
+                Bad(() => WithGoal("intercept", value), "'goal.intercept' takes only true");
+            foreach (object value in new object[] { null, true, 5.0, new List<object>(), "x" })
+                Bad(() => WithGoal("closest", value), "'goal.closest' must be an object");
+            Bad(() => WithGoal("closest", Goal(("x", 1.0))), "unknown parameter 'goal.closest.x' (distance_m)");
+            Bad(() => WithGoal("closest", Goal(("distance_m", "100"))), "'goal.closest.distance_m' must be a number");
+            Bad(() => WithGoal("closest", Goal(("distance_m", true))), "'goal.closest.distance_m' must be a number");
+            Bad(() => WithGoal("closest", Goal(("distance_m", -1.0))), "'goal.closest.distance_m' must be >= 0");
+            Bad(() => WithGoal("closest", Goal(("distance_m", double.PositiveInfinity))), "'goal.closest.distance_m' must be a finite number");
+        }
+
+        [TestMethod]
+        public void CreateRendezvousGoalFormBeforeGoalCount()
+        {
+            Bad(() => NodeArgs.Create(Args(("in_s", 600.0), ("goal", Goal(("intercept", null), ("circular", true))))),
+                "'goal.intercept' takes only true");
+            Bad(() => NodeArgs.Create(Args(("in_s", 600.0), ("goal", Goal(("closest", null), ("apoapsis_m", 200000.0))))),
+                "'goal.closest' must be an object");
+        }
+
+        [TestMethod]
+        public void CreateRendezvousGoalIsTheOnlyGoal()
+        {
+            Bad(() => NodeArgs.Create(Args(("in_s", 600.0), ("goal", Goal(("intercept", true), ("closest", Goal()))))),
+                "give exactly one goal");
+            Bad(() => NodeArgs.Create(Args(("in_s", 600.0), ("goal", Goal(("intercept", true), ("circular", true))))),
+                "give exactly one goal");
+            Bad(() => NodeArgs.Create(Args(("in_s", 600.0), ("prograde_mps", 1.0), ("goal", Goal(("closest", Goal()))))),
+                "give either delta-v components or 'goal', not both");
+        }
+
         [TestMethod]
         public void Delete()
         {

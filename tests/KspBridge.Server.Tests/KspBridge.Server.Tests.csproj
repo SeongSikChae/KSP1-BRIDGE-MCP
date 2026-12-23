@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\src\KspBridge.Server.Contracts\KspBridge.Server.Contracts.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Control\KspBridge.Server.Modules.Control.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Core\KspBridge.Server.Modules.Core.csproj" />
+    <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Target\KspBridge.Server.Modules.Target.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Warp\KspBridge.Server.Modules.Warp.csproj" />
   </ItemGroup>
 

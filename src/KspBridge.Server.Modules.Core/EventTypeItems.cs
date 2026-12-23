@@ -7,6 +7,8 @@ namespace KspBridge.Server.Modules.Core
         private const string Ascend = "Field of ascend_completed: ";
         private const string Warp = "Field of warp_completed: ";
         private const string Node = "Field of node_executed: ";
+        private const string Approach = "Field of approach_completed: ";
+        private const string Docked = "Field of docked: ";
         private const string PartsLost = "Field of parts_lost: ";
         private const string EachPart = "Field of each entry of parts in parts_lost: ";
         private const string NoAoaFrame = "null when no frame counted the angle of attack.";
@@ -46,8 +48,8 @@ namespace KspBridge.Server.Modules.Core
                 NoPlanId),
             new("throttle_cut",
                 Event + "from control steps. The throttle was set to 0 because a plan that had set up the throttle (with a " +
-                "throttle step, ascend, circularize or execute_node) ended by planner_abort, step_failed, timeout, reload, " +
-                "part_loss, no_thrust, overheat, tumble or flip while its vessel was still the active one. " + NoPlanId +
+                "throttle step, approach, ascend, circularize or execute_node) ended by planner_abort, step_failed, timeout, " +
+                "reload, part_loss, no_thrust, overheat, tumble or flip while its vessel was still the active one. " + NoPlanId +
                 " Its field from is the " +
                 "throttle value just before the throttle was set to 0; that throttle is the same one the field throttle of " +
                 "get_flight shows."),
@@ -66,6 +68,15 @@ namespace KspBridge.Server.Modules.Core
                 Event + "from circularize, the burn to a circular orbit finished and the step completed."),
             new("node_executed",
                 Event + "from execute_node, the burn of the first maneuver node finished and the step completed."),
+            new("approach_completed",
+                Event + "from approach, the vessel met the arrival condition of the step at a relative speed of 0.5 m/s or " +
+                "less, the throttle was set to 0 and the step completed. Fields: distance_m, min_distance_m, " +
+                "relative_speed_mps."),
+            new("docked",
+                Event + "a docking port of the active vessel docked to another vessel while a plan was running, whatever its " +
+                "step, so the plan ends with the end reason docked. It has the plan_id of that plan and comes before its " +
+                "plan_aborted. Fields: part_id, other_part_id, other_vessel_id, other_vessel, relative_speed_mps, " +
+                "active_vessel_changed."),
             new("parts_lost",
                 Event + "the vessel lost parts; recorded whenever that happens while a plan runs."),
             new("overheat_warning",
@@ -216,8 +227,9 @@ namespace KspBridge.Server.Modules.Core
             new("phase", Monitor + "enter when the part or the vessel entered the state, exit when it left the state."),
             new("part", OverheatMonitor + "the internal name of the part."),
             new("part_id",
-                OverheatMonitor + "the game's id of the part, which tells apart parts of the same name, such as symmetric " +
-                "parts."),
+                "Appears in several events. In overheat_warning and overheat_critical: the game's id of the part, which tells " +
+                "apart parts of the same name, such as symmetric parts. In docked: of the two docking ports that docked, the " +
+                "part id of the one that was on the active vessel before the docking."),
             new("ratio", OverheatMonitor + "the part's temperature ratio (no unit) on the frame of the event."),
             new("side",
                 OverheatMonitor + "which side set the temperature ratio, internal or skin; internal when both ratios are " +
@@ -229,6 +241,23 @@ namespace KspBridge.Server.Modules.Core
                 "of attack."),
             new("q_kpa", "Field of flip_warning: the dynamic pressure (kPa) on the frame of the event."),
             new("thrust_kn", "Field of flip_warning: the vessel's thrust (kN) on the frame of the event."),
+
+            new("distance_m",
+                Approach + "the distance (m) from the vessel to its target on the physics frame the step completed."),
+            new("min_distance_m",
+                Approach + "the smallest distance (m) from the vessel to its target over the physics frames of the step."),
+            new("relative_speed_mps",
+                "Appears in several events. In approach_completed: the relative speed (m/s) of the vessel and its target on " +
+                "the physics frame the step completed. In docked: the size of the difference of the two vessels' absolute " +
+                "velocities (m/s) just before the game joins them."),
+            new("other_part_id",
+                Docked + "of the two docking ports that docked, the part id of the one that was on the other vessel before the " +
+                "docking."),
+            new("other_vessel_id", Docked + "the vessel id the other vessel had before the docking."),
+            new("other_vessel", Docked + "the name the other vessel had before the docking."),
+            new("active_vessel_changed",
+                Docked + "true when the active vessel after the docking is another vessel than the active vessel before it, " +
+                "false when it is the same one."),
 
             new("situation",
                 Touchdown + "the vessel's situation, LANDED or SPLASHED, the same value as situation of get_flight; " +

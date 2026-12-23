@@ -1,5 +1,6 @@
 using KspBridge.Mod.Core;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 namespace KspBridge.Mod.Modules.Maneuver
@@ -28,10 +29,24 @@ namespace KspBridge.Mod.Modules.Maneuver
             CreateNodeArgs a = NodeArgs.Create(args);
             Vessel vessel = RequireReady();
             RequireNoPlan();
-            ManeuverNode node = NodeEditor.Create(vessel, a);
+            ManeuverNode node = a.IsRendezvous ? CreateRendezvous(vessel, a) : NodeEditor.Create(vessel, a);
             int index = NodeReader.Nodes(vessel).IndexOf(node);
             NodeReader.EstimateInputs(vessel, out var stages, out double accel);
             return NodeReader.Info(vessel, node, index).Item(Planetarium.GetUniversalTime(), stages, accel);
+        }
+
+        /// <summary>The search runs on the game's thread and the server waits only so long, so its time goes to the log.</summary>
+        private ManeuverNode CreateRendezvous(Vessel vessel, CreateNodeArgs args)
+        {
+            Stopwatch watch = Stopwatch.StartNew();
+            try
+            {
+                return new RendezvousCommand(new GameRendezvousWorld(vessel)).Create(args);
+            }
+            finally
+            {
+                context.Log("create_node " + args.Goal + " took " + watch.ElapsedMilliseconds + " ms");
+            }
         }
 
         private object Get(Dictionary<string, object> args)

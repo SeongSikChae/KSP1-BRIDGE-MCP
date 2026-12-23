@@ -146,7 +146,8 @@ namespace KspBridge.Mod.Modules.Maneuver
                 node.RemoveSelf();
         }
 
-        private static ReferenceOrbit Reference(Orbit o) => new ReferenceOrbit
+        /// <summary>A game orbit as the values the node time rule reads.</summary>
+        internal static ReferenceOrbit Reference(Orbit o) => new ReferenceOrbit
         {
             Eccentricity = o.eccentricity,
             Period = o.period,

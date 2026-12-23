@@ -2,7 +2,7 @@
 
   <!-- Reloadable feature module (Mod side): maneuver nodes (create_node, get_nodes, delete_node) and the execute_node step type.
        net472 for KSP 1.12.5 / Unity 2019.4 Mono. Uses the ascent module's burn rule, reading and burn estimate, the control
-       module's hold, throttle and staging, and the flight module's vectors. -->
+       module's hold, throttle and staging, the flight module's vectors, and the target module's reading of the target. -->
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="KspBridge.Mod.Modules.Maneuver.Tests" />
+    <InternalsVisibleTo Include="KspBridge.Mod.Modules.Maneuver.Conformance" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,6 +41,7 @@
     <ProjectReference Include="..\KspBridge.Mod.Modules.Flight\KspBridge.Mod.Modules.Flight.csproj" Private="false" />
     <ProjectReference Include="..\KspBridge.Mod.Modules.Control\KspBridge.Mod.Modules.Control.csproj" Private="false" />
     <ProjectReference Include="..\KspBridge.Mod.Modules.Ascent\KspBridge.Mod.Modules.Ascent.csproj" Private="false" />
+    <ProjectReference Include="..\KspBridge.Mod.Modules.Target\KspBridge.Mod.Modules.Target.csproj" Private="false" />
   </ItemGroup>
 
 </Project>

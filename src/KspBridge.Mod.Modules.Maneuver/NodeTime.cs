@@ -43,8 +43,7 @@ namespace KspBridge.Mod.Modules.Maneuver
         /// <param name="onSurface">The active vessel is landed, splashed or on the launch pad.</param>
         public static double Resolve(CreateNodeArgs args, double now, double? lastNodeUt, bool onSurface, ReferenceOrbit orbit)
         {
-            if (onSurface)
-                throw BridgeException.BadRequest("the vessel is landed, splashed or on the launch pad; nodes need an orbit");
+            RequireOffSurface(onSurface);
             double ut;
             switch (args.Time)
             {
@@ -67,6 +66,30 @@ namespace KspBridge.Mod.Modules.Maneuver
                 throw BridgeException.BadRequest("the node time " + Text(ut) + " is not before the reference orbit ends at " + Text(orbit.EndUt) +
                                                  (orbit.End == SegmentEnd.Escape ? " (it leaves the sphere of influence)" : " (it enters another body's sphere of influence)"));
             return ut;
+        }
+
+        /// <summary>
+        /// The time a request names as where a search starts. It is no node time, so it may lie before now; 'at' is the next
+        /// such point after now and the last node.
+        /// </summary>
+        public static double SearchStart(CreateNodeArgs args, double now, double? lastNodeUt, ReferenceOrbit orbit)
+        {
+            switch (args.Time)
+            {
+                case NodeTimeKind.Ut:
+                    return args.TimeValue;
+                case NodeTimeKind.InSeconds:
+                    return now + args.TimeValue;
+                default:
+                    return Point(args.Time == NodeTimeKind.Apoapsis, Math.Max(now, lastNodeUt ?? now), orbit);
+            }
+        }
+
+        /// <summary>bad_request when the active vessel is landed, splashed or on the launch pad.</summary>
+        public static void RequireOffSurface(bool onSurface)
+        {
+            if (onSurface)
+                throw BridgeException.BadRequest("the vessel is landed, splashed or on the launch pad; nodes need an orbit");
         }
 
         private static double Point(bool apoapsis, double after, ReferenceOrbit orbit)

@@ -34,6 +34,10 @@ namespace KspBridge.Server.Modules.Core
             new("timeout", "End reason: a step ran longer than its timeout_s."),
             new("reload", "End reason: the mod logic that was running the plan was stopped, as when the mod is reloaded."),
             new("vessel_change", "End reason: the game's active vessel changed while the plan was running."),
+            new("docked",
+                "End reason: a docking port of the active vessel docked to another vessel while the plan was running, whether or " +
+                "not that changed the active vessel. The event docked, recorded before the plan ended, tells which ports and " +
+                "vessels joined."),
             new("scene_change", "End reason: the game was asked to load another scene while the plan was running."),
             new("new_flight",
                 "End reason: while in flight, the game was asked to load the flight scene again, starting a new flight."),
