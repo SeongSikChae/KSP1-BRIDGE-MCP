@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V05_01 자세 모델 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V05_01 자세 모델 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>자세 모델의 정의, 증명, 빌드, 가져다 쓰기를 확인하는 수용 기준 25개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 25</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T05_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-24</td></tr>
+  <tr><th>확인한 커밋</th><td>a011e98 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R05-A1</td><td>질량 중심과 관성의 식이 어긋난 주축, 1 t보다 가벼운 부품까지 전제 1·3과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없고, 확인 5의 입력 설명 1건이 있었다.</td></tr>
+  <tr><td>R05-A2</td><td>축별 관성의 식이 전제 2와 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A3</td><td>회전력이 모든 힘의 합이고 힘이 걸리는 자리가 전제 4와 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없고, 확인 5의 입력 설명 1건이 있었다.</td></tr>
+  <tr><td>R05-A4</td><td>정리 «R05-R4»가 요구를 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고, 확인 3의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A5</td><td>각속도와 자세를 바꾸는 식이 전제 3과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A6</td><td>회전 저항의 식이 전제 5와 같고 모든 부품을 더한다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A7</td><td>휠의 회전력과 따라간 값의 식이 전제 6과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없고, 확인 5의 입력 설명 1건이 있었다.</td></tr>
+  <tr><td>R05-A8</td><td>노즐의 기울기와 그 기울기를 쓰는 차례가 전제 7과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없고, 확인 5의 입력 설명 1건이 있었다.</td></tr>
+  <tr><td>R05-A9</td><td>정리 «R05-R9»가 요구를 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고, 확인 3의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A10</td><td>RCS의 회전 입력, 힘, 정밀 모드 배율의 식이 전제 8과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A11</td><td>정리 «R05-R11»이 요구를 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고, 확인 3의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A12</td><td>조종면과 에어브레이크의 편향각 식이 전제 9·10과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A13</td><td>문턱이 전제 11과 같고 그 이상의 편향각은 그대로 넘어간다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A14</td><td>정리 «R05-R13»이 요구를 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고, 확인 3의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A15</td><td>안정 유지와 방향 유지의 오차 식이 전제 12와 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A16</td><td>SAS의 이득, 조정 배율, 한계, 입력의 식이 전제 13과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A17</td><td>미리 멈춤의 조건과 결과가 전제 14와 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A18</td><td>빠르게 돌 때와 플레이어가 조종할 때의 동작이 전제 15와 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A19</td><td>다시 붙잡음과 SAS를 켤 때의 상태가 전제 16과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A20</td><td>정리 «R05-R17»이 흔들리지 않을 필요충분 조건을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고, 확인 3의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A21</td><td>정리 «R05-R18»이 흔들리지 않을 필요충분 조건을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고, 확인 3의 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A22</td><td>네 장치의 어림 식이 전제 17과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없고, 확인 5의 입력 설명 5건이 모두 있었다.</td></tr>
+  <tr><td>R05-A23</td><td>최대 각가속도의 식이 전제 18과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절에 오류가 없고, 확인 5의 입력 설명 1건이 있었다.</td></tr>
+  <tr><td>R05-A24</td><td>같은 이름의 정리를 가진 다른 Lake 프로젝트가 이 모델을 의존해 빌드된다.</td><td class="pass">통과</td><td>임시 프로젝트 빌드가 종료 0, 경고·오류 0줄, 원격 복제 0줄이었다.</td></tr>
+  <tr><td>R05-A29</td><td>모든 모듈이 오류와 경고 없이 빌드되고 경고를 끄는 설정이 없다.</td><td class="pass">통과</td><td>깨끗한 사본에서 경고 설정 0건, R05 빌드 종료 0과 경고·오류 0줄, 소스 14개 가운데 빌드되지 않은 것 0개였다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>실행한 방법</b> 확인 1~6</summary>
+  <p>T05_01의 "공통 설정"과 확인 1~6의 코드 블록을 문서에서 그대로 뽑아 한 pwsh에서 차례로 실행했다. 바꾼 것은 도구 위치의 자리표시자를 넣은 것과 출력을 따로 모은 것뿐이며, <code>example</code>과 증명은 고치지 않았다. 저장소의 파일이 아니라 임시 폴더의 사본에서 빌드했다.</p>
+</details>
+<details>
+  <summary><b>R05-A29</b> 깨끗한 사본 빌드(확인 1)</summary>
+  <p><code>warning settings: 0</code>. 네 폴더 모두 <code>exit 0, warnings/errors: 0</code>이고 <code>not built: 0</code>이다(소스 R01 12개, R03 11개, R04 12개, R05 14개).</p>
+</details>
+<details>
+  <summary><b>R05-A4·A9·A11·A14·A20·A21</b> 정리(확인 2, 3)</summary>
+  <p>확인 2는 <code>axioms exit 0</code>이며 <code>«R05-R4»</code>, <code>«R05-R9»</code>, <code>«R05-R11»</code>, <code>«R05-R13»</code>, <code>«R05-R17»</code>, <code>«R05-R18»</code>의 공리는 모두 <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>뿐이다. 확인 3은 출력 없이 <code>exit 0</code>이다.</p>
+</details>
+<details>
+  <summary><b>R05-A1~A3, A5~A8, A10, A12, A13, A15~A19, A22, A23</b> 정의(확인 4, 5)</summary>
+  <p>확인 4는 <code>exit 0</code>이고 오류가 없다. 쓰지 않는 <code>simp</code> 인자를 알리는 <code>warning:</code>이 11건 있었고, 태스크가 정한 대로 판정에 쓰지 않았다. 확인 5는 10줄이 모두 1이다.</p>
+  <p>검증 방법의 한계: 짐벌 어림(R05-A22)의 <code>example</code>은 기운 노즐의 좌표를 정하는 <code>Gimbal.axesAt</code>을 식의 양쪽에 같은 이름으로 쓰므로, 그 정의의 내용은 이 확인이 따로 가르지 않는다. 판정은 태스크가 적은 방법대로 했다.</p>
+</details>
+<details>
+  <summary><b>R05-A24</b> 가져다 쓰는 프로젝트(확인 6)</summary>
+  <p><code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 이 보고서는 모델이 스펙의 전제와 같은지와 모델의 성질을 확인한 것이며, 전제가 게임과 같은지는 다루지 않는다. 게임에서 읽은 값과의 대조는 V05_02에 있다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh, Lean 4.37.1(MCP 도구 <code>lean-4.37.1</code>), 공유 Mathlib(MCP 도구 <code>mathlib-4.37.1</code>). 게임은 실행하지 않았다.</li>
+    <li>확인에 쓴 임시 폴더는 지웠다. 확인하면서 저장소의 <code>lean/</code> 파일은 바꾸지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,12 @@
+name = "attitudeModel"
+defaultTargets = ["AttitudeModel", "AttitudeRequirements"]
+
+[[require]]
+name = "propulsionModel"
+path = "../../R04_추진과_질량_변화/lean"
+
+[[lean_lib]]
+name = "AttitudeModel"
+
+[[lean_lib]]
+name = "AttitudeRequirements"

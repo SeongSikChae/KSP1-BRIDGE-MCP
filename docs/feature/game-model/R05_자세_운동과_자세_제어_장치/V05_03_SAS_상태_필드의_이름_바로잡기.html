@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V05_03 SAS 상태 필드의 이름 바로잡기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V05_03 SAS 상태 필드의 이름 바로잡기</h1>
+
+<div class="summary">
+  <p><strong>SAS 상태 필드의 이름을 <code>isYielding</code>으로 바꾼 뒤에도 SAS 식의 수용 기준과 경고 없는 빌드 기준 6개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 6</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T05_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-24</td></tr>
+  <tr><th>확인한 커밋</th><td>a011e98 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R05-A15</td><td>안정 유지와 방향 유지의 오차 식이 전제 12와 같다.</td><td class="pass">통과</td><td>이름만 바꾼 확인 4가 종료 0이었고, 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A16</td><td>SAS의 이득, 조정 배율, 한계, 입력의 식이 전제 13과 같다.</td><td class="pass">통과</td><td>이름만 바꾼 확인 4가 종료 0이었고, 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A17</td><td>미리 멈춤의 조건과 결과가 전제 14와 같다.</td><td class="pass">통과</td><td>이름만 바꾼 확인 4가 종료 0이었고, 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A18</td><td>빠르게 돌 때와 플레이어가 조종할 때의 동작이 전제 15와 같다.</td><td class="pass">통과</td><td>이름만 바꾼 확인 4가 종료 0이었고, 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A19</td><td>다시 붙잡음과 SAS를 켤 때의 상태가 전제 16과 같다.</td><td class="pass">통과</td><td>이름만 바꾼 확인 4가 종료 0이었고, 해당 절에 오류가 없었다.</td></tr>
+  <tr><td>R05-A29</td><td>모든 모듈이 오류와 경고 없이 빌드되고 경고를 끄는 설정이 없다.</td><td class="pass">통과</td><td>깨끗한 사본에서 경고 설정 0건, R05 빌드 종료 0과 경고·오류 0줄, 소스 14개 가운데 빌드되지 않은 것 0개였다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>실행한 방법</b> T05_03 "실행 순서"</summary>
+  <p>T05_01의 "공통 설정" 블록과 T05_03의 "실행 순서" 2 블록을 문서에서 그대로 뽑아 한 pwsh에서 실행했다. 바꾼 것은 도구 위치의 자리표시자를 넣은 것뿐이다. 저장소의 파일이 아니라 임시 폴더의 사본에서 빌드했다.</p>
+</details>
+<details>
+  <summary><b>R05-A29</b> 깨끗한 사본 빌드(확인 1)</summary>
+  <p><code>warning settings: 0</code>. 네 폴더 모두 <code>exit 0, warnings/errors: 0</code>이고 <code>not built: 0</code>이다(소스 R01 12개, R03 11개, R04 12개, R05 14개). <code>V05_01</code> 뒤에 고친 <code>lean/</code>의 설명 주석도 이 빌드에 들어 있다.</p>
+</details>
+<details>
+  <summary><b>R05-A15~A19</b> 정의(확인 4)</summary>
+  <p><code>renamed: 4</code>이고, 만든 확인 파일에는 <code>isYielding</code>이 4곳, <code>isBraking</code>이 0곳이었다. 확인 4는 <code>exit 0</code>이며 오류가 없다. 쓰지 않는 <code>simp</code> 인자를 알리는 <code>warning:</code>이 11건 있었고, 태스크가 따르는 T05_01 "확인 4"대로 판정에 쓰지 않았다. 확인 4의 다른 절에서도 오류는 없었다.</p>
+</details>
+<details>
+  <summary><b>단계 1</b> 필드의 이름과 설명</summary>
+  <p>T05_03 단계 1의 확인 명령은 정해진 7줄을 그 차례로만 냈다.</p>
+</details>
+<details>
+  <summary><b>V05_01과의 관계</b> 판정에 쓰지 않은 대조</summary>
+  <p><code>V05_01</code> 때의 저장 지점과 견주면 <code>lean/</code>의 달라진 곳은 설명 주석과 이 필드 이름뿐이다. <code>V05_01</code>의 확인 5가 찾는 설명 문구 10개는 지금 파일에도 모두 1건씩 있고, 옛 이름은 <code>lean/</code>의 지역 값 말고 남은 곳이 없다. <code>T05_01</code>은 이어받은 태스크라 <code>V05_01</code>은 그대로 둔다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>단계 1 확인, 확인 1, 이름을 바꾼 확인 4, 임시 폴더 삭제</td><td>95초</td><td>종료 0, 빌드 4개 폴더 모두 종료 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 이 보고서는 모델이 스펙의 전제와 같은지를 확인한 것이며, 전제가 게임과 같은지는 다루지 않는다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh, Lean 4.37.1(MCP 도구 <code>lean-4.37.1</code>), 공유 Mathlib(MCP 도구 <code>mathlib-4.37.1</code>). 게임은 실행하지 않았다.</li>
+    <li>확인에 쓴 임시 폴더는 지웠다. 확인을 실행하는 동안 이 스펙 폴더의 파일(빌드 산출물 제외)은 해시가 그대로였다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
