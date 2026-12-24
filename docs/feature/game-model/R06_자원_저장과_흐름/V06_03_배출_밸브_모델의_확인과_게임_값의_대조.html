@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V06_03 배출 밸브 모델의 확인과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V06_03 배출 밸브 모델의 확인과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>배출 밸브 모델의 정의는 <code>R06</code> 전제와 같고 두 정리의 증명이 끝났으며, 게임 비행에서 읽은 값과 대략 같아 수용 기준 9개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 9</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T06_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-25</td></tr>
+  <tr><th>확인한 커밋</th><td>fffb612 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R06-A22</td><td>같은 요구사항 ID 이름의 정리를 가진 다른 Lake 프로젝트가 <code>lean/</code>을 상대 경로로 의존해 빌드된다.</td><td class="pass">통과</td><td><code>«R06-R1»</code>~<code>«R06-R30»</code>을 가진 임시 프로젝트의 <code>lake build</code>가 종료 0, 경고·오류 0건, 내려받기 0건이었다.</td></tr>
+  <tr><td>R06-A23</td><td><code>lean/</code>의 모든 모듈이 경고 없이 빌드되고 경고를 끄는 설정을 쓰지 않는다.</td><td class="pass">통과</td><td>깨끗한 사본의 <code>lake build</code>가 종료 0, 경고·오류 0건이었고, 원본 8개가 모두 빌드됐으며 경고를 끄는 설정은 0건이었다.</td></tr>
+  <tr><td>R06-A26</td><td>자원마다 한 프레임에 요구하는 양의 식이 전제 14와 같다.</td><td class="pass">통과</td><td>이 기준의 <code>example</code> 6개를 담은 정의 확인 파일이 종료 0, <code>error</code> 0건이었다.</td></tr>
+  <tr><td>R06-A27</td><td>두 배출 방식이 쓰는 탱크가 전제 15와 같다.</td><td class="pass">통과</td><td>이 기준의 <code>example</code> 2개가 같은 실행에서 오류 없이 통과했다.</td></tr>
+  <tr><td>R06-A28</td><td>버릴 수 있는 자원 다섯과 배출 비추력, 흐름 방식, 밀도가 전제 16, 4와 같다.</td><td class="pass">통과</td><td>이 기준의 <code>example</code> 3개가 같은 실행에서 오류 없이 통과했다.</td></tr>
+  <tr><td>R06-A29</td><td>배출 밸브의 힘을 구하는 식이 전제 17, 18과 같다.</td><td class="pass">통과</td><td>이 기준의 <code>example</code> 7개가 같은 실행에서 오류 없이 통과했다.</td></tr>
+  <tr><td>R06-A30</td><td><code>«R06-R28»</code>이 힘과 줄어든 질량의 관계, 힘의 방향, 넉넉하면 힘이 일정함을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0 뒤 공리는 <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>뿐이었고, 수용 기준의 말을 다시 적은 <code>example</code> 2개가 종료 0이었다.</td></tr>
+  <tr><td>R06-A31</td><td><code>«R06-R29»</code>가 밸브가 쓰는 탱크가 비는 시각의 양방향과 "부품" 방식의 100 / 배출 비율초를 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>공리는 위 셋뿐이었고, <code>after</code>의 뜻과 수용 기준의 말을 다시 적은 <code>example</code> 2개가 같은 실행에서 종료 0이었다.</td></tr>
+  <tr><td>R06-A32</td><td>전제 20의 비행에서 모델의 남은 양, 비는 시간, 속도 변화가 읽은 값과 대략 같다.</td><td class="pass">통과</td><td>1000프레임을 계산한 비교 파일이 종료 0, 줄 8개가 모두 <code>pass</code>였다. 남은 양은 모두 0, 비는 데 1000프레임, 속도 변화는 92.897 m/s(읽은 값 92.82)였다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R06-A23</b> 깨끗한 사본 빌드</summary>
+  <p><code>R01</code>·<code>R03</code>·<code>R04</code>·<code>R06</code>의 <code>lean/</code>을 <code>.lake</code> 없이 임시 폴더에 복사하고 공유 Mathlib에 연결한 뒤 <code>lake build ResourceModel ResourceRequirements</code>를 돌렸다. 출력은 <code>warning settings: 0</code>, <code>R06 exit 0, warnings/errors: 0</code>, <code>sources 8, not built: 0</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R06-A26~A29</b> 정의</summary>
+  <p>태스크 "확인 4"의 파일을 <code>lake env lean</code>으로 돌렸다. <code>definitions exit 0</code>이고 다른 출력이 없었다.</p>
+</details>
+<details>
+  <summary><b>R06-A30, A31</b> 정리</summary>
+  <p>"확인 2"의 <code>#print axioms</code>는 <code>axioms exit 0</code>, "확인 3"은 <code>statements exit 0</code>이고 다른 출력이 없었다. 정리가 두는 가정(부품이 한 번씩만 드는 것 등)은 태스크 "위험"에 적힌 것이며, 확인 3의 문장이 그 가정 아래에서 증명됐다.</p>
+</details>
+<details>
+  <summary><b>R06-A22</b> 가져다 쓰는 프로젝트</summary>
+  <p>"확인 5"의 임시 프로젝트 <code>useResource</code>가 정의 <code>DrainValve.frame</code>과 정리 <code>stock_drainable_isp</code>, <code>drain_empties_at</code> 등을 썼다. 출력은 <code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R06-A32</b> 비교 계산</summary>
+  <p>"확인 6"의 파일이 <code>compare exit 0</code>, <code>error</code> 줄 0건이었다. 통과를 가르는 폭은 남은 양 0.5단위, 비는 시간 1프레임, 속도 변화 0.5 m/s이며 속도 변화의 차이는 약 0.08 m/s였다.</p>
+  <p>비교 파일의 기체, 자원을 뺀 질량, 처음 양, 배출 비율과 방식, 프레임 수, 읽은 값은 <code>R06</code> "비행에서 읽은 값"의 배출 밸브 부분과 읽어 견주어 같았다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 깨끗한 사본 빌드(<code>R06</code>과 의존하는 모델)</td><td>68초</td><td>종료 0, 경고·오류 0건</td></tr>
+  <tr><td>확인 2: 공리</td><td>5초</td><td>종료 0</td></tr>
+  <tr><td>확인 3: 정리가 말하는 것</td><td>5초</td><td>종료 0</td></tr>
+  <tr><td>확인 4: 정의</td><td>5초</td><td>종료 0</td></tr>
+  <tr><td>확인 5: 가져다 쓰는 프로젝트</td><td>7초</td><td>종료 0, 경고·오류 0건</td></tr>
+  <tr><td>확인 6: 비교 계산</td><td>5초</td><td>종료 0, 줄 8개 모두 <code>pass</code></td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 게임은 다시 실행하지 않았고, 읽은 값은 <code>R06</code> 전제 20에 적힌 2026-12-25 비행의 값이다. 비교 폭이 가르지 못하는 것은 태스크 "위험"에 있으며, 힘의 식과 방향은 정의와 정리의 확인(<code>R06-A29</code>, <code>R06-A30</code>)이 맡는다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh 7.7.1, Lean 4.37.1(MCP 도구 문서 <code>lean-4.37.1</code>), 공유 Mathlib(<code>mathlib-4.37.1</code>). 내려받기와 게임 실행은 하지 않았다.</li>
+    <li>확인 파일과 명령은 태스크 문서의 코드 블록을 스크립트로 그대로 뽑아 자리표시자를 채운 뒤 pwsh 한 프로세스에서 돌렸다(걸린 시간과 임시 폴더 경로를 찍는 줄, Lean 파일을 임시 폴더에 두는 줄만 더했다).</li>
+    <li>임시 폴더는 지웠다. 저장소 <code>docs/feature/game-model</code>의 파일(<code>.lake</code> 밖 178개)은 확인 전후의 해시가 같았고, <code>docs</code> 아래 <code>.lake</code> 폴더 수는 11개 그대로였다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
