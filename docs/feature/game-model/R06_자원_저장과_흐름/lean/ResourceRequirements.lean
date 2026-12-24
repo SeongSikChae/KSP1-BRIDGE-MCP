@@ -157,3 +157,41 @@ theorem «R06-R19» : ∀ (parts : List (Nat × ℝ)) (tanks : List (Tank ℝ)),
   fun parts tanks once inside =>
     ⟨fun s q density same => draw_lightens s q parts tanks once inside density same,
       fun u hu h same => engine_lightens u hu parts tanks h once inside same⟩
+
+/-- `R06-R28`: 순정 자원을 버린 프레임에 밸브가 내는 힘 × 프레임의 길이는 5 × 표준 중력 × 줄어든 기체의 질량이고 밸브의 앞
+방향이다. 자원마다 탱크가 넉넉하면 힘은 버리는 빠르기로만 정해진다. -/
+theorem «R06-R28» : ∀ (v : DrainValve ℝ) (w : Plumbing) (i : DrainInput ℝ)
+    (parts : List (Nat × ℝ)) (tanks : List (Tank ℝ)), (∀ r ∈ v.chosen, r ∈ stockDrainables) →
+    i.isOnRails = false → 0 < i.dt →
+    (parts.map (·.1)).Nodup → (∀ t ∈ tanks, t.part ∈ parts.map (·.1)) →
+    (∀ r ∈ v.chosen, ∀ t ∈ tanks, t.resource = r.kind.name → t.density = r.kind.density) →
+    i.dt • (v.frame w i tanks).force =
+      (5 * standardGravity *
+        (craftMass parts tanks - craftMass parts (v.frame w i tanks).tanks)) • v.direction ∧
+    (i.isOn = true → 0 ≤ v.percent → (v.chosen.map (·.kind.name)).Nodup → HasRoom tanks →
+      (∀ r ∈ v.chosen, v.rate tanks r * i.dt ≤ (v.supply w r).stored tanks) →
+      (v.frame w i tanks).force =
+        (5 * standardGravity * (v.chosen.map fun r => v.rate tanks r * r.kind.density).sum) •
+          v.direction) :=
+  fun v w i parts tanks stock flies hd once inside dense =>
+    have same := fun r hr => stock_drainable_isp r (stock r hr)
+    ⟨drain_momentum v w i 5 same flies hd parts tanks once inside dense,
+      fun on hp names h enough => drain_steady v w i 5 same on flies hd hp names tanks h enough⟩
+
+/-- `R06-R29`: 켜진 밸브가 자원을 버릴 때 쓰는 탱크는 지난 시간이 거기 든 양 / (밸브가 붙은 부품의 용량 × 비율 / 100)에
+이르렀을 때, 그리고 그때부터만 모두 비어 있다. 밸브가 붙은 부품의 탱크만 쓰고 가득 차 있었으면 그 시간은 100 / 비율이다. -/
+theorem «R06-R29» : ∀ (v : DrainValve ℝ) (w : Plumbing) (inputs : List (DrainInput ℝ))
+    (tanks : List (Tank ℝ)), 0 < v.percent → (v.chosen.map (·.kind.name)).Nodup →
+    (∀ i ∈ inputs, i.isOn = true ∧ 0 ≤ i.dt) → HasRoom tanks →
+    ∀ r ∈ v.chosen, 0 < v.parentCapacity tanks r →
+    ((∀ t ∈ v.after w inputs tanks, (v.supply w r).uses t = true → t.amount = 0) ↔
+      (v.supply w r).stored tanks / (v.parentCapacity tanks r * v.percent / 100) ≤
+        (inputs.map (·.dt)).sum) ∧
+    (v.isParentOnly = true →
+      (∀ t ∈ tanks, t.part = v.parent → t.resource = r.kind.name →
+        t.isLocked = false ∧ t.amount = t.capacity) →
+      ((∀ t ∈ v.after w inputs tanks, (v.supply w r).uses t = true → t.amount = 0) ↔
+        100 / v.percent ≤ (inputs.map (·.dt)).sum)) :=
+  fun v w inputs tanks hp names on h r hr hc =>
+    ⟨drain_empties_at v w hp names r hr inputs on tanks h hc,
+      full_parent_empties_at v w hp names r hr inputs on tanks h hc⟩

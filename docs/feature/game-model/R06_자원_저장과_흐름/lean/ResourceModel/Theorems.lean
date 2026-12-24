@@ -6,6 +6,7 @@ public import PropulsionModel.Theorems
 public import ResourceModel.Reach
 public import ResourceModel.Feed
 public import ResourceModel.Transfer
+public import ResourceModel.Drain
 
 /-! 다른 증명이 가져다 쓰는 정리. 요구사항 ID 이름의 정리는 `ResourceRequirements`에 있다. -/
 
@@ -1715,5 +1716,284 @@ theorem engine_lightens (u : FedEngine ℝ) (hu : u.IsSound) (parts : List (Nat 
       received_least _ _ t0 _ h, min_eq_left ht]
     show _ - t * f.density - _ = _ - (t * f.density + _)
     ring
+
+/-! ## 배출 밸브 -/
+
+private theorem num_hundred : @OfNat.ofNat ℝ 100 (wholeLiteral 100) = (100 : ℝ) := by
+  show ((100 : ℕ) : ℝ) = 100
+  norm_num
+
+private theorem num_five : @OfNat.ofNat ℝ 5 (wholeLiteral 5) = (5 : ℝ) := by
+  show ((5 : ℕ) : ℝ) = 5
+  norm_num
+
+private theorem vec_ext {a b : V3 ℝ} (hx : a.x = b.x) (hy : a.y = b.y) (hz : a.z = b.z) : a = b := by
+  cases a; cases b; simp_all
+
+private theorem smul_add_vec (c a : ℝ) (d f : V3 ℝ) : c • (a • d + f) = (c * a) • d + c • f :=
+  vec_ext (by show c * (a * d.x + f.x) = c * a * d.x + c * f.x; ring)
+    (by show c * (a * d.y + f.y) = c * a * d.y + c * f.y; ring)
+    (by show c * (a * d.z + f.z) = c * a * d.z + c * f.z; ring)
+
+private theorem smul_two (a b : ℝ) (d : V3 ℝ) : a • d + b • d = (a + b) • d :=
+  vec_ext (by show a * d.x + b * d.x = (a + b) * d.x; ring)
+    (by show a * d.y + b * d.y = (a + b) * d.y; ring)
+    (by show a * d.z + b * d.z = (a + b) * d.z; ring)
+
+private theorem smul_none (c : ℝ) (d : V3 ℝ) : c • (zeroVector : V3 ℝ) = (0 : ℝ) • d :=
+  vec_ext (by show c * @OfNat.ofNat ℝ 0 (wholeLiteral 0) = 0 * d.x; rw [num_zero]; ring)
+    (by show c * @OfNat.ofNat ℝ 0 (wholeLiteral 0) = 0 * d.y; rw [num_zero]; ring)
+    (by show c * @OfNat.ofNat ℝ 0 (wholeLiteral 0) = 0 * d.z; rw [num_zero]; ring)
+
+private theorem zero_vec (d : V3 ℝ) : (zeroVector : V3 ℝ) = (0 : ℝ) • d :=
+  vec_ext (by show @OfNat.ofNat ℝ 0 (wholeLiteral 0) = 0 * d.x; rw [num_zero]; ring)
+    (by show @OfNat.ofNat ℝ 0 (wholeLiteral 0) = 0 * d.y; rw [num_zero]; ring)
+    (by show @OfNat.ofNat ℝ 0 (wholeLiteral 0) = 0 * d.z; rw [num_zero]; ring)
+
+theorem stock_drainable_isp (r : DrainableResource ℝ) (h : r ∈ stockDrainables) : r.isp = 5 := by
+  obtain ⟨k, -, rfl⟩ := List.mem_map.1 h
+  exact num_five
+
+private theorem supply_resource (v : DrainValve ℝ) (w : Plumbing) (r : DrainableResource ℝ) :
+    (v.supply w r).resource = r.kind.name := by
+  unfold DrainValve.supply
+  split_ifs
+  · rfl
+  · cases r.kind.mode <;> rfl
+
+private theorem uses_resource (v : DrainValve ℝ) (w : Plumbing) (r : DrainableResource ℝ)
+    (t : Tank ℝ) (h : (v.supply w r).uses t = true) : t.resource = r.kind.name := by
+  unfold Supply.uses at h
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  rw [h.1.1, supply_resource]
+
+private theorem parentCapacity_eq (v : DrainValve ℝ) (tanks : List (Tank ℝ))
+    (r : DrainableResource ℝ) : v.parentCapacity tanks r =
+      (tanks.map fun t => if t.part = v.parent ∧ t.resource = r.kind.name then t.capacity else 0).sum := by
+  unfold DrainValve.parentCapacity
+  rw [total_eq, sum_filter]
+  simp
+
+private theorem shape_drawTank (s : Supply) (q : ℝ) (tanks : List (Tank ℝ)) (t : Tank ℝ) :
+    (s.drawTank q tanks t).resource = t.resource ∧
+      (s.drawTank q tanks t).capacity = t.capacity := by
+  unfold Supply.drawTank; split_ifs <;> exact ⟨rfl, rfl⟩
+
+private theorem rate_eq (v : DrainValve ℝ) (tanks : List (Tank ℝ)) (r : DrainableResource ℝ) :
+    v.rate tanks r = v.parentCapacity tanks r * v.percent / 100 := by
+  unfold DrainValve.rate; rw [num_hundred]
+
+private theorem rate_draw (v : DrainValve ℝ) (s : Supply) (q : ℝ) (tanks : List (Tank ℝ))
+    (r : DrainableResource ℝ) : v.rate (s.draw q tanks) r = v.rate tanks r := by
+  rw [rate_eq, rate_eq, parentCapacity_eq, parentCapacity_eq, Supply.draw, List.map_map]
+  congr 3
+  refine List.map_congr_left fun t _ => ?_
+  simp only [Function.comp, (fields_drawTank s q tanks t).1, (shape_drawTank s q tanks t).1,
+    (shape_drawTank s q tanks t).2]
+
+/-- 탱크의 양과 용량이 0 이상이다. -/
+def HasRoom (tanks : List (Tank ℝ)) : Prop := ∀ t ∈ tanks, 0 ≤ t.amount ∧ 0 ≤ t.capacity
+
+private theorem HasRoom.stocked {tanks : List (Tank ℝ)} (h : HasRoom tanks) : IsStocked tanks :=
+  fun t ht => (h t ht).1
+
+private theorem draw_hasRoom (s : Supply) (q : ℝ) (hq : 0 ≤ q) (tanks : List (Tank ℝ))
+    (h : HasRoom tanks) : HasRoom (s.draw q tanks) := by
+  intro t ht
+  refine ⟨draw_stocked s q hq tanks h.stocked t ht, ?_⟩
+  obtain ⟨u, hu, rfl⟩ := List.mem_map.1 ht
+  rw [(shape_drawTank s q tanks u).2]
+  exact (h u hu).2
+
+private theorem rate_nonneg (v : DrainValve ℝ) (hp : 0 ≤ v.percent) (tanks : List (Tank ℝ))
+    (h : HasRoom tanks) (r : DrainableResource ℝ) : 0 ≤ v.rate tanks r := by
+  rw [rate_eq, parentCapacity_eq]
+  refine div_nonneg (mul_nonneg (List.sum_nonneg fun x hx => ?_) hp) (by norm_num)
+  obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hx
+  split_ifs
+  exacts [(h t ht).2, le_rfl]
+
+private theorem request_on (v : DrainValve ℝ) (i : DrainInput ℝ) (on : i.isOn = true)
+    (tanks : List (Tank ℝ)) (r : DrainableResource ℝ) :
+    v.request i tanks r = v.rate tanks r * i.dt := by
+  unfold DrainValve.request; rw [ite_eq_left on]
+
+/-- 비추력이 모두 `isp`인 자원을 버린 프레임의 힘 × 프레임 길이는 `isp` × 표준 중력 × 줄어든 질량이다. -/
+theorem drain_momentum (v : DrainValve ℝ) (w : Plumbing) (i : DrainInput ℝ) (isp : ℝ)
+    (same : ∀ r ∈ v.chosen, r.isp = isp) (flies : i.isOnRails = false) (hd : 0 < i.dt)
+    (parts : List (Nat × ℝ)) (tanks : List (Tank ℝ)) (once : (parts.map (·.1)).Nodup)
+    (inside : ∀ t ∈ tanks, t.part ∈ parts.map (·.1))
+    (dense : ∀ r ∈ v.chosen, ∀ t ∈ tanks, t.resource = r.kind.name → t.density = r.kind.density) :
+    i.dt • (v.frame w i tanks).force =
+      (isp * standardGravity * (craftMass parts tanks - craftMass parts (v.frame w i tanks).tanks)) •
+        v.direction := by
+  unfold DrainValve.frame
+  revert same dense
+  generalize v.chosen = rs
+  intro same dense
+  induction rs generalizing tanks with
+  | nil =>
+    show i.dt • (zeroVector : V3 ℝ) = _
+    rw [smul_none _ v.direction]
+    simp [DrainValve.frameFrom]
+  | cons r rs ih =>
+    have rest := ih ((v.supply w r).draw (v.request i tanks r) tanks) (inside_draw _ _ _ _ inside)
+      (fun x hx => same x (List.mem_cons_of_mem _ hx)) (fun x hx t ht hn => by
+        obtain ⟨u, hu, rfl⟩ := List.mem_map.1 ht
+        rw [(shape_drawTank _ _ _ u).1] at hn
+        rw [(fields_drawTank _ _ _ u).2]
+        exact dense x (List.mem_cons_of_mem _ hx) u hu hn)
+    have light := draw_lightens (v.supply w r) (v.request i tanks r) parts tanks once inside
+      r.kind.density fun t ht hu =>
+        dense r List.mem_cons_self t ht (uses_resource v w r t hu)
+    simp only [DrainValve.frameFrom, flies, Bool.false_eq_true, ↓reduceIte]
+    rw [smul_add_vec, rest, smul_two, light, same r List.mem_cons_self]
+    congr 1
+    field_simp
+    ring
+
+/-- 자원마다 탱크가 넉넉하면 밸브의 힘은 남은 양이나 프레임의 길이와 상관없다. -/
+theorem drain_steady (v : DrainValve ℝ) (w : Plumbing) (i : DrainInput ℝ) (isp : ℝ)
+    (same : ∀ r ∈ v.chosen, r.isp = isp) (on : i.isOn = true) (flies : i.isOnRails = false)
+    (hd : 0 < i.dt) (hp : 0 ≤ v.percent) (once : (v.chosen.map (·.kind.name)).Nodup)
+    (tanks : List (Tank ℝ)) (h : HasRoom tanks)
+    (enough : ∀ r ∈ v.chosen, v.rate tanks r * i.dt ≤ (v.supply w r).stored tanks) :
+    (v.frame w i tanks).force =
+      (isp * standardGravity * (v.chosen.map fun r => v.rate tanks r * r.kind.density).sum) •
+        v.direction := by
+  unfold DrainValve.frame
+  revert same once enough
+  generalize v.chosen = rs
+  intro same once enough
+  induction rs generalizing tanks with
+  | nil =>
+    show (zeroVector : V3 ℝ) = _
+    rw [zero_vec v.direction]
+    simp
+  | cons r rs ih =>
+    rw [List.map_cons, List.nodup_cons] at once
+    have hq := mul_nonneg (rate_nonneg v hp tanks h r) hd.le
+    have apart : ∀ x ∈ rs, (v.supply w r).resource ≠ (v.supply w x).resource := fun x hx e => by
+      rw [supply_resource, supply_resource] at e
+      exact once.1 (e ▸ List.mem_map_of_mem (f := fun y : DrainableResource ℝ => y.kind.name) hx)
+    have rest := ih ((v.supply w r).draw (v.rate tanks r * i.dt) tanks) (draw_hasRoom _ _ hq _ h)
+      (fun x hx => same x (List.mem_cons_of_mem _ hx)) once.2 fun x hx => by
+        rw [rate_draw, stored_other _ _ (apart x hx)]
+        exact enough x (List.mem_cons_of_mem _ hx)
+    simp only [rate_draw] at rest
+    simp only [DrainValve.frameFrom, flies, Bool.false_eq_true, ↓reduceIte, request_on v i on]
+    rw [rest, smul_two, received_least _ _ hq _ h.stocked,
+      min_eq_left (enough r List.mem_cons_self), same r List.mem_cons_self, List.map_cons,
+      List.sum_cons]
+    congr 1
+    field_simp
+
+private theorem drain_keeps (v : DrainValve ℝ) (w : Plumbing) (i : DrainInput ℝ)
+    (on : i.isOn = true) (hd : 0 ≤ i.dt) (hp : 0 ≤ v.percent) (rs : List (DrainableResource ℝ))
+    (tanks : List (Tank ℝ)) (h : HasRoom tanks) :
+    HasRoom (v.frameFrom w i rs tanks).tanks ∧
+      (∀ x, v.rate (v.frameFrom w i rs tanks).tanks x = v.rate tanks x) ∧
+      ∀ s : Supply, (∀ r ∈ rs, r.kind.name ≠ s.resource) →
+        s.stored (v.frameFrom w i rs tanks).tanks = s.stored tanks := by
+  induction rs generalizing tanks with
+  | nil => exact ⟨h, fun _ => rfl, fun _ _ => rfl⟩
+  | cons r rs ih =>
+    have hq : 0 ≤ v.request i tanks r := by
+      rw [request_on v i on]; exact mul_nonneg (rate_nonneg v hp tanks h r) hd
+    obtain ⟨a, b, c⟩ := ih _ (draw_hasRoom (v.supply w r) _ hq _ h)
+    refine ⟨a, fun x => (b x).trans (rate_draw v _ _ _ x), fun s hs => ?_⟩
+    refine (c s fun x hx => hs x (List.mem_cons_of_mem _ hx)).trans (stored_other _ _ ?_ _ _)
+    rw [supply_resource]; exact hs r List.mem_cons_self
+
+private theorem drain_stored (v : DrainValve ℝ) (w : Plumbing) (i : DrainInput ℝ)
+    (on : i.isOn = true) (hd : 0 ≤ i.dt) (hp : 0 ≤ v.percent) (rs : List (DrainableResource ℝ))
+    (once : (rs.map (·.kind.name)).Nodup) (tanks : List (Tank ℝ)) (h : HasRoom tanks)
+    (r : DrainableResource ℝ) (hr : r ∈ rs) :
+    (v.supply w r).stored (v.frameFrom w i rs tanks).tanks =
+      max 0 ((v.supply w r).stored tanks - v.rate tanks r * i.dt) := by
+  induction rs generalizing tanks with
+  | nil => simp at hr
+  | cons x rs ih =>
+    rw [List.map_cons, List.nodup_cons] at once
+    have hq : 0 ≤ v.request i tanks x := by
+      rw [request_on v i on]; exact mul_nonneg (rate_nonneg v hp tanks h x) hd
+    have room := draw_hasRoom (v.supply w x) _ hq _ h
+    rcases List.mem_cons.1 hr with rfl | hr
+    · refine ((drain_keeps v w i on hd hp rs _ room).2.2 _ fun y hy e => ?_).trans ?_
+      · rw [supply_resource] at e
+        exact once.1 (e ▸ List.mem_map_of_mem (f := fun y : DrainableResource ℝ => y.kind.name) hy)
+      · rw [stored_draw _ _ hq _ h.stocked, request_on v i on]
+    · refine (ih once.2 _ room hr).trans ?_
+      rw [rate_draw, stored_other]
+      rw [supply_resource, supply_resource]
+      exact fun e =>
+        once.1 (e ▸ List.mem_map_of_mem (f := fun y : DrainableResource ℝ => y.kind.name) hr)
+
+private theorem drain_over (v : DrainValve ℝ) (w : Plumbing) (hp : 0 ≤ v.percent)
+    (once : (v.chosen.map (·.kind.name)).Nodup) (r : DrainableResource ℝ) (hr : r ∈ v.chosen)
+    (inputs : List (DrainInput ℝ)) (on : ∀ i ∈ inputs, i.isOn = true ∧ 0 ≤ i.dt)
+    (tanks : List (Tank ℝ)) (h : HasRoom tanks) :
+    HasRoom (v.after w inputs tanks) ∧ (v.supply w r).stored (v.after w inputs tanks) =
+      max 0 ((v.supply w r).stored tanks - v.rate tanks r * (inputs.map (·.dt)).sum) := by
+  induction inputs generalizing tanks with
+  | nil => exact ⟨h, by simp [DrainValve.after, stored_nonneg _ _ h.stocked]⟩
+  | cons i inputs ih =>
+    obtain ⟨hi, hd⟩ := on i List.mem_cons_self
+    obtain ⟨room, rates, -⟩ := drain_keeps v w i hi hd hp v.chosen tanks h
+    have rest := ih (fun x hx => on x (List.mem_cons_of_mem _ hx)) _ room
+    refine ⟨rest.1, rest.2.trans ?_⟩
+    have total0 : 0 ≤ v.rate tanks r * (inputs.map (·.dt)).sum :=
+      mul_nonneg (rate_nonneg v hp tanks h r) (List.sum_nonneg fun x hx => by
+        obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
+        exact (on j (List.mem_cons_of_mem _ hj)).2)
+    rw [rates, drain_stored v w i hi hd hp v.chosen once tanks h r hr, List.map_cons,
+      List.sum_cons, mul_add]
+    rcases le_total ((v.supply w r).stored tanks - v.rate tanks r * i.dt) 0 with c | c
+    · rw [max_eq_left c, max_eq_left (by linarith), max_eq_left (by linarith)]
+    · rw [max_eq_right c, sub_sub]
+
+/-- 켜진 밸브가 자원 `r`을 버릴 때 쓰는 탱크는 든 양 / 버리는 빠르기의 시간이 지났을 때, 그리고 그때부터만 모두 비어
+있다. -/
+theorem drain_empties_at (v : DrainValve ℝ) (w : Plumbing) (hp : 0 < v.percent)
+    (once : (v.chosen.map (·.kind.name)).Nodup) (r : DrainableResource ℝ) (hr : r ∈ v.chosen)
+    (inputs : List (DrainInput ℝ)) (on : ∀ i ∈ inputs, i.isOn = true ∧ 0 ≤ i.dt)
+    (tanks : List (Tank ℝ)) (h : HasRoom tanks) (hc : 0 < v.parentCapacity tanks r) :
+    (∀ t ∈ v.after w inputs tanks, (v.supply w r).uses t = true → t.amount = 0) ↔
+      (v.supply w r).stored tanks / (v.parentCapacity tanks r * v.percent / 100) ≤
+        (inputs.map (·.dt)).sum := by
+  obtain ⟨room, left⟩ := drain_over v w hp.le once r hr inputs on tanks h
+  have rate0 : 0 < v.parentCapacity tanks r * v.percent / 100 := by positivity
+  rw [rate_eq] at left
+  have none : (∀ t ∈ v.after w inputs tanks, (v.supply w r).uses t = true → t.amount = 0) ↔
+      (v.supply w r).stored (v.after w inputs tanks) = 0 := by
+    rw [stored_eq, sum_zero_iff _ fun x hx => ?_]
+    · simp only [List.forall_mem_map, ite_eq_right_iff]
+    · obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hx
+      split_ifs
+      exacts [(room t ht).1, le_rfl]
+  rw [none, left, max_eq_left_iff, sub_nonpos, div_le_iff₀ rate0, mul_comm]
+
+/-- 밸브가 붙은 부품의 탱크만 쓰고 그 탱크가 가득 차 있었으면, 100 / 비율의 시간이 지났을 때 빈다. -/
+theorem full_parent_empties_at (v : DrainValve ℝ) (w : Plumbing) (hp : 0 < v.percent)
+    (once : (v.chosen.map (·.kind.name)).Nodup) (r : DrainableResource ℝ) (hr : r ∈ v.chosen)
+    (inputs : List (DrainInput ℝ)) (on : ∀ i ∈ inputs, i.isOn = true ∧ 0 ≤ i.dt)
+    (tanks : List (Tank ℝ)) (h : HasRoom tanks) (hc : 0 < v.parentCapacity tanks r)
+    (alone : v.isParentOnly = true)
+    (full : ∀ t ∈ tanks, t.part = v.parent → t.resource = r.kind.name →
+      t.isLocked = false ∧ t.amount = t.capacity) :
+    (∀ t ∈ v.after w inputs tanks, (v.supply w r).uses t = true → t.amount = 0) ↔
+      100 / v.percent ≤ (inputs.map (·.dt)).sum := by
+  rw [drain_empties_at v w hp once r hr inputs on tanks h hc]
+  have all : (v.supply w r).stored tanks = v.parentCapacity tanks r := by
+    rw [stored_eq, parentCapacity_eq]
+    refine congrArg _ (List.map_congr_left fun t ht => ?_)
+    simp only [Supply.uses, DrainValve.supply, alone, ↓reduceIte, FlowMode.supply,
+      Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true']
+    by_cases e : t.part = v.parent ∧ t.resource = r.kind.name
+    · obtain ⟨u, f⟩ := full t ht e.1 e.2
+      rw [ite_eq_left ⟨⟨e.2, e.1⟩, u⟩, ite_eq_left e, f]
+    · rw [ite_eq_right e, ite_eq_right fun a => e ⟨a.1.2, a.1.1⟩]
+  rw [all, show v.parentCapacity tanks r / (v.parentCapacity tanks r * v.percent / 100) =
+    100 / v.percent by field_simp]
 
 end ResourceModel
