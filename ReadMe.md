@@ -106,11 +106,16 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `submit_plan`, `get_plan`, `abort_plan` | core | 계획 제출·조회·중단 |
 | `get_flight_events` | core | 단계·계획 이벤트(`since`로 새 이벤트만 읽기) |
 | `list_event_types` | core | `get_flight_events`의 이벤트 종류와 이벤트 필드의 이름·뜻 |
+| `wait_flight_events` | core | `get_flight_events`의 이벤트가 나올 때까지 기다리기(이벤트 종류·계획 번호를 고를 수 있음) |
 | `list_plan_fields` | core | `get_plan`·`submit_plan`의 응답 필드, 계획 종료 사유, `abort_on` 키의 이름·뜻 |
 | `list_step_types` | core | 로드된 단계 종류와 매개변수 |
 | `submit_wait` | wait | `wait` 한 단계 계획 |
-| `get_flight` | flight | 활성 기체의 비행 상태: 위치·고도·속도·궤도 요소·자세·조종 상태·시간 가속·질량·추력·TWR·스테이지 Δv(`include`로 스테이지별 표·자원·천체 상수) |
+| `get_flight` | flight | 활성 기체의 비행 상태: 위치·고도·속도·궤도 요소·자세·조종 상태·시간 가속·질량·추력·TWR·스테이지 Δv(`include`로 스테이지별 표·자원·천체 상수·통신 상태(`comm`)) |
 | `list_flight_fields` | flight | `get_flight`의 응답 필드(`include`로 더하는 부분 포함)의 이름·뜻 |
+| `set_sas`, `set_rcs` | control | 계획 없이 SAS 켜고 끄기(모드 지정), RCS 켜고 끄기·병진 |
+| `set_time_warp` | warp | 계획 없이 시간 가속 바꾸기(레일·물리) |
+| `get_parts`, `invoke_part_event`, `transfer_resource` | parts | 활성 기체의 부품 조회(실행할 수 있는 동작·자원·전개 상태·도킹 포트·낙하산), 부품 동작 실행(태양 전지판 펴기·도킹 해제 등), 부품 사이 자원 옮기기 |
+| `list_targets`, `set_target`, `clear_target`, `get_target` | target | 다른 기체와 로드된 기체의 도킹 포트 목록, 게임의 목표를 기체·도킹 포트·천체로 정하기, 목표 해제, 목표와 상대 값·다음 최근접 조회 |
 | `debug_launch`, `debug_revert`, `debug_space_center` | debug | 검증용 발사·되돌리기·우주센터 이동(에디터 장면의 `debug_launch`는 에디터 승무원 배치를 이어받고, 그 밖의 장면에서는 게임 기본 채우기로 태움) |
 | `debug_set_orbit` | debug | 검증용: 활성 기체를 지정 Ap·Pe·경사각 궤도로 옮김(게임의 궤도 설정 치트) |
 | `debug_list_vessels` | debug | 검증용: 우주센터·비행 장면의 기체 목록(id·이름·종류·상황·천체·로드·소유·활성·거리. 우주센터에서는 활성이 늘 거짓, 거리는 `null`) |
@@ -129,18 +134,19 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `editor_attach_link` | editor | 스트럿·연료관 하나를 시작 부품 표면에 붙이고 끝 부품에 이음(붙일 자리는 `editor_attach_surface`와 같은 `height`·`angle`, 그 자리에서 끝 부품 쪽으로 쏜 10 m 레이가 처음 맞힌 부품이 끝 부품일 때만. 대칭·스테이지 없음) |
 | `editor_remove`, `editor_replace`, `editor_move` | editor | 제거(대칭 짝·아래 부품 포함), 다른 부품으로 교체, 이동·회전 |
 | `editor_get_part_settings`, `editor_set_part_settings` | editor | 에디터에서 바꿀 수 있는 자원 양·모듈 설정(추력 제한, 짐벌, 분리 힘 등) |
+| `editor_get_actions`, `editor_set_action_groups` | editor | 액션 그룹에 넣을 수 있는 부품 동작과 그 동작이 든 그룹 조회, 동작을 액션 그룹에 넣고 빼기 |
 | `editor_get_stages`, `editor_set_stage`, `editor_swap_stages` | editor | 스테이지 조회, 부품 옮기기, 두 스테이지 바꾸기 |
-| `check_ship` | check | 발사 전 조립 점검: 지정 천체 기준 스테이지별 질량·Δv·TWR·연소 시간, 무게중심 어긋남, 구조 경고 8종 |
+| `check_ship` | check | 발사 전 조립 점검: 지정 천체 기준 스테이지별 질량·Δv·TWR·연소 시간, 무게중심 어긋남, 구조 경고(종류는 `list_check_fields`에서 확인) |
 | `list_check_fields` | check | `check_ship`의 응답 필드와 경고 코드의 이름·뜻 |
 | `measure_start`, `measure_stop` | measure | 검증용 계측 시작·끝: 계측 중 물리 프레임마다 활성 기체의 값(조종 상태·입력, 질량·추력, 자세·각속도, 스테이지, 고도·속도)을 모음 |
 | `get_measurement` | measure | 실행 중이거나 가장 최근에 끝난 계측의 항목별 요약(경과 시간 범위 지정 가능)과 표본 목록 |
 | `list_measure_fields` | measure | `measure_start`·`get_measurement`의 측정 항목과 응답 필드의 이름·뜻 |
-| `create_node`, `get_nodes`, `delete_node` | maneuver | 활성 기체의 기동 노드 생성(시각과 Δv 성분, 또는 Ap·Pe·원궤도 목표)·조회(UT 순, 노드 뒤 궤도·예상 연소 시간)·삭제 |
+| `create_node`, `get_nodes`, `delete_node` | maneuver | 활성 기체의 기동 노드 생성(시각과 Δv 성분, 또는 `goal`: Ap·Pe·원궤도, 목표와 만나기, 목표와의 최근접 거리 맞추기)·조회(UT 순, 노드 뒤 궤도·예상 연소 시간)·삭제 |
 | `list_node_fields` | maneuver | `create_node`·`get_nodes`의 응답 필드의 이름·뜻 |
 
 `get_plan`의 실행 중 계획(`current`)에는 진행 값이 붙는다. 계획 경과 시간(`elapsed_s`), 단계 경과 시간(`step_elapsed_s`), timeout까지 남은 시간(`step_timeout_remaining_s`), 단계가 보고한 목표까지 남은 양(`step_progress`, 예: `wait`의 `target_s`·`remaining_s`)이다. 단계가 아직 시작되지 않았으면 단계 값은 `null`이다. 같은 계획 요약을 돌려주는 `submit_plan`·`submit_wait` 응답에도 같은 값이 붙는다.
 
-기본 제어는 별도 도구 없이 계획 단계로 쓴다. 인자는 `list_step_types`에 나온다.
+기본 제어는 계획 단계로 쓴다. 인자는 `list_step_types`에 나온다. 계획 없이 조종할 때는 SAS는 `set_sas`, RCS는 `set_rcs`, 시간 가속은 `set_time_warp`를 쓴다.
 
 | 단계 | 하는 일 |
 |---|---|
@@ -196,10 +202,13 @@ create_node { "at": "apoapsis", "goal": { "circular": true } }
   { "type": "execute_node" } ] }
 ```
 
-- 노드 시각은 `ut`·`in_s`·`at`(`apoapsis`·`periapsis`) 가운데 하나이고, 마지막 노드보다 뒤여야 한다. Δv는 성분(`prograde_mps`·`normal_mps`·`radial_mps`)이나 `goal`(`apoapsis_m`·`periapsis_m`은 진행 성분만, `circular`)로 준다. 목표는 게임이 계산한 노드 뒤 궤도에서 1 m 안으로 맞춘다.
+- 노드 시각은 `ut`·`in_s`·`at`(`apoapsis`·`periapsis`) 가운데 하나이고, 마지막 노드보다 뒤여야 한다. Δv는 성분(`prograde_mps`·`normal_mps`·`radial_mps`)이나 `goal`(`apoapsis_m`·`periapsis_m`은 진행 성분만, `circular`, `intercept`, `closest`)로 준다. `apoapsis_m`·`periapsis_m`·`circular`는 게임이 계산한 노드 뒤 궤도에서 1 m 안으로 맞춘다.
+- `intercept`와 `closest`는 `set_target`으로 정한 기체나 도킹 포트를 보고 계산한다. `intercept`는 진행 성분만으로 노드 뒤 다음 최근접을 10 km 이내로, `closest`는 노드 뒤 다음 최근접을 준 거리(`distance_m`)로 맞춘다. `intercept`에 준 시각은 노드 시각이 아니라 노드를 찾기 시작하는 시각이다.
 - `execute_node`는 연소의 가운데가 노드 시각에 오도록 시작해(예상 연소 시간의 절반 전), 남은 Δv 방향으로 연소하고 `tolerance_mps`(기본 0.5) 이하가 되면 끝내며 노드를 지운다. 판정·자동 스테이징은 `circularize`와 같다. 실행 정확도는 이벤트 `node_executed`에 남는다.
 - 노드 사용은 경력 모드에서 추적소(궤도 예측)와 관제 센터(비행 계획) 등급이 필요하다. 모자라면 도구가 `not_ready`와 시설 이름을 돌려준다.
 - `abort_on.no_thrust`와 함께 쓰지 않는다(위와 같은 이유).
+
+랑데부·도킹 단계는 `approach`(접근)와 `dock`(도킹)이다. `approach`는 주 엔진으로 목표 기체나 목표 도킹 포트 가까이 다가가 멈추고, `dock`은 RCS로 활성 기체의 도킹 포트를 목표 도킹 포트에 맞대어 결합한다. 두 단계 모두 먼저 `set_target`으로 목표를 정해야 한다. 도킹 포트는 활성 기체에서 200 m 안에서만 목표로 정할 수 있으므로, 그보다 멀면 먼저 그 포트가 있는 기체를 목표로 `approach`를 한다.
 
 계획은 이상이 생기면 스스로 끝난다. `abort_on`은 계획 전체에 하나 둔다(예: `{ "steps": [...], "abort_on": { "no_thrust": true } }`).
 
@@ -211,6 +220,9 @@ create_node { "at": "apoapsis", "goal": { "circular": true } }
 | `overheat` | 활성 기체 부품의 온도 비율이 0.95 이상이 됨 | `overheat`, 기본 켜짐 |
 | `tumble` | 각속도 크기가 90°/s 이상인 상태가 0.5초 이어짐 | `tumble`, 기본 꺼짐 |
 | `flip` | 추력이 있고 동압이 2 kPa 이상인 프레임에서 받음각이 30° 이상인 상태가 1초 이어짐 | `flip`, 기본 꺼짐 |
+| `docked` | 계획이 실행되는 동안 활성 기체의 도킹 포트가 다른 기체와 결합함 | 늘 켜짐 |
+
+표에 없는 종료 사유도 있으며, `list_plan_fields`에서 본다.
 
 손실된 부품과 원인은 이벤트 `parts_lost`에, 조건이 맞은 값은 이벤트 `condition_met`에 남는다. 파괴된 활성 기체에는 계획을 제출할 수 없다(`not_ready`).
 
