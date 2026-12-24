@@ -90,9 +90,13 @@ structure ControlSurface (α : Type) where
   /-- 편향각(°). 부호는 벡터를 게임의 왼손 좌표 성분으로 적었을 때의 것이다. -/
   deflection : α
 
+/-- 편향각이 문턱(약 0.1621°) 이상이다. 편향각 절반의 코사인이 1 − 10⁻⁶ 이하인 때다. -/
+def ControlSurface.isDeflected (c : ControlSurface α) : Bool :=
+  !OrderedNum.lt (1 - 0.000001) (Num.cos (c.deflection / 2 * Num.pi / 180))
+
 /-- 움직이는 부분이 전체라고 볼 때의 힘. -/
 def ControlSurface.deflectedForce (c : ControlSurface α) (flow : SurfaceFlow α) : V3 α :=
-  if isSame c.deflection 0 then c.surface.force flow
+  if !c.isDeflected then c.surface.force flow
   else
     let normal := rotateAbout c.hinge c.deflection c.surface.normal
     let input := Num.abs ((unit flow.velocity).dot normal)
