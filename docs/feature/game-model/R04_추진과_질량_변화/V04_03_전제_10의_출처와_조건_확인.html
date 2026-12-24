@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V04_03 전제 10의 출처와 조건 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V04_03 전제 10의 출처와 조건 확인</h1>
+
+<div class="summary">
+  <p><strong>고친 전제 10과 "범위 밖"의 두 방식 엔진 줄은 게임 코드와 맞고, 모델의 따르는 엔진 조건도 전제 10과 같아 <code>R04-A16</code>이 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 1</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T04_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-24</td></tr>
+  <tr><th>확인한 커밋</th><td>9bd4578 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R04-A16</td><td>모델에서 두 방식 엔진의 전환(플레이어의 조작, 저절로 바뀌는 조건, 이끄는 엔진 따르기)과 바뀔 때 두 쪽의 상태가 전제 10과 같다.</td><td class="pass">통과</td><td><code>check.ps1</code>이 <code>check exit 0</code>이고 세 타입이 <code>exit 0</code>, 메서드 13개의 <code>lines</code>가 모두 0이 아니며 판정 표 a~j가 모두 맞았다. <code>model diff exit 0</code> 뒤에 <code>DualMode.lean</code>의 네 줄이 나왔다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R04-A16</b> 게임 코드와 설정, 스펙 문구, 모델의 확인</summary>
+  <p>태스크의 "확인 1"을 실행했다. <code>check.ps1</code>은 태스크 문서의 코드 블록을 그대로 뽑아 썼다.</p>
+  <p><code>lines</code>: <code>SetPrimary</code> 108, <code>SetSecondary</code> 108, <code>ModeEvent</code> 5, <code>OnStart</code> 170, <code>OnUpdate</code> 139, <code>OnAutoSwitch</code> 86, <code>OnAction</code> 50, <code>CanStart</code> 78, <code>FixedUpdate</code> 38, <code>UpdateThrottle</code> 314, <code>ToggleMode</code> 22, <code>DisableAutoSwitch</code> 6, <code>Flameout</code> 50.</p>
+  <p><code>spec</code> 출력: <code>premise 10 rows: 1</code>, <code>listed 10, shown 10, differ 0</code>, <code>out of scope line: 1</code>.</p>
+</details>
+<details>
+  <summary><b>판정 표</b> a~j: 문서의 말과 출력</summary>
+  <table>
+    <tr><th>줄</th><th>견줄 말</th><th>출력에서 본 것</th><th>결과</th></tr>
+    <tr><td>a</td><td>한쪽만 조작을 받는다</td><td><code>OnAction</code>은 <code>runningPrimary</code>가 참이면 <code>primaryEngine</code>만, 아니면 <code>secondaryEngine</code>만 <code>Activate</code>·<code>Shutdown</code>한다.</td><td class="pass">맞음</td></tr>
+    <tr><td>b</td><td>바꿀 때의 점화와 끔</td><td><code>SetPrimary</code>·<code>SetSecondary</code>는 <code>if (fireEvents)</code> 안에서 새 쪽이 점화해 있지 않고 지금 쪽이 점화해 있으면 새 쪽을 켜고, 지금 쪽이 점화해 있으면 끈다. <code>ToggleMode</code>는 <code>HighLogic.LoadedSceneIsFlight</code>를 넘긴다.</td><td class="pass">맞음</td></tr>
+    <tr><td>c</td><td>스로틀 넘기기</td><td><code>if (carryOverThrottle)</code>는 <code>if (fireEvents)</code> 바로 안, 점화 조건의 바깥에 있고 지금 쪽의 <code>currentThrottle</code>을 새 쪽에 넣는다.</td><td class="pass">맞음</td></tr>
+    <tr><td>d</td><td>플레이어가 바꾸면 자동 전환이 꺼진다</td><td><code>ModeEvent</code>는 <code>DisableAutoSwitch()</code> 다음에 <code>ToggleMode()</code>를 부르고, <code>DisableAutoSwitch</code>는 <code>autoSwitch = false</code>로 한다.</td><td class="pass">맞음</td></tr>
+    <tr><td>e</td><td>저절로 바뀌는 조건</td><td><code>OnUpdate</code>는 <code>autoSwitch</code>가 거짓이면 돌아가고, 지금 쪽이 <code>flameout</code>이고 다른 쪽의 <code>CanStart()</code>가 참일 때만 <code>fireEvents: true</code>로 바꾼다. <code>CanStart</code>는 <code>ModifyFlow() &lt; flameoutBar</code>이거나 <code>RequiredPropellantMass(1f)</code>로 구한 양이 <code>CheckDeprived</code>이면 거짓이다(치트의 무한 추진제 갈래는 범위 밖).</td><td class="pass">맞음</td></tr>
+    <tr><td>f</td><td>이끄는 엔진과 따르는 엔진</td><td><code>OnAutoSwitch</code>와 <code>OnUpdate</code>의 돌아가는 조건이 태스크에 적힌 것과 같고, <code>Fire in class</code>와 <code>Fire in OnUpdate</code>가 2로 같으며 둘 다 <code>fireEvents: true</code>로 바꾼 바로 뒤다. 전제 10의 따르는 엔진 문장에 "자동 전환이 켜져 있고"와 "저절로 바뀔 때"가 있다.</td><td class="pass">맞음</td></tr>
+    <tr><td>g</td><td><code>autoSwitchAvailable</code>이 거짓일 때</td><td><code>OnStart</code>의 <code>!autoSwitchAvailable</code> 갈래는 <code>autoSwitch = false</code>로 하고 자동 전환을 켜고 끄는 두 이벤트를 모두 끈다. <code>OnUpdate</code>와 <code>OnAutoSwitch</code>는 <code>autoSwitch</code>가 거짓이면 바꾸지 않는다.</td><td class="pass">맞음</td></tr>
+    <tr><td>h</td><td>지금 방식이 아닌 쪽의 스로틀 갱신</td><td><code>FixedUpdate</code>는 <code>TimeWarping()</code> 갈래 뒤에 조건 없이 <code>UpdateThrottle()</code>을 부른다. <code>enabled in MultiModeEngine</code>, <code>overrides in ModuleEnginesFX</code>, <code>side flags in throttle update</code>가 모두 0이다.</td><td class="pass">맞음</td></tr>
+    <tr><td>i</td><td>순정 부품과 끌 수 있음</td><td><code>allowShutdown default true: 1</code>, <code>MultiModeEngine: 2 jetEngineAfterburning.cfg, rapierEngine.cfg</code>, 두 파일의 <code>allowShutdown/throttleLocked</code>가 0이다.</td><td class="pass">맞음</td></tr>
+    <tr><td>j</td><td>다른 쪽을 켤 수 없을 때의 스로틀</td><td><code>CanStart</code>의 거짓을 돌려주는 두 갈래가 <code>statusOnly: true</code>로 <code>Flameout</code>을 부르고, <code>Flameout</code>의 <code>currentThrottle = 0f</code>는 <code>if (!statusOnly)</code> 바깥에 있다.</td><td class="pass">맞음</td></tr>
+  </table>
+</details>
+<details>
+  <summary><b>모델</b> 정의가 그대로인지와 따르는 엔진의 네 줄</summary>
+  <p><code>git diff --quiet 78c9f45 -- lean</code>이 종료 0이었다. 그래서 전제 10에서 이번에 바뀌지 않은 말은 <code>V04_01</code>의 확인을 그대로 두었고, <code>lean/</code>은 다시 빌드하지 않았다.</p>
+  <p><code>DualMode.lean</code>의 60·73·89·91줄이 나왔다. <code>check</code>는 이끄는 엔진이 있으면 조건을 보지 않고, <code>follow</code>는 자동 전환 기능이 있고 켜져 있고 방식이 다르면 바꾼다. 전제 10의 따르는 엔진 문장과 같다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: <code>check.ps1</code></td><td>3.9초</td><td>종료 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 게임은 태스크대로 실행하지 않았고, 두 방식 엔진의 전환을 게임에서 읽어 견주는 것은 이 스펙의 범위 밖이다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh 7.7.1, <code>ilspycmd</code> 11.0.0, <code>KspBridge.user.props</code>의 <code>KspDir</code>이 가리키는 게임 설치.</li>
+    <li>판정 뒤 게임 코드의 디컴파일 결과가 든 임시 폴더를 지웠다.</li>
+    <li>판정에 쓰지 않은 덧확인: <code>ModuleEnginesFX</code>에는 <code>Flameout</code> 선언이 없어(0건), 줄 j에서 본 <code>ModuleEngines.Flameout</code>이 그대로 불린다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
