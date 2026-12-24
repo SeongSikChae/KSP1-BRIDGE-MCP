@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V06_02 자원 모델과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V06_02 자원 모델과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>두 비행에서 자원 모델이 낸 탱크마다의 남은 양은 게임에서 읽은 값과 0.5단위 안에서 같았고, 수용 기준 2개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 2</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T06_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-24</td></tr>
+  <tr><th>확인한 커밋</th><td>b497d25 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R06-A24</td><td>탱크 둘과 엔진 하나인 비행(전제 12)에서 탱크마다 남은 양이 읽은 양과 대략 같다.</td><td class="pass">통과</td><td>1002프레임을 계산한 줄 4개가 모두 <code>pass</code>였고 차이는 가장 큰 것이 0.000007단위였다.</td></tr>
+  <tr><td>R06-A25</td><td>연료관과 여러 엔진이 있는 <code>Kerbal X</code>의 비행(전제 13)에서 모든 탱크의 남은 양이 두 엔진 차례 모두 대략 같다.</td><td class="pass">통과</td><td>탱크 22개 × 자원 2 × 차례 2의 줄 88개가 모두 <code>pass</code>였고 차이는 가장 큰 것이 부품의 차례에서 0.000015단위, 뒤집은 차례에서 0.050246단위였다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R06-A24, A25</b> 비교 계산</summary>
+  <p>빌드 산출물 없이 복사한 사본에서 <code>lake build ResourceModel</code>이 종료 0이었고, 태스크 "확인 1"의 비교 파일이 <code>compare exit 0</code>, <code>error</code> 줄 0건이었다. 통과를 가르는 폭은 탱크와 자원마다 0.5단위다.</p>
+  <p>비교 파일의 처음 양, 읽은 양, 프레임 수, 엔진 설정, 연료관 여섯이 잇는 부스터는 <code>R06</code> "비행에서 읽은 값"의 서술과 읽어 견주어 같았다.</p>
+  <p><code>Kerbal X</code>에서 스테이지 6의 부스터 탱크는 비었고, 스테이지 5의 것은 줄었으며(읽은 액체 연료 101.817214), 스테이지 4의 것과 본체 탱크는 줄지 않았다. 차이가 난 것은 스테이지 5의 탱크뿐이었다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>단계 1: 깨끗한 사본의 모델 빌드</td><td>55초</td><td>종료 0</td></tr>
+  <tr><td>확인 1: 비교 계산</td><td>20초</td><td>종료 0, 줄 92개 모두 <code>pass</code></td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 게임은 다시 실행하지 않았고, 읽은 양은 <code>R06</code> 전제 12, 13에 적힌 2026-12-24 비행의 값이다. 0.5단위 폭이 가르지 못하는 것은 태스크 "위험"에 있다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh 7.7.1, Lean 4.37.1(MCP 도구 문서 <code>lean-4.37.1</code>), 공유 Mathlib(<code>mathlib-4.37.1</code>). 내려받기와 게임 실행은 하지 않았다.</li>
+    <li>명령과 비교 파일은 태스크 문서의 코드 블록을 스크립트로 그대로 뽑아 자리표시자를 채운 뒤 pwsh 한 프로세스에서 돌렸다(걸린 시간과 임시 폴더 경로를 찍는 줄만 더했다).</li>
+    <li>임시 폴더는 지웠다. 저장소 <code>docs/feature/game-model</code>의 파일(<code>.lake</code> 밖 173개)은 확인 전후의 해시가 같았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
