@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V05_02 자세 모델과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V05_02 자세 모델과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>휠, RCS, 조종면, SAS 흔들림에서 자세 모델의 값이 게임에서 읽어 둔 값과 정한 폭 안에서 같았다.</strong></p>
+  <p class="counts"><span class="pass">통과 4</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T05_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-24</td></tr>
+  <tr><th>확인한 커밋</th><td>a011e98 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R05-A25</td><td>휠 구간의 때마다 세 축의 각속도가 읽은 값과 대략 같다.</td><td class="pass">통과</td><td>21줄이 모두 <code>pass</code>. 가장 큰 차이는 0.0094 rad/s로, 구간에서 가장 큰 각속도의 2.6%다(폭 5%).</td></tr>
+  <tr><td>R05-A26</td><td>RCS 구간 끝의 세 축 각속도가 읽은 값과 대략 같다.</td><td class="pass">통과</td><td>3줄이 모두 <code>pass</code>. 가장 큰 차이는 0.0030 rad/s로 1.1%다(폭 5%).</td></tr>
+  <tr><td>R05-A27</td><td>조종면의 회전력과 회전 저항이 비기는 롤 각속도가 읽은 값과 대략 같다.</td><td class="pass">통과</td><td>6줄이 모두 <code>pass</code>. 차이는 읽은 값의 2.8~7.5%다(폭 10%).</td></tr>
+  <tr><td>R05-A28</td><td>흔들림이 커지거나 줄어드는 빠르기와 각진동수가 부호까지 읽은 값과 대략 같다.</td><td class="pass">통과</td><td>6줄이 모두 <code>pass</code>. 가장 큰 차이는 휠 롤의 빠르기로 3.6%다(폭 10%).</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>실행한 방법</b> 단계 1과 확인 1</summary>
+  <p>T05_02의 "공통 설정", 단계 1, 확인 1의 코드 블록을 문서에서 그대로 뽑아 한 pwsh에서 실행했다. 바꾼 것은 도구 위치의 자리표시자를 넣은 것과 출력을 따로 모은 것뿐이다. <code>build exit 0</code>, <code>compare exit 0</code>이고 <code>error</code> 줄은 없다.</p>
+</details>
+<details>
+  <summary><b>R05-A25</b> 휠</summary>
+  <p>1.6초부터 4.0초까지 7때의 피치, 롤, 요를 견주었다. 가장 큰 차이는 2.0초의 롤이다(모델 0.3214, 읽은 값 0.3308).</p>
+</details>
+<details>
+  <summary><b>R05-A26</b> RCS</summary>
+  <p>모델의 회전력은 피치 −6.02, 롤 0.00, 요 6.02 kN·m다. 구간 끝의 각속도는 모델 (−0.2654, −0.0228, 0.2487), 읽은 값 (−0.2630, −0.0224, 0.2457)이다.</p>
+</details>
+<details>
+  <summary><b>R05-A27</b> 조종면</summary>
+  <p>낮밤 비율 0과 1로 계산한 롤 각속도는 15.6초에 −0.02052, −0.02059(읽은 값 −0.02166), 20.0초에 −0.01886, −0.01901(−0.01956), 28.0초에 −0.01256, −0.01258(−0.01358)이다.</p>
+</details>
+<details>
+  <summary><b>R05-A28</b> SAS의 흔들림</summary>
+  <p>모델/읽은 값의 (빠르기 1/s, 각진동수 rad/s): 휠 롤 (−0.113, 2.056)/(−0.109, 2.06), 휠 피치 (−0.074, 1.109)/(−0.076, 1.106), 짐벌 롤 (+0.457, 4.245)/(+0.457, 4.23).</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 다만 폭 5%와 10%는 통과를 가르는 값일 뿐이고 모델이나 게임에 대한 보장이 아니다(<code>D01_04</code>).</li>
+  <li>게임은 다시 실행하지 않았다. 비행 기록의 값은 모드 kspbridge를 거쳐 읽은 게임 값이라, 모드가 값을 잘못 옮겼다면 이 대조는 가르지 못한다. 부품의 관성과 RCS 노즐의 거리는 게임의 부품 파일에서 구한 값이다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh, Lean 4.37.1(MCP 도구 <code>lean-4.37.1</code>), 공유 Mathlib(MCP 도구 <code>mathlib-4.37.1</code>).</li>
+    <li>비교 파일을 둔 임시 폴더는 지웠다. 저장소의 <code>lean/</code>에는 파일을 더하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
