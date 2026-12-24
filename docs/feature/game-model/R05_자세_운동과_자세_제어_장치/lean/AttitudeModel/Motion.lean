@@ -119,7 +119,7 @@ def splitForce (c : ControlSurface α) (flow : SurfaceFlow α) (force : V3 α �
   let fixed := force c.surface.normal (c.surface.curveInput (direction.dot c.surface.normal))
   let turned := rotateAbout c.hinge c.deflection c.surface.normal
   let moving :=
-    if isSame c.deflection 0 then fixed else force turned (Num.abs (direction.dot turned))
+    if !c.isDeflected then fixed else force turned (Num.abs (direction.dot turned))
   (1 - c.movingFraction) • fixed + c.movingFraction • moving
 
 /-- 속도 `velocity`로 움직이는 부품이 공기에서 받는 힘과 그 자리. 항력은 `dragPlace`, 양력은 `liftPlace`에
