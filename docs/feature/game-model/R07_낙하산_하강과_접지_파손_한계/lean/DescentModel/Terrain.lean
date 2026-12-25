@@ -25,7 +25,7 @@ structure Crossing (α : Type) where
   /-- 지면에 강체가 있으면 그 속도와 질량(t). 지형은 `none`이다. -/
   body : Option (V3 α × α)
 
-/-- 한 프레임 동안 움직인, 물리 비중이 온전한 부품. -/
+/-- 한 프레임 동안 움직인, 물리 비중이 온전하고 레일이 아니며 부서지지 않은 부품. -/
 structure MovedPart (α : Type) where
   previous : V3 α
   position : V3 α
