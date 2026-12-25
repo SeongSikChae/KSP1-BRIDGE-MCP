@@ -2,7 +2,8 @@ module
 
 public import Mathlib.Tactic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import OrbitModel.Sphere
+public import OrbitModel.Closest
+public import OrbitModel.Lambert
 public import OrbitModel.Transfer
 public import OrbitModel.Maneuver
 
@@ -617,5 +618,243 @@ theorem burn_offset (g : V3 ℝ) (s : State ℝ) (t0 node start : ℝ) {duration
     simp only [burnPath, nodePath, State.accelerate, State.impulse, add_x, add_y, add_z, sub_x,
       sub_y, sub_z, smul_x, smul_y, smul_z, num_ofNat] <;>
     push_cast <;> field_simp <;> ring
+
+/-! ## 최근접 -/
+
+private theorem separation_eq_sqrt (a b : ℝ → State ℝ) (t : ℝ) :
+    separation a b t =
+      Real.sqrt (((a t).r.x - (b t).r.x) * ((a t).r.x - (b t).r.x) +
+        ((a t).r.y - (b t).r.y) * ((a t).r.y - (b t).r.y) +
+        ((a t).r.z - (b t).r.z) * ((a t).r.z - (b t).r.z)) := rfl
+
+private theorem separation_mul_self (a b : ℝ → State ℝ) (t : ℝ) :
+    separation a b t * separation a b t =
+      ((a t).r.x - (b t).r.x) * ((a t).r.x - (b t).r.x) +
+        ((a t).r.y - (b t).r.y) * ((a t).r.y - (b t).r.y) +
+        ((a t).r.z - (b t).r.z) * ((a t).r.z - (b t).r.z) := by
+  rw [separation_eq_sqrt]
+  exact Real.mul_self_sqrt (by
+    nlinarith [mul_self_nonneg ((a t).r.x - (b t).r.x), mul_self_nonneg ((a t).r.y - (b t).r.y),
+      mul_self_nonneg ((a t).r.z - (b t).r.z)])
+
+theorem exists_isClosestTime {mu start stop : ℝ} {a b : ℝ → State ℝ} (h : start ≤ stop)
+    (ha : FreeFallOn mu (Set.Icc start stop) a) (hb : FreeFallOn mu (Set.Icc start stop) b) :
+    ∃ t, IsClosestTime a b start stop t := by
+  have continuous : ContinuousOn (separation a b) (Set.Icc start stop) := by
+    intro t ht
+    obtain ⟨⟨ax, ay, az⟩, -⟩ := ha t ht
+    obtain ⟨⟨bx, bY, bz⟩, -⟩ := hb t ht
+    have x := ax.continuousWithinAt.sub bx.continuousWithinAt
+    have y := ay.continuousWithinAt.sub bY.continuousWithinAt
+    have z := az.continuousWithinAt.sub bz.continuousWithinAt
+    exact (((x.mul x).add (y.mul y)).add (z.mul z)).sqrt
+  obtain ⟨t, ht, least⟩ := isCompact_Icc.exists_isMinOn (Set.nonempty_Icc.2 h) continuous
+  exact ⟨t, ht, fun u hu => least hu⟩
+
+theorem IsClosestTime.dot_eq_zero {mu start stop t : ℝ} {a b : ℝ → State ℝ}
+    (h : IsClosestTime a b start stop t) (ha : FreeFallOn mu (Set.Icc start stop) a)
+    (hb : FreeFallOn mu (Set.Icc start stop) b) (h1 : start < t) (h2 : t < stop) :
+    ((a t).r - (b t).r).dot ((a t).v - (b t).v) = 0 := by
+  have near : Set.Icc start stop ∈ nhds t := Icc_mem_nhds h1 h2
+  obtain ⟨⟨ax, ay, az⟩, -⟩ := ha t h.1
+  obtain ⟨⟨bx, bY, bz⟩, -⟩ := hb t h.1
+  have x := (ax.hasDerivAt near).sub (bx.hasDerivAt near)
+  have y := (ay.hasDerivAt near).sub (bY.hasDerivAt near)
+  have z := (az.hasDerivAt near).sub (bz.hasDerivAt near)
+  have squared := ((x.mul x).add (y.mul y)).add (z.mul z)
+  have least : IsLocalMin (fun u => ((a u).r.x - (b u).r.x) * ((a u).r.x - (b u).r.x) +
+      ((a u).r.y - (b u).r.y) * ((a u).r.y - (b u).r.y) +
+      ((a u).r.z - (b u).r.z) * ((a u).r.z - (b u).r.z)) t := by
+    filter_upwards [near] with u hu
+    rw [← separation_mul_self, ← separation_mul_self]
+    exact mul_self_le_mul_self (Real.sqrt_nonneg _) (h.2 u hu)
+  have zero := least.hasDerivAt_eq_zero squared
+  simp only [Pi.sub_apply] at zero
+  simp only [dot_eq, sub_x, sub_y, sub_z]
+  linarith
+
+theorem TargetMarker.closest_le_shownDistance (m : TargetMarker) {start stop t : ℝ}
+    (inRange : m.shownTime ∈ Set.Icc start stop)
+    (h : IsClosestTime m.vesselPath m.targetPath start stop t) :
+    separation m.vesselPath m.targetPath t ≤ m.shownDistance :=
+  h.2 _ inRange
+
+theorem synodicPeriod_turns {mu : ℝ} (hmu : 0 < mu) {first second : Elements ℝ}
+    (h1 : first.IsEllipse) (h2 : second.IsEllipse) (hne : first.period mu ≠ second.period mu) :
+    ∃ T, synodicPeriod mu first second = some T ∧ ∀ t,
+      (first.meanAnomalyAt mu (t + T) - second.meanAnomalyAt mu (t + T)) -
+        (first.meanAnomalyAt mu t - second.meanAnomalyAt mu t) = 2 * Real.pi := by
+  refine ⟨_, by
+    rw [synodicPeriod, ite_eq_left h1.2.2, ite_eq_left h2.2.2, ite_eq_right hne], fun t => ?_⟩
+  have positive : ∀ a : ℝ, 0 < a → 0 < meanMotion mu a := fun a ha =>
+    Real.sqrt_pos.2 (div_pos hmu (mul_pos (mul_pos (abs_pos.2 ha.ne') (abs_pos.2 ha.ne'))
+      (abs_pos.2 ha.ne')))
+  have n1 := positive _ h1.1
+  have n2 := positive _ h2.1
+  simp only [Elements.period, Elements.meanAnomalyAt] at hne ⊢
+  set n := meanMotion mu first.semiMajorAxis
+  set k := meanMotion mu second.semiMajorAxis
+  have hpi := Real.pi_pos
+  have hnk : n - k ≠ 0 := fun e => hne (by rw [sub_eq_zero.1 e])
+  have cycle : 2 * Real.pi / k * (2 * Real.pi / n) / (2 * Real.pi / k - 2 * Real.pi / n) =
+      2 * Real.pi / (n - k) := by
+    have : 2 * Real.pi / k - 2 * Real.pi / n = 2 * Real.pi * (n - k) / (k * n) := by
+      field_simp
+    rw [this]; field_simp
+  rw [cycle]
+  field_simp
+  ring
+
+theorem ClosestSearch.closest_spec (q : ClosestSearch) (vessel body : ℝ → State ℝ)
+    (s : SearchState) (reason : SearchEnd) {d : ℝ} (h : d ∈ q.closest vessel body s reason) :
+    ∃ t, d = separation vessel body t ∧ ∀ start stop, t ∈ Set.Icc start stop →
+      ∀ u, IsClosestTime vessel body start stop u → separation vessel body u ≤ d := by
+  have real : ∀ t, d = separation vessel body t → ∃ t, d = separation vessel body t ∧
+      ∀ start stop, t ∈ Set.Icc start stop →
+        ∀ u, IsClosestTime vessel body start stop u → separation vessel body u ≤ d :=
+    fun t e => ⟨t, e, fun _ _ inRange _ least => e ▸ least.2 _ inRange⟩
+  cases reason <;> simp only [ClosestSearch.closest, Option.mem_def, Option.some.injEq,
+    reduceCtorEq] at h
+  all_goals exact real _ h.symm
+
+/-! ## 람베르트 풀이 -/
+
+private theorem withSignOf_mul_self (s x : ℝ) :
+    LambertNum.withSignOf s x * LambertNum.withSignOf s x = x * x := by
+  change (if s < 0 then -x else x) * (if s < 0 then -x else x) = x * x
+  split <;> ring
+
+private theorem norm_mul_self (a : V3 ℝ) : a.norm * a.norm = a.dot a :=
+  Real.mul_self_sqrt (by
+    simp only [dot_eq]
+    nlinarith [mul_self_nonneg a.x, mul_self_nonneg a.y, mul_self_nonneg a.z])
+
+/-- 두 끝의 속도를 이루는 두 속력의 곱은 `x`에 상관없다. -/
+private theorem chordSpeed_mul_radialSpeed (p : Lambert ℝ) (x : ℝ) (hmu : 0 ≤ p.mu)
+    (hi : 0 < p.inner) (hc : 0 < p.chord) :
+    p.chordSpeed x * p.radialSpeed x * (p.outer * p.inner) = 2 * p.chord * p.mu := by
+  have sum : p.outer = p.inner + 2 * p.chord := by simp only [Lambert.outer, Lambert.inner]; ring
+  have ho : 0 < p.outer := by linarith
+  have ratio : p.angleParameter * p.angleParameter = p.inner / p.outer := by
+    simp only [Lambert.angleParameter, withSignOf_mul_self, num_sqrt]
+    exact Real.mul_self_sqrt (by positivity)
+  have ratio_le : p.inner / p.outer ≤ 1 := (div_le_one ho).2 (by linarith)
+  have partner : p.partner x * p.partner x = 1 - p.inner / p.outer * (1 - x * x) := by
+    simp only [Lambert.partner, withSignOf_mul_self, num_sqrt, num_ofNat, ratio, Nat.cast_one]
+    have ratio_mul := mul_nonneg (div_pos hi ho).le (mul_self_nonneg x)
+    exact Real.mul_self_sqrt (by linarith)
+  have mu := Real.mul_self_sqrt hmu
+  have inner := Real.mul_self_sqrt hi.le
+  have outer := Real.mul_self_sqrt ho.le
+  have product : p.chordSpeed x * p.radialSpeed x =
+      p.mu * (p.partner x * p.partner x / p.inner - x * x / p.outer) := by
+    have si := (Real.sqrt_pos.2 hi).ne'
+    have so := (Real.sqrt_pos.2 ho).ne'
+    calc p.chordSpeed x * p.radialSpeed x
+        = (√p.mu * √p.mu) * (p.partner x * p.partner x / (√p.inner * √p.inner) -
+            x * x / (√p.outer * √p.outer)) := by
+          simp only [Lambert.chordSpeed, Lambert.radialSpeed, num_sqrt]
+          field_simp
+          ring
+      _ = _ := by rw [mu, inner, outer]
+  rw [product, partner]
+  field_simp
+  rw [sum]
+  ring
+
+/-- 두 위치가 천체 중심을 지나는 한 직선 위에 있지 않으면, 어떤 `x`로 구한 속도든 두 끝의 에너지와 각운동량이 같다. `x`가
+시간 식을 채우는지와 상관없으므로, 그 속도로 떠나 정한 시간에 닿는다는 뜻이 아니다. -/
+theorem Lambert.conserves (p : Lambert ℝ) (hmu : 0 ≤ p.mu)
+    (h : (p.departure.cross p.arrival).norm ≠ 0) (x : ℝ) :
+    energy p.mu ⟨p.departure, p.departureVelocity x⟩ =
+        energy p.mu ⟨p.arrival, p.arrivalVelocity x⟩ ∧
+      p.departure.cross (p.departureVelocity x) = p.arrival.cross (p.arrivalVelocity x) := by
+  have n1 := norm_mul_self p.departure
+  have n2 := norm_mul_self p.arrival
+  have nc : p.chord * p.chord = _ := norm_mul_self (p.arrival - p.departure)
+  have cross : (p.departure.cross p.arrival).norm * (p.departure.cross p.arrival).norm =
+      (p.departure.y * p.arrival.z - p.departure.z * p.arrival.y) *
+          (p.departure.y * p.arrival.z - p.departure.z * p.arrival.y) +
+        (p.departure.z * p.arrival.x - p.departure.x * p.arrival.z) *
+          (p.departure.z * p.arrival.x - p.departure.x * p.arrival.z) +
+        (p.departure.x * p.arrival.y - p.departure.y * p.arrival.x) *
+          (p.departure.x * p.arrival.y - p.departure.y * p.arrival.x) := norm_mul_self _
+  have cross_pos : 0 < (p.departure.cross p.arrival).norm :=
+    lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm h)
+  have r1_nonneg : 0 ≤ p.departure.norm := Real.sqrt_nonneg _
+  have r2_nonneg : 0 ≤ p.arrival.norm := Real.sqrt_nonneg _
+  have c_nonneg : 0 ≤ p.chord := Real.sqrt_nonneg _
+  simp only [dot_eq, sub_x, sub_y, sub_z] at n1 n2 nc
+  set r1 := p.departure.norm with hr1
+  set r2 := p.arrival.norm with hr2
+  set c := p.chord with hc
+  set dot := p.departure.x * p.arrival.x + p.departure.y * p.arrival.y +
+    p.departure.z * p.arrival.z with hdot
+  have lagrange : 0 < (r1 * r2) * (r1 * r2) - dot * dot := by
+    have : (r1 * r2) * (r1 * r2) = (r1 * r1) * (r2 * r2) := by ring
+    rw [this, n1, n2, hdot]
+    have := mul_pos cross_pos cross_pos
+    rw [cross] at this
+    linarith
+  have r12_nonneg : 0 ≤ r1 * r2 := mul_nonneg r1_nonneg r2_nonneg
+  have bound : |dot| < r1 * r2 := abs_lt_of_sq_lt_sq (by nlinarith) r12_nonneg
+  have above := (abs_lt.1 bound).1
+  have below := (abs_lt.1 bound).2
+  have r12_pos : 0 < r1 * r2 := lt_of_le_of_lt (abs_nonneg _) bound
+  have r1_pos : 0 < r1 := lt_of_le_of_ne r1_nonneg fun e => by rw [← e] at r12_pos; simp at r12_pos
+  have r2_pos : 0 < r2 := lt_of_le_of_ne r2_nonneg fun e => by rw [← e] at r12_pos; simp at r12_pos
+  have chord_sq : c * c = r1 * r1 + r2 * r2 - 2 * dot := by rw [nc, n1, n2, hdot]; ring
+  have c_pos : 0 < c := lt_of_le_of_ne c_nonneg fun e => by
+    rw [← e] at chord_sq; nlinarith [mul_self_nonneg (r1 - r2)]
+  have inner_eq : p.inner = r1 + r2 - c := rfl
+  have outer_eq : p.outer = r1 + r2 + c := rfl
+  have inner_pos : 0 < p.inner := by rw [inner_eq]; nlinarith
+  have speeds := chordSpeed_mul_radialSpeed p x hmu inner_pos c_pos
+  have product : p.outer * p.inner = 2 * (r1 * r2 + dot) := by
+    rw [inner_eq, outer_eq]; linear_combination -chord_sq
+  rw [product, ← hc] at speeds
+  set along := p.chordSpeed x
+  set outward := p.radialSpeed x
+  constructor
+  · have start_sq : (p.departureVelocity x).dot (p.departureVelocity x) =
+        along * along + outward * outward + 2 * (along / c) * (outward / r1) * (dot - r1 * r1) := by
+      have : (p.departureVelocity x).dot (p.departureVelocity x) =
+          (along / c) * (along / c) * (c * c) + (outward / r1) * (outward / r1) * (r1 * r1) +
+            2 * (along / c) * (outward / r1) * (dot - r1 * r1) := by
+        rw [nc, n1, hdot]
+        simp only [Lambert.departureVelocity, dot_eq, add_x, add_y, add_z, smul_x, smul_y, smul_z,
+          sub_x, sub_y, sub_z]
+        ring
+      rw [this]; field_simp
+    have stop_sq : (p.arrivalVelocity x).dot (p.arrivalVelocity x) =
+        along * along + outward * outward + 2 * (along / c) * (outward / r2) * (dot - r2 * r2) := by
+      have : (p.arrivalVelocity x).dot (p.arrivalVelocity x) =
+          (along / c) * (along / c) * (c * c) + (outward / r2) * (outward / r2) * (r2 * r2) +
+            2 * (along / c) * (outward / r2) * (dot - r2 * r2) := by
+        rw [nc, n2, hdot]
+        simp only [Lambert.arrivalVelocity, dot_eq, smul_x, smul_y, smul_z, sub_x, sub_y, sub_z]
+        ring
+      rw [this]; field_simp
+    simp only [energy, num_ofNat]
+    rw [start_sq, stop_sq, ← hr1, ← hr2]
+    have hsum : r1 * r2 + dot ≠ 0 := by linarith
+    have speeds' : along * outward = c * p.mu / (r1 * r2 + dot) := by
+      field_simp; linarith
+    have gather : along * along + outward * outward +
+          2 * (along / c) * (outward / r1) * (dot - r1 * r1) -
+        (along * along + outward * outward +
+          2 * (along / c) * (outward / r2) * (dot - r2 * r2)) =
+        2 * (along * outward) / c * ((r2 - r1) * (r1 * r2 + dot) / (r1 * r2)) := by
+      field_simp; ring
+    rw [speeds'] at gather
+    have total : 2 * (c * p.mu / (r1 * r2 + dot)) / c *
+        ((r2 - r1) * (r1 * r2 + dot) / (r1 * r2)) = 2 * (p.mu / r1 - p.mu / r2) := by
+      field_simp
+    rw [total] at gather
+    push_cast
+    linarith
+  · apply vec_ext <;>
+      simp only [Lambert.departureVelocity, Lambert.arrivalVelocity, V3.cross, add_x, add_y, add_z,
+        smul_x, smul_y, smul_z, sub_x, sub_y, sub_z] <;> ring
 
 end OrbitModel

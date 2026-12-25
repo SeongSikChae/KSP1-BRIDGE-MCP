@@ -108,3 +108,50 @@ theorem «R01-R17» : ∀ (g : V3 ℝ) (s : State ℝ) (t0 node start duration :
     (burnPath g s t0 start duration dv t).r - (nodePath g s t0 node dv t).r =
       (node - (start + duration / 2)) • dv :=
   fun g s t0 node start _ dv t hd => burn_offset g s t0 node start hd dv t
+
+/-- `R01-R26`: 끝이 있는 시간 범위에서 두 물체가 모두 중력만 받으면 그 범위에 실제 최근접 시각이 있다. -/
+theorem «R01-R26» : ∀ (mu start stop : ℝ) (a b : ℝ → State ℝ), start ≤ stop →
+    FreeFallOn mu (Set.Icc start stop) a → FreeFallOn mu (Set.Icc start stop) b →
+    ∃ t, IsClosestTime a b start stop t :=
+  fun _ _ _ _ _ h ha hb => exists_isClosestTime h ha hb
+
+/-- `R01-R27`: 실제 최근접 시각이 시간 범위의 양 끝이 아니면 그 시각의 상대 위치와 상대 속도의 내적은 0이다. -/
+theorem «R01-R27» : ∀ (mu start stop t : ℝ) (a b : ℝ → State ℝ),
+    FreeFallOn mu (Set.Icc start stop) a → FreeFallOn mu (Set.Icc start stop) b →
+    IsClosestTime a b start stop t → t ≠ start → t ≠ stop →
+    ((a t).r - (b t).r).dot ((a t).v - (b t).v) = 0 :=
+  fun _ _ _ _ _ _ ha hb h h1 h2 =>
+    h.dot_eq_zero ha hb (lt_of_le_of_ne h.1.1 (Ne.symm h1)) (lt_of_le_of_ne h.1.2 h2)
+
+/-- `R01-R29`: 두 기체가 게임이 표시에 쓰는 궤도를 그대로 가면, 게임이 기체 목표에 보이는 거리는, 보이는 시각을 담은 어느
+시간 범위에서도 두 기체의 실제 최근접 거리보다 작지 않다. -/
+theorem «R01-R29» : ∀ (m : TargetMarker) (start stop t : ℝ), m.shownTime ∈ Set.Icc start stop →
+    IsClosestTime m.vesselPath m.targetPath start stop t →
+    separation m.vesselPath m.targetPath t ≤ m.shownDistance :=
+  fun m _ _ _ inRange h => m.closest_le_shownDistance inRange h
+
+/-- `R01-R31`: 주기가 다른 두 타원 궤도에서 회합 주기가 지나면 두 평균 근점 이각의 차이가 꼭 2π 바뀐다. -/
+theorem «R01-R31» : ∀ (mu : ℝ) (first second : Elements ℝ), 0 < mu → first.IsEllipse →
+    second.IsEllipse → first.period mu ≠ second.period mu →
+    ∃ T, synodicPeriod mu first second = some T ∧ ∀ t,
+      (first.meanAnomalyAt mu (t + T) - second.meanAnomalyAt mu (t + T)) -
+        (first.meanAnomalyAt mu t - second.meanAnomalyAt mu t) = 2 * Real.pi :=
+  fun _ _ _ hmu h1 h2 hne => synodicPeriod_turns hmu h1 h2 hne
+
+/-- `R01-R33`: 게임의 천체 최근접 탐색이 낸 거리는 어느 시각의 실제 거리이고, 그 시각을 담은 어느 시간 범위에서도 실제
+최근접 거리보다 작지 않다. -/
+theorem «R01-R33» : ∀ (q : ClosestSearch) (vessel body : ℝ → State ℝ) (s : SearchState)
+    (reason : SearchEnd), ∀ d ∈ q.closest vessel body s reason,
+    ∃ t, d = separation vessel body t ∧ ∀ start stop, t ∈ Set.Icc start stop →
+      ∀ u, IsClosestTime vessel body start stop u → separation vessel body u ≤ d :=
+  fun q vessel body s reason _ h => q.closest_spec vessel body s reason h
+
+/-- `R01-R35`: 두 위치가 천체 중심을 지나는 한 직선 위에 있지 않으면, 게임의 람베르트 풀이가 낸 두 끝의 위치와 속도는
+단위 질량의 궤도 에너지와 각운동량이 같다. `x`가 시간 식을 채우는지와 상관없으므로, 떠난 기체가 정한 시간에 닿는다는
+뜻이 아니다. -/
+theorem «R01-R35» : ∀ (p : Lambert ℝ) (x : ℝ), 0 ≤ p.mu →
+    (p.departure.cross p.arrival).norm ≠ 0 →
+    energy p.mu ⟨p.departure, p.departureVelocity x⟩ =
+        energy p.mu ⟨p.arrival, p.arrivalVelocity x⟩ ∧
+      p.departure.cross (p.departureVelocity x) = p.arrival.cross (p.arrivalVelocity x) :=
+  fun p x hmu h => p.conserves hmu h x

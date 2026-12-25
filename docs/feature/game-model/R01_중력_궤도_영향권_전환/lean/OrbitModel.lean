@@ -9,6 +9,8 @@ public import OrbitModel.Transfer
 public import OrbitModel.Maneuver
 public import OrbitModel.Real
 public import OrbitModel.Sphere
+public import OrbitModel.Closest
+public import OrbitModel.Lambert
 public import OrbitModel.Theorems
 
 /-!

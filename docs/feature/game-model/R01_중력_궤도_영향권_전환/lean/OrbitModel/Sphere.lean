@@ -96,7 +96,8 @@ structure Approach where
   windowEnd : Option ℝ
   /-- 게임이 찾은 곡선끼리 가까운 곳. 많아야 둘이다. -/
   nearPoints : List NearPoint
-  /-- 게임이 최근접 시각을 찾아 낸, 같은 시각의 두 물체 사이 거리. 찾지 못했으면 `none`. -/
+  /-- 게임이 천체와의 최근접 시각을 찾는 탐색에서 낸, 같은 시각의 두 물체 사이 거리. 탐색을 시작하지 못했으면
+  `none`. -/
   closest : Option ℝ
   /-- 영향권 경계로 잡은 시각의 상대 위치와 상대 속도의 내적. 음수면 다가가는 중이다. -/
   approachRate : ℝ
