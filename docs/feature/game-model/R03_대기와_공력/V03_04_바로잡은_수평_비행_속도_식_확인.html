@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_04 바로잡은 수평 비행 속도 식 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_04 바로잡은 수평 비행 속도 식 확인</h1>
+
+<div class="summary">
+  <p><strong>정리 <code>«R03-R26»</code>이 바로잡은 식 √(무게 / (0.0005 × 밀도 × 동압당 양력))의 속력 하나만 수평 비행 속도라고 말하고 증명이 끝났으며, 확인한 수용 기준 1개가 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 1</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_04</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-25</td></tr>
+  <tr><th>확인한 커밋</th><td>ff466c1 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A29</td><td>정리 <code>«R03-R26»</code>이 <code>R03-R26</code>의 식으로 구한 속력이 수평 비행 속도이고 다른 속력은 아니라는 것을 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0·경고와 오류 0줄, 공리는 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code>뿐, 요구 문장의 식을 그대로 적은 두 방향의 확인 코드가 종료 0이었다. <code>lean/</code>에서 바뀐 것은 정리의 이름과 설명뿐이었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A29</b> 확인 1~4</summary>
+  <p>확인 1(기준 커밋 <code>ff466c1</code>과의 차이): <code>names</code> 아래는 <code>AeroRequirements.lean</code> 하나였고 <code>untracked</code> 아래는 비었다. <code>changed</code> 아래는 <code>-</code> 줄 3개와 <code>+</code> 줄 3개였다. <code>theorem</code> 줄은 이름 <code>«R03-R19»</code>·<code>«R03-R26»</code>만 다르고, 나머지 네 줄은 그 정리의 설명이었다. 양력, 동압당 양력, 수평 비행 속도의 정의는 기준 커밋 그대로다.</p>
+  <p>확인 2: <code>lake build AeroRequirements</code>가 <code>exit 0</code>, <code>warning or error lines: 0</code>이었다(6726 작업).</p>
+  <p>확인 3: <code>#print axioms «R03-R26»</code>의 출력은 <code>[propext, Classical.choice, Quot.sound]</code>였고 종료 0이었다.</p>
+  <p>확인 4: 태스크 문서의 Lean 코드를 뽑아 고치지 않고 저장해(25줄) 실행했고 종료 0, <code>error</code> 줄이 없었다.</p>
+</details>
+<details>
+  <summary><b>단계 4 뒤</b> 확인 5: 틀린 식이 남은 곳</summary>
+  <p>걸린 줄은 7줄이었다. <code>R03_대기와_공력.md</code> 1줄(폐기한 <code>R03-R19</code>), <code>T03_01</code> 4줄과 <code>T07_01</code> 1줄(끝난 태스크의 기록), <code>R01</code> 스펙 1줄(궤도 에너지 식)로 태스크의 표와 같았다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11의 pwsh, Lean 4.37.1, 공유 Mathlib v4.37.1. <code>lake update</code>와 내려받기는 하지 않았다.</li>
+    <li><code>lean/.lake/</code>에는 앞서 만든 빌드 결과가 있는 채로 빌드했다.</li>
+    <li>임시 폴더는 지웠다. <code>lake-manifest.json</code>은 그대로이고, <code>lean/.lake/</code>(추적하지 않음)는 남아 있다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

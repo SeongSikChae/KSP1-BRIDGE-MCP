@@ -67,9 +67,9 @@ theorem «R03-R17» : ∀ (density : ℝ) (velocity spin offset : V3 ℝ),
   fun density velocity spin offset =>
     ⟨velocity_without_spin velocity offset, pressure_with_spin density velocity spin offset⟩
 
-/-- `R03-R19`: 마하수와 밀도·속도 보정이 속력에 따라 바뀌지 않으면, 수평 비행 속도는 무게를 밀도의 절반과 동압당
-양력으로 나눈 값의 제곱근 하나뿐이다. -/
-theorem «R03-R19» : ∀ (air : Air ℝ) (parts : List (VesselPart ℝ)) (heading : ℝ → V3 ℝ)
+/-- `R03-R26`: 마하수와 밀도·속도 보정이 속력에 따라 바뀌지 않으면, 수평 비행 속도는
+√(무게 / (0.0005 × 밀도 × 동압당 양력)) 하나뿐이다. -/
+theorem «R03-R26» : ∀ (air : Air ℝ) (parts : List (VesselPart ℝ)) (heading : ℝ → V3 ℝ)
     (weight angle speed : ℝ), (heading angle).norm = 1 → 0 < air.density → 0 < weight →
     0 < liftPerPressure air parts heading angle →
     (IsLevelSpeed (liftInFixedAir air parts heading) weight angle speed ↔
