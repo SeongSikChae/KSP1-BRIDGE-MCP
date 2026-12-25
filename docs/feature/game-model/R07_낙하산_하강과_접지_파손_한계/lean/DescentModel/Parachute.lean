@@ -37,7 +37,7 @@ structure ChuteSettings (α : Type) where
   spreadAngle : α
   /-- 펴도 되는 가장 위험한 판정(0 안전, 1 위험할 수 있음, 2 위험). -/
   allowedRisk : Nat
-  /-- 착지한 뒤 이보다 느리면 잘리는 속력(m/s). -/
+  /-- 착지했거나 물에 뜬 뒤 이보다 느리면 잘리는 속력(m/s). -/
   autoCutSpeed : α
   /-- 반펼침 애니메이션의 길이(s)와 재생 속도. -/
   semiLength : α
@@ -50,14 +50,14 @@ structure ChuteSettings (α : Type) where
 /-- 낙하산 하나의 지금. -/
 structure Chute (α : Type) where
   phase : ChutePhase
-  /-- 지금 상태가 된 뒤 지난 시간(s). -/
+  /-- 반펼침과 펼침에서, 그 상태가 된 뒤 레일이 아닌 프레임에서 지난 시간(s). -/
   elapsed : α
   /-- 캐노피의 온도(K). -/
   temperature : α
 
 /-- 물리 프레임 하나에서 낙하산이 보는 값. -/
 structure ChuteSurroundings (α : Type) where
-  /-- 정압(kPa). -/
+  /-- 부품 자리의 정압(kPa). -/
   staticPressure : α
   air : Airflow α
   /-- 부품 자리의 공기 밀도(kg/m³). -/
@@ -107,7 +107,7 @@ def ChuteSettings.opens (s : ChuteSettings α) (i : ChuteSurroundings α) (c : C
 
 def ChuteSurroundings.isGrounded (i : ChuteSurroundings α) : Bool := i.isLanded || i.isSplashed
 
-/-- 이 프레임이 끝날 때의 캐노피 온도. -/
+/-- 반쯤이나 다 펴진 낙하산이 레일이 아닌 프레임에서 잘리지 않을 때, 그 프레임이 끝날 때의 캐노피 온도. -/
 def ChuteSettings.temperatureAfter (s : ChuteSettings α) (i : ChuteSurroundings α) (c : Chute α) :
     α :=
   if i.isSplashed then i.airTemperature
@@ -121,7 +121,7 @@ def ChuteSettings.cuts (s : ChuteSettings α) (i : ChuteSurroundings α) (c : Ch
     (!i.isSplashed && !i.isShielded &&
       OrderedNum.lt s.heat.maxTemperature (s.temperatureAfter i c))
 
-/-- 레일이 아닌 프레임에서 `elapsed`를 늘리고, 반펼침이 끝났으면 펼침으로 넘긴다. -/
+/-- 레일이 아닌 프레임에서 `elapsed`를 늘리고, 반펼침이 끝났고 펼침 고도 안이면 펼침으로 넘긴다. -/
 def ChuteSettings.unfold (s : ChuteSettings α) (i : ChuteSurroundings α) (c : Chute α) : Chute α :=
   let later := { c with elapsed := c.elapsed + i.dt }
   if c.phase = .semiDeployed ∧ s.isDone later = true ∧ s.isLow i = true then
@@ -159,7 +159,7 @@ def ChuteSettings.weights (s : ChuteSettings α) (c : Chute α) : BoxWeights α 
   | .deployed => ⟨0, 1 - opened, opened⟩
   | _ => ⟨1, 0, 0⟩
 
-/-- 노드에 붙은 부품이 낙하산을 가리는 넓이에 곱하는 수. 펴지기 시작하면 가려지지 않는다. -/
+/-- 노드에 붙은 부품이 낙하산을 가리는 넓이에 곱하는 수. -/
 def Chute.coverScale (c : Chute α) : α :=
   match c.phase with
   | .semiDeployed => if OrderedNum.lt 0 c.elapsed then 0 else 1

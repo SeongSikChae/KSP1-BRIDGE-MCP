@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V07_01 하강 모델 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V07_01 하강 모델 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 34개가 모두 통과했다. 하강 모델은 경고 없이 빌드되고, 요구사항 ID 이름의 정리 16개는 표준 공리에만 기대며, 정의와 설명은 스펙의 전제와 같다.</strong></p>
+  <p class="counts"><span class="pass">통과 34</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T07_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-25</td></tr>
+  <tr><th>확인한 커밋</th><td>ff4b8c5 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>"증명 확인"은 확인 1의 빌드가 종료 0이고, 확인 2에서 그 정리의 공리가 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code>뿐이며, 확인 3의 그 절에 오류가 없다는 뜻이다. 모델이 게임과 같은지는 이 태스크가 확인하지 않으며, 전제의 출처가 그 근거다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R07-A1</td><td>펴라는 명령을 받는 조건과 반펼침이 되는 조건이 경계값까지 전제 1과 같다.</td><td class="pass">통과</td><td>확인 4의 절이 오류 없이 검사됐다(<code>exit 0</code>). 확인 5의 <code>ChuteSurroundings</code> 설명이 태스크에 적힌 대로였다.</td></tr>
+  <tr><td>R07-A2</td><td>펼침·잘림 조건과 보는 차례, 레일에서의 처리가 전제 2와 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없고 확인 5의 다섯째 결과가 적힌 대로였다.</td></tr>
+  <tr><td>R07-A3</td><td><code>«R07-R2»</code>가 반펼침이 되는 조건의 두 방향과, 대기를 거치지 않는 반펼침이 없음을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A4</td><td><code>«R07-R3»</code>이 펼침이 되는 조건의 두 방향과, 반펼침을 거치지 않는 펼침이 없음을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A5</td><td><code>«R07-R4»</code>가 공기가 없으면 펴지지 않음을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A6</td><td>진행 비율, 세 상자의 무게, 가림 배수를 구하는 식이 전제 3, 4와 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었다.</td></tr>
+  <tr><td>R07-A7</td><td><code>«R07-R6»</code>이 세 무게가 0 이상이고 합이 1임을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A8</td><td>벌어짐과 캐노피가 보는 방향을 구하는 식이 전제 5와 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었고, 이 절이 쓰는 <code>R07-A6</code> 절의 보조정리도 오류가 없었다.</td></tr>
+  <tr><td>R07-A9</td><td>낙하산의 항력을 구하는 식이 전제 6과 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었다.</td></tr>
+  <tr><td>R07-A10</td><td>캐노피의 넓이, 충격 온도, 프레임 하나 뒤의 온도를 구하는 식이 전제 7과 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었다.</td></tr>
+  <tr><td>R07-A11</td><td>안전 판정이 조건을 보는 차례와 경계값까지 전제 8과 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없고 <code>CanopyHeat.safety</code>의 설명이 확인 5에 적힌 대로였다.</td></tr>
+  <tr><td>R07-A12</td><td><code>«R07-R11»</code>이 안전이면 충격 온도가 최고 온도의 0.95배 이하임을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A13</td><td><code>«R07-R12»</code>가 1초가 지나고 온도가 최고 온도 이하이면 위험이 아님을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A14</td><td>하강 속도가 부품과 낙하산의 항력 전체가 무게와 같은 0보다 큰 속력이다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었다.</td></tr>
+  <tr><td>R07-A15</td><td><code>«R07-R14»</code>가 하강 속도가 그 닫힌 식 하나뿐임의 두 방향을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A16</td><td><code>«R07-R15»</code>가 하강 속도보다 빠르면 느려지고 느리면 빨라짐을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A17</td><td>충돌 판정이 전제 9와 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었다.</td></tr>
+  <tr><td>R07-A18</td><td>충돌을 자식에게 넘겨 판정하는 규칙이 전제 10과 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없고 <code>StruckPart</code>의 설명이 확인 5에 적힌 대로였다.</td></tr>
+  <tr><td>R07-A19</td><td><code>«R07-R18»</code>이 자식이 판정하는 경우까지 부서지는 조건의 두 방향을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A20</td><td>부품의 압력, 기체의 가속도, 부서지는 조건의 식이 전제 11과 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었다.</td></tr>
+  <tr><td>R07-A21</td><td>한 프레임에 부서질 확률이 뽑힌 수의 범위의 길이와 같고 1을 넘지 않는다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었다.</td></tr>
+  <tr><td>R07-A22</td><td><code>«R07-R21»</code>이 설정이 꺼졌거나 한계 이하이면 확률이 0이고 부서지지 않음을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A23</td><td><code>«R07-R22»</code>가 여러 프레임 동안 부서지지 않을 확률이 곱임을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A24</td><td><code>«R07-R23»</code>이 그 확률이 프레임마다 줄어듦과 지수 상한을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A25</td><td>건물 조각의 피해를 구하는 식이 전제 12와 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었다.</td></tr>
+  <tr><td>R07-A26</td><td>피해가 쌓이고 줄어드는 식, 무너지는 조건, 피해를 받지 않는 네 경우가 전제 13과 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없고 <code>Building.ease</code>와 <code>Protection.sinceOffRails</code>의 설명이 확인 5에 적힌 대로였다.</td></tr>
+  <tr><td>R07-A27</td><td><code>«R07-R26»</code>이 회복 시간이 지나면 피해가 0임을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A28</td><td><code>«R07-R27»</code>이 100 이하의 충돌은 피해를 늘리지 않고 조각을 무너뜨리지 않음을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A29</td><td>펼치는 부품이 부러지는 조건이 전제 14와 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었다.</td></tr>
+  <tr><td>R07-A30</td><td><code>«R07-R29»</code>가 바람 한계 이하이면 바람으로 부러지지 않음을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A31</td><td>지면을 지나친 부품의 조건과 결과를 구하는 식이 전제 15와 같다.</td><td class="pass">통과</td><td>확인 4의 절에 오류가 없었고, 용어와 <code>MovedPart</code>의 설명에 거는 조건이 전제 15의 셋과 같았다.</td></tr>
+  <tr><td>R07-A32</td><td><code>«R07-R31»</code>이 폭발과 되돌아가기 가운데 하나만 겪음과 되돌아간 자리·속력을 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R07-A33</td><td>같은 이름의 정리를 가진 다른 Lake 프로젝트가 이 <code>lean/</code>을 의존해 빌드된다.</td><td class="pass">통과</td><td>확인 6의 임시 프로젝트가 <code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이었다.</td></tr>
+  <tr><td>R07-A34</td><td>모든 모듈이 오류와 경고 없이 빌드되고 경고를 끄는 설정을 쓰지 않는다.</td><td class="pass">통과</td><td>확인 1이 <code>warning settings: 0</code>, <code>R07 exit 0, warnings/errors: 0</code>, <code>sources 11, not built: 0</code>이었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>확인한 방법</b> 태스크의 공통 설정과 확인 1~6</summary>
+  <p>태스크 문서의 PowerShell·Lean 코드 블록을 스크립트로 그대로 뽑아, 한 pwsh에서 문서의 차례대로 실행했다. 공통 설정의 꺾쇠 자리 두 곳에만 MCP 도구 <code>lean-4.37.1</code>과 <code>mathlib-4.37.1</code>의 폴더를 넣었다.</p>
+</details>
+<details>
+  <summary><b>단계 1</b> 설명 고침의 <code>git diff</code></summary>
+  <p><code>Building.lean</code> 2줄, <code>Parachute.lean</code> 6줄, <code>DescentRequirements.lean</code> 2줄이 바뀌었고, 태스크 표의 10행과 한 줄씩 맞았다. 바뀐 줄은 모두 설명(<code>/-- … -/</code>)의 문장이며 코드는 바뀌지 않았다.</p>
+</details>
+<details>
+  <summary><b>R07-A3 외</b> 확인 2의 공리</summary>
+  <p><code>R07-R2</code>, <code>R3</code>, <code>R4</code>, <code>R6</code>, <code>R11</code>, <code>R12</code>, <code>R14</code>, <code>R15</code>, <code>R18</code>, <code>R21</code>, <code>R22</code>, <code>R23</code>, <code>R26</code>, <code>R27</code>, <code>R29</code>, <code>R31</code>의 정리 16개가 모두 <code>[propext, Classical.choice, Quot.sound]</code>였고 <code>axioms exit 0</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R07-A1 외</b> 확인 5에서 읽은 설명</summary>
+  <ul>
+    <li>용어 "지면을 지나친 부품"과 <code>MovedPart</code>: 물리 비중이 온전하고, 레일이 아니며, 부서지지 않은 부품.</li>
+    <li><code>Building.ease</code>: 착지했거나 물에 뜬 채 물리가 켜졌거나 도킹한 때 2초. 게임 설정 <code>PHYSICS_EASE</code>는 물리가 켜진 때에만 걸린다.</li>
+    <li><code>Protection.sinceOffRails</code>: 비행 장면에서 조종하는 기체가 처음 레일에서 나온 뒤의 시간.</li>
+    <li><code>ChuteSurroundings</code>: 정압·밀도는 부품 자리의 값, 속력·고도는 부품의 값, 거리는 부품에서 바로 아래까지, 시간은 레일에서 나온 때와 갈라져 나온 때 가운데 늦은 때부터다.</li>
+    <li><code>CanopyHeat.safety</code>와 <code>StruckPart</code>: 전제 8, 10과 같았다.</li>
+  </ul>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>공통 설정과 확인 1~6 전체(<code>R01</code>·<code>R03</code>·<code>R07</code> 깨끗한 사본 빌드 포함)</td><td>67초</td><td>확인 2·3·4·6 종료 0, 확인 1 빌드 종료 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, PowerShell 7, Lean 4.37.1, 공유 Mathlib v4.37.1. 빌드는 임시 폴더의 사본에서 했다.</li>
+    <li>임시 폴더는 지웠다. 확인 명령은 저장소의 파일을 바꾸지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

@@ -71,7 +71,7 @@ def BuildingImpact.damage (i : BuildingImpact α) (isDamaged : Bool) : α :=
 
 /-- 건물 조각의 지금. -/
 structure Building (α : Type) where
-  /-- 부품 값 `impactMomentumThreshold`. -/
+  /-- 조각의 값 `impactMomentumThreshold`. -/
   limit : α
   /-- 무너지지 않을 가장 큰 피해가 모두 사라지는 데 걸리는 시간(s). -/
   decayTime : α
@@ -87,7 +87,7 @@ def Building.collapseDamage (b : Building α) : α := b.limit * 0.75
 structure Protection (α : Type) where
   /-- 난이도 설정 "무너지지 않는 시설". -/
   isIndestructible : Bool
-  /-- 비행 장면에서 기체가 처음 레일에서 나온 뒤 지난 시간(s). 아직이면 `none`이다. -/
+  /-- 비행 장면에서 조종하는 기체가 처음 레일에서 나온 뒤 지난 시간(s). 아직이면 `none`이다. -/
   sinceOffRails : Option α
 
 def Protection.isOn (p : Protection α) : Bool :=

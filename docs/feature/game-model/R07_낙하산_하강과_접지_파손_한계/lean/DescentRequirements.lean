@@ -60,7 +60,7 @@ theorem «R07-R12» : ∀ (h : CanopyHeat ℝ) (air : Airflow ℝ) (since temper
   not_dangerous
 
 /-- `R07-R14`: 마하수와 밀도·속도 보정이 속력에 따라 바뀌지 않으면 하강 속도는
-√(무게 / (밀도 / 2 × 동압당 항력)) 하나뿐이다. -/
+√(무게 / (0.0005 × 밀도 × 동압당 항력)) 하나뿐이다. -/
 theorem «R07-R14» : ∀ (c : Craft ℝ) (air : Air ℝ) (gravity speed : ℝ), c.down.norm = 1 →
     0 < air.density → 0 < c.mass → 0 < gravity → 0 < c.dragPerPressure air →
     (IsDescentSpeed (c.drag air) (c.mass * gravity) speed ↔
@@ -104,7 +104,7 @@ theorem «R07-R22» : ∀ {Ω : Type} [MeasurableSpace Ω] (probability : Measur
     survival_product l frames ▸
       survival_is_probability probability l frames draw hl hd hm independent uniform
 
-/-- `R07-R23`: 켜진 한계를 넘긴 프레임이 이어질 때마다 부서지지 않을 확률은 0이 아니면 줄어들고, 값이 `floor` 이상으로
+/-- `R07-R23`: 켜진 한계를 넘긴 프레임이 이어질 때마다 부서지지 않을 확률은 0이 아니면 줄어들고, 값이 한계보다 큰 `floor` 이상으로
 이어지면 exp(−0.8 × 지난 시간 × `floor` / 한계) 이하다. -/
 theorem «R07-R23» : ∀ (l : LoadLimit ℝ) (frames : List (ℝ × ℝ)), 0 < l.limit → l.isOn = true →
     (∀ f : ℝ × ℝ, 0 < f.1 → l.limit < f.2 → 0 < l.survival frames →
