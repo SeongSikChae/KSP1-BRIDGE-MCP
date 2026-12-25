@@ -1,0 +1,12 @@
+name = "descentModel"
+defaultTargets = ["DescentModel", "DescentRequirements"]
+
+[[require]]
+name = "aeroModel"
+path = "../../R03_대기와_공력/lean"
+
+[[lean_lib]]
+name = "DescentModel"
+
+[[lean_lib]]
+name = "DescentRequirements"
