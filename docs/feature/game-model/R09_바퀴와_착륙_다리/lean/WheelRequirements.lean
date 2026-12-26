@@ -136,21 +136,22 @@ theorem «R09-R16» : ∀ (t : Tire ℝ) (factor load : ℝ) (slip : Planar ℝ)
     ((t.scaled factor).force load slip).length ≤ t.peak.grip * factor * load :=
   fun t _ _ slip h0 h1 ha hl hf hload => tire_force_le t h0 h1 ha hl hf hload slip
 
-/-- `R09-R18`: 접점마다 버티는 힘이 0 이상이면, 경사에 선 기체는 그 합이 기체를 끄는 힘 이상일 때, 그리고 그때만 멈춰
-있을 수 있다. 특히 모든 접점의 비율이 경사의 탄젠트 이상이고 하중의 합이 무게의 지면에 수직인 성분 이상이면 멈춰 있을 수
-있다. -/
-theorem «R09-R18» :
-    (∀ (contacts : List (GroundContact ℝ)) (mass gravity slope : ℝ),
-      (∀ c ∈ contacts, 0 ≤ c.hold) → 0 ≤ slopePull mass gravity slope →
-      (CanHold contacts (slopePull mass gravity slope) ↔
-        slopePull mass gravity slope ≤ totalHold contacts)) ∧
-    ∀ (contacts : List (GroundContact ℝ)) (mass gravity slope grip : ℝ),
-      0 ≤ mass * gravity → 0 ≤ slope → slope < Real.pi / 2 →
-      (∀ c ∈ contacts, 0 ≤ c.load) → (∀ c ∈ contacts, grip ≤ c.grip) →
-      mass * gravity * Real.cos slope ≤ (contacts.map GroundContact.load).sum →
-      Real.tan slope ≤ grip → CanHold contacts (slopePull mass gravity slope) :=
-  ⟨fun _ _ _ _ hc hp => canHold_iff hc hp,
-    fun _ _ _ _ _ hw h0 h1 hl hg hload ht => holds_on_slope hw h0 h1 hl hg hload ht⟩
+/-- `R09-R18`: 지면이 접점마다 미는 힘이 0 이상이고 그 합이 무게의 지면에 수직인 성분과 같으면, 경사에 선 기체는 접점마다 미는
+힘 × 경사의 탄젠트가 버티는 힘 이하일 때, 그리고 그때만 멈춰 있을 수 있다. 특히 모든 접점의 비율이 경사의 탄젠트 이상이고
+하중이 미는 힘 이상이면 멈춰 있을 수 있다. -/
+theorem «R09-R18» : ∀ (contacts : List (GroundContact ℝ)) (mass gravity slope : ℝ),
+    0 ≤ slope → slope < Real.pi / 2 → (∀ c ∈ contacts, 0 ≤ c.push) →
+    (contacts.map GroundContact.push).sum = mass * gravity * Real.cos slope →
+    (StaysOnSlope contacts mass gravity slope ↔
+      ∀ c ∈ contacts, c.push * Real.tan slope ≤ c.hold) ∧
+    ((∀ c ∈ contacts, Real.tan slope ≤ c.grip ∧ c.push ≤ c.load) →
+      StaysOnSlope contacts mass gravity slope) := by
+  intro contacts mass gravity slope h0 h1 hpush hsum
+  have h := staysOnSlope_iff h0 h1 hsum
+  refine ⟨h, fun hgrip => h.2 fun c hc => ?_⟩
+  have htan := Real.tan_nonneg_of_nonneg_of_le_pi_div_two h0 h1.le
+  rw [mul_comm]
+  exact mul_le_mul (hgrip c hc).1 (hgrip c hc).2 (hpush c hc) (htan.trans (hgrip c hc).1)
 
 /-- `R09-R19`: 받침 다각형이 볼록하면, 선 기체는 어느 변의 바깥으로도 넘어지지 않을 때, 그리고 그때만 지면이 미는 힘과
 마찰로 균형을 이룰 수 있다. -/

@@ -25,6 +25,9 @@ private theorem cross_eq (a b : Planar ℝ) :
 private theorem length_eq (a : Planar ℝ) :
     a.length = √(a.side * a.side + a.forward * a.forward) := rfl
 
+private theorem length_neg_side (a : Planar ℝ) : Planar.length ⟨-a.side, a.forward⟩ = a.length := by
+  simp only [length_eq, neg_mul_neg]
+
 private theorem length_smul (c : ℝ) (a : Planar ℝ) : (c • a).length = |c| * a.length := by
   rw [length_eq, length_eq, ← Real.sqrt_sq_eq_abs, ← Real.sqrt_mul (sq_nonneg c)]
   congr 1; simp; ring
@@ -88,10 +91,9 @@ theorem tire_force_le (t : Tire ℝ) {factor load : ℝ} (h0 : 0 ≤ t.adherent.
   · have hpos : 0 < slip.length := by
       refine lt_of_lt_of_le ?_ (not_lt.1 hsmall)
       rw [num_decimal]; norm_num
-    rw [length_smul, length_smul, num_nat 1, Nat.cast_one, abs_of_pos (one_div_pos.2 hpos),
-      one_div_mul_cancel hpos.ne', mul_one]
-    show |-(load * _)| ≤ _
-    rw [abs_neg, abs_of_nonneg (mul_nonneg hload g0), mul_comm]
+    rw [length_smul, length_smul, length_neg_side, num_nat 1, Nat.cast_one,
+      abs_of_pos (one_div_pos.2 hpos), one_div_mul_cancel hpos.ne', mul_one,
+      abs_of_nonneg (mul_nonneg hload g0), mul_comm]
     exact mul_le_mul_of_nonneg_right g1 hload
 
 /-! ## 경사에서 멈춰 있는 조건 -/
@@ -99,59 +101,33 @@ theorem tire_force_le (t : Tire ℝ) {factor load : ℝ} (h0 : 0 ≤ t.adherent.
 theorem total_eq (values : List ℝ) : total values = values.sum := by
   unfold total; rw [num_nat 0, Nat.cast_zero]; rfl
 
-/-- 접점들이 버티는 힘의 합이 끄는 힘 이상일 때, 그리고 그때만 멈춰 있다. -/
-theorem canHold_iff {contacts : List (GroundContact ℝ)} (hc : ∀ c ∈ contacts, 0 ≤ c.hold)
-    {pull : ℝ} (hp : 0 ≤ pull) : CanHold contacts pull ↔ pull ≤ totalHold contacts := by
-  unfold totalHold
-  rw [total_eq]
-  constructor
-  · rintro ⟨forces, hall, rfl⟩
-    clear hp
-    induction hall with
-    | nil => simp
-    | cons h _ ih =>
-      simp only [List.sum_cons, List.map_cons]
-      exact add_le_add ((le_abs_self _).trans h) (ih fun c hc' => hc c (List.mem_cons_of_mem _ hc'))
-  · intro hle
-    set S := (contacts.map GroundContact.hold).sum with hS
-    have hr0 : 0 ≤ pull / S := div_nonneg hp (hp.trans hle)
-    have hr1 : pull / S ≤ 1 := div_le_one_of_le₀ hle (hp.trans hle)
-    refine ⟨contacts.map fun c => pull / S * c.hold, ?_, ?_⟩
-    · rw [List.forall₂_map_left_iff, List.forall₂_same]
-      intro c hc'
-      rw [abs_of_nonneg (mul_nonneg hr0 (hc c hc'))]
-      exact mul_le_of_le_one_left (hc c hc') hr1
-    · rw [List.sum_map_mul_left]
-      rcases eq_or_ne S 0 with h0 | h0
-      · rw [← hS, h0, mul_zero]; linarith
-      · exact div_mul_cancel₀ pull h0
+theorem slopeForceLimit_eq (c : GroundContact ℝ) (slope : ℝ) :
+    c.slopeForceLimit slope = min c.hold (c.push * Real.tan slope) := by
+  rw [Real.tan_eq_sin_div_cos]; exact least_eq _ _
 
-/-- 모든 접점의 비율이 경사의 탄젠트 이상이고 하중의 합이 무게의 지면에 수직인 성분 이상이면 경사에서 멈춰 있다. -/
-theorem holds_on_slope {contacts : List (GroundContact ℝ)} {mass gravity slope grip : ℝ}
-    (hw : 0 ≤ mass * gravity) (h0 : 0 ≤ slope) (h1 : slope < Real.pi / 2)
-    (hl : ∀ c ∈ contacts, 0 ≤ c.load) (hg : ∀ c ∈ contacts, grip ≤ c.grip)
-    (hload : mass * gravity * Real.cos slope ≤ (contacts.map GroundContact.load).sum)
-    (ht : Real.tan slope ≤ grip) : CanHold contacts (slopePull mass gravity slope) := by
+/-- 지면이 미는 힘의 합이 무게의 지면에 수직인 성분과 같으면, 접점마다 미는 힘 × 경사의 탄젠트가 버티는 힘 이하일 때, 그리고
+그때만 경사에서 멈춰 있다. -/
+theorem staysOnSlope_iff {contacts : List (GroundContact ℝ)} {mass gravity slope : ℝ}
+    (h0 : 0 ≤ slope) (h1 : slope < Real.pi / 2)
+    (hpush : (contacts.map GroundContact.push).sum = mass * gravity * Real.cos slope) :
+    StaysOnSlope contacts mass gravity slope ↔
+      ∀ c ∈ contacts, c.push * Real.tan slope ≤ c.hold := by
   have hcos : 0 < Real.cos slope := Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], h1⟩
-  have hsin : 0 ≤ Real.sin slope := Real.sin_nonneg_of_nonneg_of_le_pi h0 (by linarith [Real.pi_pos])
-  have hgrip : 0 ≤ grip := by
-    refine le_trans ?_ ht; rw [Real.tan_eq_sin_div_cos]; exact div_nonneg hsin hcos.le
-  have hpull : slopePull mass gravity slope = mass * gravity * Real.sin slope := rfl
-  rw [canHold_iff (fun c hc => mul_nonneg (hgrip.trans (hg c hc)) (hl c hc))
-    (by rw [hpull]; exact mul_nonneg hw hsin), hpull]
-  unfold totalHold
-  rw [total_eq]
-  have hsum : grip * (contacts.map GroundContact.load).sum ≤
-      (contacts.map GroundContact.hold).sum := by
-    rw [← List.sum_map_mul_left]
-    exact List.sum_le_sum fun c hc => mul_le_mul_of_nonneg_right (hg c hc) (hl c hc)
-  have hs : Real.sin slope ≤ grip * Real.cos slope := by
-    rwa [Real.tan_eq_sin_div_cos, div_le_iff₀ hcos] at ht
-  calc mass * gravity * Real.sin slope ≤ mass * gravity * (grip * Real.cos slope) :=
-        mul_le_mul_of_nonneg_left hs hw
-    _ = grip * (mass * gravity * Real.cos slope) := by ring
-    _ ≤ grip * (contacts.map GroundContact.load).sum := mul_le_mul_of_nonneg_left hload hgrip
-    _ ≤ _ := hsum
+  have hpull : slopePull mass gravity slope =
+      (contacts.map fun c => c.push * Real.tan slope).sum := by
+    rw [List.sum_map_mul_right, hpush, Real.tan_eq_sin_div_cos, mul_assoc,
+      mul_div_cancel₀ _ hcos.ne']; rfl
+  unfold StaysOnSlope
+  rw [hpull]
+  constructor
+  · intro h c hc
+    by_contra hover
+    refine (List.sum_lt_sum _ _ (fun d _ => ?_) ⟨c, hc, ?_⟩).ne h
+    · rw [slopeForceLimit_eq]; exact min_le_right _ _
+    · rw [slopeForceLimit_eq]; exact min_lt_of_left_lt (not_le.1 hover)
+  · intro h
+    exact congrArg List.sum (List.map_congr_left fun c hc => by
+      rw [slopeForceLimit_eq, min_eq_right (h c hc)])
 
 /-! ## 넘어지지 않는 조건 -/
 

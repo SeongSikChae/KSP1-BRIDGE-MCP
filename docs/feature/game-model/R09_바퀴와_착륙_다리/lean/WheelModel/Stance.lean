@@ -18,19 +18,24 @@ attribute [local instance] wholeLiteral decimalLiteral
 
 /-- 지면에 닿은 바퀴, 다리나 다른 부품. -/
 structure GroundContact (α : Type) where
+  /-- 지면이 미는 힘(kN, 0 이상). 바퀴나 다리에서는 완충 힘이다. -/
+  push : α
   /-- 마찰을 정하는 하중(kN). -/
   load : α
-  /-- 멈춘 채 버티는 마찰의 하중에 대한 비율. -/
+  /-- 경사에 멈춘 채 버티는 마찰의 하중에 대한 비율. -/
   grip : α
 
-/-- 구르지 않는 바퀴나 다리의 접점. 미끄러지지 않고 버티는 것은 곡선의 첫 점까지다. -/
-def Tire.contact (t : Tire α) (load : α) : GroundContact α := ⟨load, t.adherent.grip⟩
+/-- 구르지 않는 바퀴나 다리의 접점. 경사에 멈춘 채 버티는 것은 곡선의 첫 점까지다. `t`는 게임이 비율에
+곱하는 배수까지 곱한 곡선이다. -/
+def Tire.contact (t : Tire α) (push load : α) : GroundContact α := ⟨push, load, t.adherent.grip⟩
 
-/-- 멈춘 채 버티는 가장 큰 힘(kN). -/
+/-- 경사에 멈춘 채 버티는 가장 큰 힘(kN). 추력처럼 지면을 따라 미는 다른 힘에는 쓰지 않는다. -/
 def GroundContact.hold (c : GroundContact α) : α := c.grip * c.load
 
-/-- 접점들이 멈춘 채 버티는 힘의 합(kN). -/
-def totalHold (contacts : List (GroundContact α)) : α := total (contacts.map GroundContact.hold)
+/-- 기울기가 `slope`(rad)인 경사에 멈춘 접점이 오르막 쪽으로 받는 힘의 상한(kN). 미는 힘에서 정해지므로, 버티는 힘이 남아도
+다른 접점의 모자란 힘을 대신 받지 않는다. -/
+def GroundContact.slopeForceLimit (c : GroundContact α) (slope : α) : α :=
+  least c.hold (c.push * (Num.sin slope / Num.cos slope))
 
 /-- 기울기가 `slope`(rad)인 경사에서 기체를 아래로 끄는 힘(kN). -/
 def slopePull (mass gravity slope : α) : α := mass * gravity * Num.sin slope

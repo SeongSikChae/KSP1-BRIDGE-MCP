@@ -56,8 +56,9 @@ def Tire.scaled (t : Tire α) (factor : α) : Tire α :=
 /-- 해수면 중력이 `surfaceGee`(G)인 천체에서 자동 마찰이 곡선에 곱하는 배수. `slope`는 부품의 값이다. -/
 def autoFriction (slope surfaceGee : α) : α := clampBetween 0.4 10 (surfaceGee * slope + 0.4)
 
-/-- 바퀴가 지면에 대해 미끄러지는 속도(m/s). `spin`은 바퀴의 각속도(rad/s), `radius`는 실제 바퀴의 반지름(m), `velocity`는
-바퀴 자리의 속도다. -/
+/-- 바퀴가 지면에 대해 미끄러지는 속도(m/s). 앞뒤 성분은 각속도 × 반지름에서 바퀴 자리의 속도를 뺀 것이라, 앞으로
+헛도는 바퀴에서 0보다 크다. `spin`은 바퀴의 각속도(rad/s), `radius`는 실제 바퀴의 반지름(m), `velocity`는 바퀴 자리의
+속도다. -/
 def wheelSlip (spin radius : α) (velocity : Planar α) : Planar α :=
   ⟨velocity.side, spin * radius - velocity.forward⟩
 
@@ -67,9 +68,11 @@ def wheelSlip (spin radius : α) (velocity : Planar α) : Planar α :=
 def tireLoad (isTouching : Bool) (suspensionForce contactCosine minimumLoad : α) : α :=
   if isTouching then greatest minimumLoad (suspensionForce * contactCosine) else 0
 
-/-- 미끄러지는 타이어가 바퀴에 주는 힘(kN). 게임이 기체에 줄 때 앞 프레임의 힘에서 천천히 따라가게 하기 전의 값이다. -/
+/-- 타이어가 `wheelSlip`의 속도 `slip`으로 미끄러질 때 마찰 곡선이 정하는 힘(kN). 기체가 받는 쪽으로 적어, 옆으로는
+`slip`의 반대쪽, 앞뒤로는 `slip`과 같은 쪽이다. 그래서 앞으로 헛도는 바퀴에서는 앞쪽이다. 게임이 기체에 주는 힘은 크기와
+방향이 이것과 다를 수 있다. -/
 def Tire.force (t : Tire α) (load : α) (slip : Planar α) : Planar α :=
   if OrderedNum.lt slip.length 0.000001 then ⟨0, 0⟩
-  else (-(load * t.gripAt slip.length)) • ((1 / slip.length) • slip)
+  else (load * t.gripAt slip.length) • ((1 / slip.length) • ⟨-slip.side, slip.forward⟩)
 
 end WheelModel

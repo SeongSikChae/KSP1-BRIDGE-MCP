@@ -123,7 +123,8 @@ def WheelLimits.conditionAfterSurge (l : WheelLimits α) (surge : α) (current :
   else if !OrderedNum.lt surge l.impactTolerance then .damaged
   else current
 
-/-- 새로 닿거나, 닿은 채 도킹하거나 갈라지거나 부품이 바뀐 뒤의 값. -/
+/-- 새로 닿은 뒤의 값. 부품이 갈라지거나 합쳐지거나 바뀐 뒤와, 게임이 멈춘 바퀴를 제자리에 붙잡은 뒤의 남은 시간은
+이것과 다를 수 있다. -/
 def WheelHealth.quieted (h : WheelHealth α) : WheelHealth α := { h with quietTime := 8 }
 
 /-- 레일이거나 이미 망가진 부품의 값. -/

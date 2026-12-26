@@ -113,10 +113,9 @@ structure IsTouchdown (mass gravity : ℝ) (strut : ℝ → Strut ℝ) (duration
 
 /-! ## 서 있는 기체 -/
 
-/-- 접점마다 버티는 한계 안의 힘으로 기체를 끄는 힘 `pull`(kN)을 모두 받친다. -/
-def CanHold (contacts : List (GroundContact ℝ)) (pull : ℝ) : Prop :=
-  ∃ forces : List ℝ, List.Forall₂ (fun force contact => |force| ≤ contact.hold) forces contacts ∧
-    forces.sum = pull
+/-- 접점마다 경사에서 받는 힘의 상한을 더하면 경사가 기체를 끄는 힘과 같다. -/
+def StaysOnSlope (contacts : List (GroundContact ℝ)) (mass gravity slope : ℝ) : Prop :=
+  (contacts.map fun c => c.slopeForceLimit slope).sum = slopePull mass gravity slope
 
 /-- 받침 다각형이 볼록하고, 꼭짓점이 변의 연장선 위에 겹치지 않는다. -/
 def IsConvexSupport (feet : List (Planar ℝ)) : Prop :=

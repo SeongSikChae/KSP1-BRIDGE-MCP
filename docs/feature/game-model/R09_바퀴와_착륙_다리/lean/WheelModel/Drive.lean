@@ -83,6 +83,7 @@ def Brake.torque (b : Brake α) (state : α) : α :=
 
 /-- 제동하는 바퀴. -/
 structure BrakingWheel (α : Type) where
+  /-- 마찰 곡선. 게임이 비율에 곱하는 배수까지 곱한 것이다. -/
   tire : Tire α
   /-- 타이어의 마찰을 정하는 하중(kN). -/
   load : α
