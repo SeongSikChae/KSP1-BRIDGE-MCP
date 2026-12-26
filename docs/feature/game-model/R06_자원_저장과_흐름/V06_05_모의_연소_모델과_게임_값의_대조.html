@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V06_05 모의 연소 모델과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V06_05 모의 연소 모델과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>두 기체에서 모의 연소 모델이 낸 스테이지의 시작·끝 질량, Δv, 연소 시간이 조립 화면에서 읽은 값과 마지막 자리 안에서 같아 수용 기준 1개가 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 1</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T06_05</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-26</td></tr>
+  <tr><th>확인한 커밋</th><td>b792b54 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R06-A42</td><td>전제 28의 두 기체에서 모델이 낸 모든 스테이지의 시작·끝 질량, 해수면·진공 Δv, 탄 스테이지의 연소 시간이 읽은 값과 대략 같다.</td><td class="pass">통과</td><td>깨끗한 사본의 빌드가 종료 0, 경고·오류 0건이었고, 비교 계산이 종료 0, <code>FAIL</code> 0건, <code>checked 61, failed 0</code>이었다. 코드의 입력과 읽은 값도 <code>R06</code>의 전제와 읽어 견주어 같았다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R06-A42</b> 비교 계산</summary>
+  <p>태스크 "확인 2"의 파일을 <code>lake env lean</code>으로 돌렸다. <code>pass</code> 줄이 61개다: <code>Kerbal X</code> 여덟 스테이지의 시작·끝 질량과 두 Δv 32개, 스테이지 7·6·5·4·2의 연소 시간 5개, 부스터 다섯 경우의 질량과 Δv 20개, 0, 0을 뺀 네 경우의 연소 시간 4개.</p>
+  <p>통과를 가르는 폭은 질량 0.001 t, Δv 0.1 m/s, 연소 시간 0.1초다. 모델과 읽은 값의 차이가 가장 큰 것은 질량 0.0005 t(양 140, 95의 2.6625와 2.662, 1.2375와 1.237), Δv 약 0.05 m/s, 연소 시간 약 0.05초였다.</p>
+</details>
+<details>
+  <summary><b>R06-A42</b> 입력이 전제와 같은지</summary>
+  <ul>
+    <li><code>group</code> 여섯 줄: 6·5·4번은 자원을 뺀 질량 5.55(2.775 × 2)와 자원 12(6 × 2), 3번은 12.76과 48, 1번은 3.325와 8, -1번은 3.4와 0.52로 "조립 화면에서 읽은 값"의 묶음 표와 같았다.</li>
+    <li><code>reachOf</code>: 전제 13대로 연료관이 6번에 떨어지는 부스터에서 5번으로, 5번에서 4번으로, 4번에서 맨 아래 X200-32로 이어지고 분리기의 통과가 꺼져 있다. 코드는 부스터 13·14가 자기와 11·12의 탱크에, 15·16이 거기에 13·14까지의 탱크에, Mainsail이 X200-32 셋과 부스터 모두의 탱크에 닿고, Poodle은 X200-16에만 닿는다.</li>
+    <li>엔진의 진공·해수면 추력(kN)과 비추력(s): Mainsail 1500·310·1379.032·285, Poodle 250·350·64.286·90, LV-T45 215·320·167.969·250, RT-5 192·165·162.909·140으로 읽은 값과 같았다.</li>
+    <li>부스터: 자원을 뺀 질량 0.45씩, 넣은 양 (140, 140), (140, 95), (140, 60), (140, 0), (0, 0)이 읽은 값의 다섯 경우와 같았다.</li>
+    <li>코드에 적은 읽은 값 <code>kerbalRead</code> 여덟 줄과 <code>pairRead</code> 다섯 줄은 "조립 화면에서 읽은 값"의 두 표와 같았다.</li>
+  </ul>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 깨끗한 사본 빌드(<code>ResourceModel</code>과 의존하는 모델)</td><td>76초</td><td>종료 0, 경고·오류 0건</td></tr>
+  <tr><td>확인 2: 비교 계산</td><td>8초</td><td>종료 0, <code>checked 61, failed 0</code></td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 게임은 다시 실행하지 않았고, 읽은 값은 <code>R06</code> 전제 28에 적힌 2026-12-26 조립 화면의 값이다. 양이 0, 0인 부스터와 엔진이 타지 않은 스테이지의 연소 시간은 태스크대로 견주지 않았다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh 7.7.1, Lean 4.37.1(MCP 도구 문서 <code>lean-4.37.1</code>), 공유 Mathlib(<code>mathlib-4.37.1</code>). 내려받기와 게임 실행은 하지 않았다.</li>
+    <li>확인 파일과 명령은 태스크 문서의 코드 블록을 스크립트로 그대로 뽑아 자리표시자를 채운 뒤 pwsh 한 프로세스에서 돌렸다(걸린 시간과 임시 폴더 경로를 찍는 줄, Lean 파일을 임시 폴더에 두는 줄만 더했다).</li>
+    <li>임시 폴더는 지웠다. 저장소 <code>docs/feature/game-model</code>의 <code>lean/</code> 파일(<code>.lake</code> 밖 125개)은 확인 전후의 해시가 같았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

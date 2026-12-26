@@ -1320,7 +1320,7 @@ def SimulatedStage.BurnsFor (r : SimulatedStage ℝ) (engines : List (SimulatedE
 def ApartFeeds (tanks : List (Tank ℝ)) (f g : SimulatedFeed ℝ) : Prop :=
   ∀ t ∈ tanks, 0 < t.amount → f.supply.uses t = true → g.supply.uses t = false
 
-/-- 엔진이 혼자 `T`초 탄다. 탱크 `tanks`에서 추진제마다 `T`초 넘게 가고 그 가운데 하나는 꼭 `T`초 간다. -/
+/-- 엔진이 혼자 `T`초 탄다. 탱크 `tanks`에서 추진제마다 `T`초 이상 가고 그 가운데 하나는 꼭 `T`초 간다. -/
 def SimulatedEngine.Lasts (e : SimulatedEngine ℝ) (tanks : List (Tank ℝ)) (T : ℝ) : Prop :=
   (∀ f ∈ e.feeds, f.rate * T ≤ f.supply.stored tanks) ∧
     ∃ f ∈ e.feeds, f.supply.stored tanks = f.rate * T
