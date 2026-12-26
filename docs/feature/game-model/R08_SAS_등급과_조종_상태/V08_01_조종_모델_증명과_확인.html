@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V08_01 조종 모델 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V08_01 조종 모델 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>SAS 등급과 조종 상태 모델이 수용 기준 8개를 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 8</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T08_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-26</td></tr>
+  <tr><th>확인한 커밋</th><td>6e58ea9 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>"증명 확인"은 확인 1의 빌드가 종료 0이고, 확인 2에서 그 정리의 공리가 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code> 밖에 없으며, 확인 3의 그 절에 오류가 없다는 뜻이다. 모델이 게임과 같은지는 이 태스크가 확인하지 않으며, 전제의 출처가 그 근거다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R08-A1</td><td>SAS 모드마다 필요한 등급이 전제 1과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절(<code>example</code> 2개: 모드 10개의 등급 목록, 모드가 그 10개뿐임)이 오류 없이 통과했다.</td></tr>
+  <tr><td>R08-A2</td><td>등급으로 SAS 모드를 쓸 수 있는 조건이 모든 게임 모드와 설정에서 전제 2와 같다.</td><td class="pass">통과</td><td>모든 게임 모드, 경험 설정(정하지 않음 포함), 모든 SAS 설정, 없는 등급을 포함한 모든 등급에 대해 <code>SkillRules.allows</code>가 다시 적은 조건과 동치임이 확인 4에서 증명됐다.</td></tr>
+  <tr><td>R08-A3</td><td>SAS 장치의 등급을 구하는 식이 전제 4와 같다.</td><td class="pass">통과</td><td>조종 장치를 따르는 장치와 스스로 도는 장치의 식이 모든 입력에서 전제를 다시 적은 식과 같음이 확인 4에서 증명됐다.</td></tr>
+  <tr><td>R08-A4</td><td><code>R08-R2</code>를 말하는 정리가 조종 모델에 있고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, <code>allows_mono</code>의 공리는 표준 셋뿐, 확인 3의 해당 절에 오류 없음.</td></tr>
+  <tr><td>R08-A5</td><td>조종 장치의 상태와 사정을 정하는 조건과 차례가 전제 5~8과 같다.</td><td class="pass">통과</td><td>모든 입력에서 <code>CommandPart.report</code>가 전제 5~8을 차례대로 다시 적은 식과 같음이 증명됐고, 받은 양이 90%인 경계의 <code>#guard</code> 4개가 통과했다.</td></tr>
+  <tr><td>R08-A6</td><td>외부 좌석과 지상 실험 제어 장치의 상태를 정하는 조건이 전제 10과 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절(<code>example</code> 4개: 조종원의 종류, 빈 좌석, 앉은 사람, 지상 장치)이 오류 없이 통과했다.</td></tr>
+  <tr><td>R08-A7</td><td>상태의 숫자와 수준이 전제 9와 같고, 기체의 조종 수준을 정하는 조건이 전제 11, 12와 같다.</td><td class="pass">통과</td><td>확인 4의 해당 절(<code>example</code> 12개: 숫자와 수준, 부품의 수준, 불러오지 않은 기체, 우주인, 통신망 유무, 조종원 없음, 상한)이 오류 없이 통과했다.</td></tr>
+  <tr><td>R08-A8</td><td>정리 <code>«R08-R5»</code>가 조종원의 수와 상관없이 <code>R08-R5</code>를 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 그 정리의 공리는 <code>propext</code>·<code>Classical.choice</code>뿐, 확인 3의 해당 절(<code>example</code> 3개)에 오류 없음.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>단계 1</b> 설명 두 곳</summary>
+  <p><code>ControlModel/Command.lean</code>의 <code>CommandStatus</code> 설명과 <code>ControlModel/Skill.lean</code>의 <code>CommandSas.skill</code> 설명이 태스크가 정한 문장으로 각각 한 줄 있다. 옛 문구 "장치가 스스로 적는 상태"와 "그 조종 장치의 상태다"는 <code>lean/</code>에서 0건이다.</p>
+</details>
+<details>
+  <summary><b>확인 1</b> 깨끗한 사본 빌드</summary>
+  <p><code>lean/</code>의 파일 11개를 빌드 산출물 없이 임시 폴더에 복사해 <code>lake build ControlModel ControlRequirements</code>를 돌렸다. <code>warning settings: 0</code>, 종료 0, <code>warning:</code>·<code>error:</code> 줄 0, Lean 소스 7개 가운데 빌드되지 않은 것 0이다.</p>
+</details>
+<details>
+  <summary><b>R08-A4, R08-A8</b> 공리와 정리의 문장</summary>
+  <p>확인 2는 종료 0이고 출력은 <code>'«R08-R5»' depends on axioms: [propext, Classical.choice]</code>, <code>'ControlModel.allows_mono' depends on axioms: [propext, Classical.choice, Quot.sound]</code>이다. 확인 3은 태스크의 코드 블록을 그대로 저장해 돌렸고 종료 0, 출력 0줄이다.</p>
+</details>
+<details>
+  <summary><b>R08-A1~A3, A5~A7</b> 정의가 전제와 같은지</summary>
+  <p>확인 4는 태스크의 코드 블록을 그대로 저장해 돌렸고 종료 0, 출력 0줄이다. 파일에는 <code>sorry</code>·<code>admit</code>·<code>axiom</code>·<code>native_decide</code>가 없다. <code>example</code>의 증명과 문장은 고치지 않았다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 깨끗한 사본의 <code>lake build</code></td><td>24.6초</td><td>종료 0, 경고·오류 0줄, 19 jobs</td></tr>
+  <tr><td>확인 2: <code>#print axioms</code> 둘</td><td>재지 않음</td><td>종료 0</td></tr>
+  <tr><td>확인 3: <code>CheckStatements.lean</code></td><td>0.5초</td><td>종료 0, 출력 0줄</td></tr>
+  <tr><td>확인 4: <code>CheckDefinitions.lean</code></td><td>9.4초</td><td>종료 0, 출력 0줄</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<p>아래는 수용 기준 밖이라 판정에 들지 않는다.</p>
+<ul>
+  <li>전제 1~13이 게임과 같은지는 확인하지 않았다(<code>D08_02</code>).</li>
+  <li>받은 자원이 꼭 90%인 때는 유리수로 셈해 확인했다. 게임의 부동소수점 셈이 그 경계에서 내는 결과는 확인하지 않았다.</li>
+  <li><code>R08-A3</code>과 <code>R08-A5</code>의 일반 증명은 수의 형이 <code>x * 1.0 = x</code>를 만족한다는 전제를 둔다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh에서 Lean 4.37.1, Lake(MCP 도구 문서 <code>lean-4.37.1</code>의 위치)로 돌렸다. <code>ELAN_HOME</code>은 그 프로세스에만 넣었다.</li>
+    <li>확인 명령 앞뒤로 <code>docs/feature/game-model</code>의 파일 237개(빌드 산출물 제외)의 해시와 <code>git status</code>가 같았다.</li>
+    <li>임시 폴더는 지웠다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

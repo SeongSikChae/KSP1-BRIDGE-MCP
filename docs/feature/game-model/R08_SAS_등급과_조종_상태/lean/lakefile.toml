@@ -1,0 +1,8 @@
+name = "controlModel"
+defaultTargets = ["ControlModel", "ControlRequirements"]
+
+[[lean_lib]]
+name = "ControlModel"
+
+[[lean_lib]]
+name = "ControlRequirements"
