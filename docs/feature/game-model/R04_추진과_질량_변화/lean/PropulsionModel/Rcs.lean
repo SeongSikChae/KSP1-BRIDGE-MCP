@@ -30,11 +30,33 @@ structure Rcs (α : Type) where
   ignitionThreshold : α
   nozzles : List (RcsNozzle α)
 
+/-- 이동과 회전의 조종 입력은 크기가 이보다 작으면 0으로 보고, 노즐은 받은 입력이 이보다 커야 추력을 낸다. -/
+def rcsDeadZone : α := 0.05
+
+/-- 플레이어가 RCS에 켜 둔 이동 축과 설정. 축의 이름은 게임의 조종 입력 `X`, `Y`, `Z`를 따른다. -/
+structure RcsTranslation where
+  usesX : Bool
+  usesY : Bool
+  usesZ : Bool
+  /-- 앞뒤 입력(`Z`)이 없을 때 메인 스로틀을 앞으로 미는 입력으로 쓴다. -/
+  usesThrottle : Bool
+
+/-- 조종 입력 `control`(게임 `X`, `Y`, `Z`)과 메인 스로틀에서 정한, RCS의 이동 입력. 결과는 기체 좌표이고 `y`가 앞뒤다. -/
+def rcsMove (s : RcsTranslation) (control : V3 α) (mainThrottle : α) : V3 α :=
+  let isSmall (input : α) := OrderedNum.lt (Num.abs input) rcsDeadZone
+  let followed (isUsed : Bool) (input : α) := if isUsed && !isSmall input then input else 0
+  let alongNose :=
+    if !isSmall control.z then control.z
+    else if s.usesThrottle then greatest (-1) (least 1 (control.z - mainThrottle))
+    else 0
+  ⟨followed s.usesX control.x, if s.usesZ then alongNose else 0, followed s.usesY control.y⟩
+
 structure RcsInput (α : Type) where
   /-- RCS와 모듈이 켜져 있고, 가려져서 막힌 상태가 아니다. -/
   isOn : Bool
-  /-- 게임이 축별 설정과 `useThrottle`을 반영하고 0.05보다 작은 성분을 0으로 한 뒤의 이동 입력과 회전 입력. -/
+  /-- 이동 입력(`rcsMove`). -/
   move : V3 α
+  /-- 축별 설정을 반영하고 0.05보다 작은 성분을 0으로 한 뒤의 회전 입력. -/
   turn : V3 α
   /-- 노즐의 입력이 이 값 이상이면 1로 올린다. 이 기능을 끄면 `none`이다. -/
   fullFrom : Option α
@@ -62,9 +84,6 @@ def RcsNozzle.input (n : RcsNozzle α) (i : RcsInput α) : α :=
     | none => raw
     | some least => if OrderedNum.lt raw least then raw else 1
   raised * n.precision
-
-/-- 입력이 이보다 커야 추력을 낸다. -/
-def rcsDeadZone : α := 0.05
 
 /-- 입력 1, 추력 제한 1일 때 노즐 하나의 소모량(t/s). -/
 def Rcs.maxFlow (r : Rcs α) : α := r.maxThrust / (evaluate r.ispCurve 0 * standardGravity)

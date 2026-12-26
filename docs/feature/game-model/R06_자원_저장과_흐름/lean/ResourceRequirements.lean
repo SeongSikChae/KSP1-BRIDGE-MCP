@@ -195,3 +195,84 @@ theorem «R06-R29» : ∀ (v : DrainValve ℝ) (w : Plumbing) (inputs : List (Dr
   fun v w inputs tanks hp names on h r hr hc =>
     ⟨drain_empties_at v w hp names r hr inputs on tanks h hc,
       full_parent_empties_at v w hp names r hr inputs on tanks h hc⟩
+
+/-- `R06-R34`: 계산기의 모의 연소에서 끝 질량은 시작 질량에서 탱크가 잃은 추진제의 질량을 뺀 것이다. 탱크의 양과 구간의 끝
+질량은 늘지 않는다. -/
+theorem «R06-R34» : ∀ (c : SimulatedCraft ℝ) (setting : SimulationSetting ℝ) (stage : Int)
+    (spent : List Nat) (tanks : List (Tank ℝ)), IsStocked tanks →
+    (∀ e ∈ c.enginesIn stage, ∀ f ∈ e.feeds, IsSoundFeed tanks f) →
+    let r := c.simulate setting stage spent tanks
+    r.endMass = r.startMass - (fuelMass r.loaded - fuelMass r.tanks) ∧
+      Lowered (fun _ => False) r.loaded r.tanks ∧
+      (r.startMass :: r.segments.map (·.endMass)).Pairwise (· ≥ ·) ∧
+      ∀ g ∈ r.segments, r.endMass ≤ g.endMass :=
+  simulated_mass
+
+/-- `R06-R35`: 탱크를 함께 쓰지 않는 엔진들이 모두 `T`초 타고 마지막에 적힌 추진제로 끝나며 다음에 떨어질 탱크가 그보다
+먼저 비지 않으면, 어떤 시간 간격으로도 계산기의 연소는 `T`초 동안 이어지는 연소와 같다. -/
+theorem «R06-R35» : ∀ (c : SimulatedCraft ℝ) (setting : SimulationSetting ℝ) (stage : Int)
+    (spent : List Nat) (tanks : List (Tank ℝ)) (T : ℝ), 0 < setting.step → 0 < setting.bigStep →
+    c.startsNothingIn stage = false → 0 < T → T ≤ longestBurn →
+    let s := c.ignite setting stage spent tanks
+    s.engines ≠ [] → s.IsReady → (feedsOf s.engines).Pairwise (ApartFeeds s.tanks) →
+    (∀ e ∈ s.engines, e.Lasts s.tanks T) → s.EndsOnLastFeed T → s.DropsLast T →
+    ∃ least, ∀ rounds, least ≤ rounds →
+      (c.simulate { setting with rounds := rounds } stage spent tanks).BurnsFor s.engines T :=
+  burns_together
+
+/-- `R06-R36`: 탱크를 함께 쓰지 않는 엔진들이 다 타는 때가 모두 `k + 1`번째 간격에 들고 맨 먼저 다 타는 엔진이 마지막에
+적힌 추진제로 끝나면, 계산기의 연소는 그 엔진과 함께 끝나고 나머지 엔진에는 그 뒤에 태울 추진제가 남는다. -/
+theorem «R06-R36» : ∀ (c : SimulatedCraft ℝ) (setting : SimulationSetting ℝ) (stage : Int)
+    (spent : List Nat) (tanks : List (Tank ℝ)) (T : ℝ), 0 < setting.step → 0 < setting.bigStep →
+    c.startsNothingIn stage = false → 0 < T → T ≤ longestBurn →
+    let s := c.ignite setting stage spent tanks
+    s.IsReady → (feedsOf s.engines).Pairwise (ApartFeeds s.tanks) →
+    ∀ life : SimulatedEngine ℝ → ℝ, (∀ e ∈ s.engines, e.Lasts s.tanks (life e)) →
+    (∃ e ∈ s.engines, life e = T) →
+    ∀ k : Nat, k * s.step < T → (∀ e ∈ s.engines, T ≤ life e ∧ life e ≤ (k + 1) * s.step) →
+    k * s.step ≤ longBurn → s.EndsOnLastFeed T → s.DropsLast T →
+    ∃ least, ∀ rounds, least ≤ rounds →
+      let r := c.simulate { setting with rounds := rounds } stage spent tanks
+      r.BurnsFor s.engines T ∧
+        ∀ e ∈ s.engines, ∃ f ∈ e.feeds,
+          f.supply.stored r.tanks = f.rate * (life e - T) ∧
+            f.supply.stored r.tanks < f.rate * s.step :=
+  ends_with_first
+
+/-- `R06-R38`: 엔진 하나가 다음에 떨어질 탱크를 가장 먼저 쓰고 그 탱크가 `T`초에 모두 비면, 어떤 시간 간격으로도 계산기의
+연소는 `T`초 동안 이어지는 연소와 같다. -/
+theorem «R06-R38» : ∀ (c : SimulatedCraft ℝ) (setting : SimulationSetting ℝ) (stage : Int)
+    (spent : List Nat) (tanks : List (Tank ℝ)) (T : ℝ), 0 < setting.step → 0 < setting.bigStep →
+    c.startsNothingIn stage = false → 0 < T → T ≤ longestBurn →
+    let s := c.ignite setting stage spent tanks
+    s.engines.length = 1 → s.IsReady →
+    (∀ f ∈ feedsOf s.engines,
+      f.supply.UsesFirst ⟨f.supply.resource, s.isDropPart, true⟩ s.tanks) →
+    (∀ f ∈ feedsOf s.engines,
+      (⟨f.supply.resource, s.isDropPart, true⟩ : Supply).stored s.tanks =
+        demandOf s.engines f.supply.resource * T) →
+    (∀ e ∈ s.engines, ∀ d ∈ s.dropTanks, e.reaches d.part = true) →
+    0 < s.dropFlow → s.dropFlow * T = (s.dropTanks.map (·.fuelMass)).sum →
+    (∃ f ∈ feedsOf s.engines, s.EndsIn f.supply.resource) →
+    ∃ least, ∀ rounds, least ≤ rounds →
+      (c.simulate { setting with rounds := rounds } stage spent tanks).BurnsFor s.engines T :=
+  drops_first
+
+/-- `R06-R39`: 엔진 하나가 나머지 탱크를 다음에 떨어질 탱크보다 먼저 쓰면, 계산기의 연소는 떨어질 탱크에 든 추진제를 다 쓸
+만큼의 시간이 지났을 때 끝나고 그 탱크의 양은 하나도 줄지 않는다. -/
+theorem «R06-R39» : ∀ (c : SimulatedCraft ℝ) (setting : SimulationSetting ℝ) (stage : Int)
+    (spent : List Nat) (tanks : List (Tank ℝ)) (e : SimulatedEngine ℝ) (T : ℝ),
+    0 < setting.step → 0 < setting.bigStep → c.startsNothingIn stage = false →
+    0 < T → T < longestBurn →
+    let s := c.ignite setting stage spent tanks
+    s.engines = [e] → s.IsReady → (e.feeds.map (·.supply.resource)).Nodup →
+    (∀ f ∈ e.feeds, f.supply.UsesFirst (s.restOf f.supply) s.tanks) →
+    (∀ f ∈ e.feeds, f.rate * T ≤ (s.restOf f.supply).stored s.tanks) →
+    0 < s.dropFlow → s.dropFlow * T = (s.dropTanks.map (·.fuelMass)).sum →
+    (∀ d ∈ s.dropTanks, ∃ t,
+      (s.tanks.filter fun u => u.part == d.part).getLast? = some t ∧ 0 < t.amount) →
+    ∃ least, ∀ rounds, least ≤ rounds →
+      let r := c.simulate { setting with rounds := rounds } stage spent tanks
+      r.time = T ∧ r.unfinished = [] ∧ r.endMass = r.startMass - massFlow [e] * T ∧
+        ∀ t ∈ r.loaded, s.isDropPart t.part = true → t ∈ r.tanks :=
+  drops_last
