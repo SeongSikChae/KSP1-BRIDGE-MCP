@@ -2,6 +2,7 @@ import WarpModel.Warp
 import WarpModel.Range
 import WarpModel.Frame
 import WarpModel.Control
+import WarpModel.BodyTransition
 
 /-! 다른 증명이 가져다 쓰는 정리. 요구사항 ID 이름의 정리는 `WarpRequirements`에 있다. -/
 
@@ -192,5 +193,67 @@ theorem WarpControl.apply_refused (high low : Bool) (control : WarpControl)
     (current requested : WarpSetting) (h : control.accepted high low = false) :
     control.apply high low current requested = current := by
   simp [WarpControl.apply, h]
+
+section
+variable {Elements Motion α : Type} [Add α] [Mul α]
+
+theorem FrameState.clockedFrames_concat (evaluate : Elements → α → Motion)
+    (fit : Motion → α → Elements) (s : FrameState Elements Motion α)
+    (frames : List (PhysicsFrame Motion α × Option α)) (frame : PhysicsFrame Motion α × Option α) :
+    s.clockedFrames evaluate fit (frames ++ [frame]) =
+      (s.clockedFrames evaluate fit frames).clockedFrame evaluate fit frame := by
+  simp [FrameState.clockedFrames]
+
+theorem FrameState.clockedFrames_mode (evaluate : Elements → α → Motion)
+    (fit : Motion → α → Elements) (s : FrameState Elements Motion α)
+    (frames : List (PhysicsFrame Motion α × Option α)) :
+    (s.clockedFrames evaluate fit frames).mode = s.mode := by
+  induction frames generalizing s with
+  | nil => rfl
+  | cons frame rest ih => exact ih (s.clockedFrame evaluate fit frame)
+
+/-- 시각을 고쳐 놓지 않으면 `physicsFrames`와 같다. -/
+theorem FrameState.clockedFrames_uncorrected (evaluate : Elements → α → Motion)
+    (fit : Motion → α → Elements) (s : FrameState Elements Motion α)
+    (frames : List (PhysicsFrame Motion α)) :
+    s.clockedFrames evaluate fit (frames.map fun p => (p, none)) =
+      s.physicsFrames evaluate fit frames := by
+  induction frames generalizing s with
+  | nil => rfl
+  | cons p rest ih => exact ih (s.physicsFrame evaluate fit p)
+
+end
+
+section
+variable {Body Elements Position Velocity α : Type} [LE α]
+
+theorem RailsOrbit.frame_stay (rules : OrbitRules Body Elements Position Velocity α)
+    (s : RailsOrbit Body Elements Position Velocity) (f : RailsFrame α)
+    (h : s.reached rules f = s.body ∨ f.Held) :
+    s.frame rules f = ⟨s.body, s.elements, s.body, (rules.evaluate s.body s.elements f.time).1,
+      some (rules.evaluate s.body s.elements f.time).2⟩ := by
+  simp [RailsOrbit.frame, h]
+
+theorem RailsOrbit.frame_change (rules : OrbitRules Body Elements Position Velocity α)
+    (s : RailsOrbit Body Elements Position Velocity) (f : RailsFrame α)
+    (other : s.reached rules f ≠ s.body) (free : ¬ f.Held) :
+    s.frame rules f = ⟨s.reached rules f,
+      s.elementsAround rules (s.reached rules f) f.boundary, s.body,
+      (rules.evaluate s.body s.elements f.time).1, none⟩ := by
+  simp [RailsOrbit.frame, other, free]
+
+/-- 기준 천체를 바꾸지 못하는 동안은 몇 번을 지나도 기준 천체와 요소가 그대로다. -/
+theorem RailsOrbit.frames_held (rules : OrbitRules Body Elements Position Velocity α)
+    (s : RailsOrbit Body Elements Position Velocity) (frames : List (RailsFrame α))
+    (held : ∀ f ∈ frames, f.Held) :
+    (s.frames rules frames).body = s.body ∧ (s.frames rules frames).elements = s.elements := by
+  induction frames generalizing s with
+  | nil => exact ⟨rfl, rfl⟩
+  | cons f rest ih =>
+    have := ih (s.frame rules f) (fun g mem => held g (List.mem_cons_of_mem _ mem))
+    rw [s.frame_stay rules f (.inr (held f List.mem_cons_self))] at this
+    simpa [RailsOrbit.frames, s.frame_stay rules f (.inr (held f List.mem_cons_self))] using this
+
+end
 
 end WarpModel

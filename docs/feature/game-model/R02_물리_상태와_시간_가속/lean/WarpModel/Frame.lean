@@ -42,6 +42,28 @@ def FrameState.renderFrame (evaluate : Elements → α → Motion) (fit : Motion
   let last := s.physicsFrames evaluate fit frames
   ⟨transition last.mode, rate, last.time, last.tracked⟩
 
+/-- 물리 프레임 하나를 지난 뒤 게임이 시각을 고쳐 놓을 수 있다. `frame`의 둘째 값이 고친 시각이고, 고치지
+않으면 `none`이다. 레일의 기체는 고치기 전 시각으로 갱신된 그대로다. 물리 상태의 기체는 게임이 고친 시각으로
+요소를 다시 구하므로, 시각을 고친 물리 프레임이 마지막이면 그 요소가 게임의 것과 다를 수 있다. -/
+def FrameState.clockedFrame (evaluate : Elements → α → Motion) (fit : Motion → α → Elements)
+    (s : FrameState Elements Motion α) (frame : PhysicsFrame Motion α × Option α) :
+    FrameState Elements Motion α :=
+  let next := s.physicsFrame evaluate fit frame.1
+  { next with time := frame.2.getD next.time }
+
+/-- 시각을 고쳐 놓을 수 있는 물리 프레임을 차례로 지난다. -/
+def FrameState.clockedFrames (evaluate : Elements → α → Motion) (fit : Motion → α → Elements)
+    (s : FrameState Elements Motion α) (frames : List (PhysicsFrame Motion α × Option α)) :
+    FrameState Elements Motion α :=
+  frames.foldl (FrameState.clockedFrame evaluate fit) s
+
+/-- 물리 프레임마다 지난 게임 시간(s)의 합. 시각을 고쳐 놓은 것은 세지 않는다. -/
+def FrameState.elapsed [NatCast α] (evaluate : Elements → α → Motion) (fit : Motion → α → Elements)
+    (s : FrameState Elements Motion α) : List (PhysicsFrame Motion α × Option α) → α
+  | [] => ((0 : Nat) : α)
+  | frame :: rest =>
+    frame.1.step * s.rate + (s.clockedFrame evaluate fit frame).elapsed evaluate fit rest
+
 end
 
 end WarpModel
