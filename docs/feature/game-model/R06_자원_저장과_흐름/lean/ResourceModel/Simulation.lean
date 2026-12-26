@@ -185,7 +185,7 @@ def Burning.advance (s : Burning α) : α :=
   else least byFuel
     ((s.emptiedMass + total (s.dropTanks.map (·.fuelMass))) / s.dropFlow - s.time)
 
-/-- 지난 시간이 이보다 길면 큰 간격으로 바꾼다(s). -/
+/-- 지난 시간이 이보다 길고 간격이 큰 간격보다 작으면 큰 간격으로 바꾼다(s). -/
 def longBurn : α := 1000
 
 /-- 지난 시간이 이만큼 되면 모의를 그만둔다(s). -/
