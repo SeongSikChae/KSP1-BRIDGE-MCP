@@ -64,3 +64,15 @@ theorem «R05-R18» : ∀ h : AxisHold ℝ, h.IsWorking → h.isDelayed = true �
           Tendsto (fun n => (h.next^[n] s).angle) atTop (𝓝 0)) ↔
       h.stiffness * h.dt < h.share * h.damping * (1 - h.damping * h.dt)) :=
   settles_iff_of_delayed
+
+/-- `R05-R28`: 궤도 기준의 반경 방향은 늘 궤도 속도와 수직이고, `RadialOut`은 천체 쪽, `RadialIn`은 그 반대쪽이다.
+속도의 크기 × (위치 × 속도)의 크기가 게임이 0으로 보는 길이 이하이면 둘 다 0 벡터다. -/
+theorem «R05-R28» : ∀ s : SasScene ℝ, ∃ out : V3 ℝ,
+    s.goal .orbit .radialOut = some (.direction out) ∧
+      s.goal .orbit .radialIn = some (.direction ((-1 : ℝ) • out)) ∧
+      out.dot s.orbitVelocity = 0 ∧
+      (leastLength < s.orbitVelocity.norm * (s.position.cross s.orbitVelocity).norm →
+        out.norm = 1 ∧ out.dot s.position < 0) ∧
+      (s.orbitVelocity.norm * (s.position.cross s.orbitVelocity).norm ≤ leastLength →
+        out = zeroVector) :=
+  radial_direction

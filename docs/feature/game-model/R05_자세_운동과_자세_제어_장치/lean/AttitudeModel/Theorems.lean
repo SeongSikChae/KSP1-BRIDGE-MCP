@@ -4,6 +4,7 @@ public import AttitudeModel.Real
 public import AttitudeModel.Stability
 public import AttitudeModel.Estimate
 public import AttitudeModel.Hold
+public import AttitudeModel.Guidance
 
 /-! 다른 증명이 가져다 쓰는 정리. 요구사항 ID 이름의 정리는 `AttitudeRequirements`에 있다. -/
 
@@ -476,5 +477,77 @@ theorem settles_iff_of_delayed (h : AxisHold ℝ) (w : h.IsWorking) (hd : h.isDe
   rw [settles_iff_swing w, hd, swing_settles_delayed_iff (share_pos w) (share_le_one h) hp hq]
   refine Iff.trans ?_ (mul_lt_mul_iff_of_pos_right w.dt)
   ring_nf
+
+/-! ## SAS의 방향 -/
+
+private theorem norm_eq (v : V3 ℝ) : v.norm = √(v.dot v) := rfl
+
+private theorem leastLength_pos : (0 : ℝ) < leastLength := by
+  change (0 : ℝ) < ((1 : ℕ) : ℝ) / ((10 ^ 5 : ℕ) : ℝ)
+  positivity
+
+/-- 궤도 기준에서 게임이 반경 바깥(`radialOut`)이라 부르는 방향은 늘 궤도 속도와 수직이고 천체 쪽이며, 반경 안쪽
+(`radialIn`)은 그 반대다. 속도의 크기 × (위치 × 속도)의 크기가 `leastLength` 이하이면, 곧 기체가 멈춰 있거나 곧장
+오르내리면 둘 다 0 벡터다. -/
+theorem radial_direction (s : SasScene ℝ) : ∃ out : V3 ℝ,
+    s.goal .orbit .radialOut = some (.direction out) ∧
+      s.goal .orbit .radialIn = some (.direction ((-1 : ℝ) • out)) ∧
+      out.dot s.orbitVelocity = 0 ∧
+      (leastLength < s.orbitVelocity.norm * (s.position.cross s.orbitVelocity).norm →
+        out.norm = 1 ∧ out.dot s.position < 0) ∧
+      (s.orbitVelocity.norm * (s.position.cross s.orbitVelocity).norm ≤ leastLength →
+        out = zeroVector) := by
+  set r := s.position with hr
+  set v := s.orbitVelocity with hv
+  set aim := v.cross s.orbitNormal with ha
+  have scaled : ∀ (c : ℝ) (a b : V3 ℝ), (c • a).dot b = c * a.dot b := fun c a b => by
+    rw [v3_smul, v3_dot, v3_dot]; ring
+  have nonneg : ∀ a : V3 ℝ, 0 ≤ a.dot a := fun a => by
+    rw [v3_dot]; nlinarith [sq_nonneg a.x, sq_nonneg a.y, sq_nonneg a.z]
+  have across : aim.dot v = 0 := by
+    simp only [ha, SasScene.orbitNormal, swapAxes, v3_cross, v3_dot]; ring
+  have inward : aim.dot r = -((r.cross v).dot (r.cross v)) := by
+    simp only [ha, SasScene.orbitNormal, swapAxes, v3_cross, v3_dot, ← hr, ← hv]; ring
+  have size : aim.norm = v.norm * (r.cross v).norm := by
+    rw [norm_eq, norm_eq, norm_eq, ← Real.sqrt_mul (nonneg v)]
+    congr 1
+    simp only [ha, SasScene.orbitNormal, swapAxes, v3_cross, v3_dot, ← hr, ← hv]; ring
+  have opposed : ((-1 : ℝ) • aim).norm = aim.norm := by
+    rw [norm_eq, norm_eq]; congr 1; rw [v3_smul, v3_dot, v3_dot]; ring
+  have minus : (-1 : ℝ) = @Neg.neg ℝ _ (@OfNat.ofNat ℝ 1 (wholeLiteral 1)) := by rw [num_one]
+  refine ⟨gameUnit aim, rfl, ?_, ?_, fun long => ?_, fun short => ?_⟩
+  · change some (SasGoal.direction (gameUnit (_ • aim))) = _
+    rw [← minus]
+    unfold gameUnit
+    rw [opposed]
+    congr 2
+    split_ifs
+    · simp only [v3_smul]; congr 1 <;> ring
+    · simp [v3_smul, v3_zero]
+  · unfold gameUnit
+    split_ifs
+    · rw [scaled, across, mul_zero]
+    · simp [v3_dot, v3_zero]
+  · rw [← size] at long
+    have positive : 0 < aim.norm := leastLength_pos.trans long
+    have square : aim.dot aim = aim.norm ^ 2 := by rw [norm_eq, Real.sq_sqrt (nonneg _)]
+    unfold gameUnit
+    rw [ite_eq_left ((lt_iff _ _).2 long), num_one]
+    refine ⟨?_, ?_⟩
+    · rw [norm_eq, show ((1 / aim.norm) • aim).dot ((1 / aim.norm) • aim) = 1 by
+        rw [v3_dot] at square
+        rw [v3_smul, v3_dot]
+        field_simp
+        linarith, Real.sqrt_one]
+    · rw [scaled, inward]
+      have apart : 0 < (r.cross v).norm := by
+        rw [size] at positive
+        exact pos_of_mul_pos_right positive (Real.sqrt_nonneg _)
+      have := Real.sqrt_pos.1 apart
+      have : 0 < 1 / aim.norm := by positivity
+      nlinarith
+  · rw [← size] at short
+    unfold gameUnit
+    rw [ite_eq_right (by rw [lt_iff]; exact not_lt.2 short)]
 
 end AttitudeModel

@@ -76,7 +76,7 @@ def directionError (now : Axes α) (direction : V3 α) : V3 α :=
 inductive SasGoal (α : Type) where
   /-- 붙잡은 자세. -/
   | attitude
-  /-- 기체의 앞이 향할 방향(길이 1, 돌지 않는 좌표). 롤은 붙잡은 자세를 지킨다. -/
+  /-- 기체의 앞이 향할 방향(돌지 않는 좌표). 롤은 붙잡은 자세를 지킨다. -/
   | direction (v : V3 α)
 
 structure SasInput (α : Type) where

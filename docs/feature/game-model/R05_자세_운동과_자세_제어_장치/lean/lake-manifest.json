@@ -5,6 +5,15 @@
   {
    "type": "path",
    "scope": "",
+   "name": "controlModel",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../../R08_SAS_등급과_조종_상태/lean",
+   "configFile": "lakefile.toml"
+  },
+  {
+   "type": "path",
+   "scope": "",
    "name": "propulsionModel",
    "manifestFile": "lake-manifest.json",
    "inherited": false,

@@ -66,6 +66,37 @@ def SteeredSurface.brakeTarget (f : SteeredSurface α) (s : SurfaceSettings α)
   let pushed := (s.pitchYaw control).dot (along.cross (perpendicular (center - f.place) nose))
   clampTo (1.5 * f.range) (clampUnit pushed * f.range * s.limit + s.deployAngle)
 
+/-! ## 펼친 각도 -/
+
+/-- 조종면 하나의 펼침을 정하는 것. -/
+structure DeploySettings (α : Type) where
+  isDeployed : Bool
+  /-- 플레이어가 정한 각도(°). -/
+  angle : α
+  /-- 플레이어가 뒤집었다(게임 `deployInvert`). -/
+  isInverted : Bool
+  /-- 플레이어에게 보이지 않는 뒤집음(게임 `partDeployInvert`). -/
+  isPartInverted : Bool
+  /-- 조립 화면이 정한, 거울 짝이라 뒤집는지(게임 `mirrorDeploy`). 조립 화면이 정한 적이 없으면(게임
+  `usesMirrorDeploy`가 거짓) 없다. -/
+  isMirrored : Option Bool
+
+def flipSign (isFlipped : Bool) : α := if isFlipped then -1 else 1
+
+/-- `SurfaceSettings.deployAngle`에 넣는, 부호를 붙인 펼친 각도. 조립 화면이 거울 짝을 정한 적이 없으면 면이 질량 중심
+`center`의 어느 쪽에 있는지로 부호를 정하고, 이때 `isPartInverted`는 보지 않는다. -/
+def SteeredSurface.deployAngle (f : SteeredSurface α) (d : DeploySettings α) (center : V3 α) : α :=
+  let flip := match d.isMirrored with
+    | some isMirrored => flipSign d.isPartInverted * flipSign isMirrored
+    | none => signOf (f.place - center).x
+  if d.isDeployed then -(flipSign d.isInverted * flip) * d.angle else 0
+
+/-- 에어브레이크의 부호를 붙인 펼친 각도. 플레이어가 뒤집을 수 없고 부품 설정이 정한다(게임 `brakeDeployInvert`). -/
+def brakeDeployAngle (isDeployed isInverted : Bool) (angle : α) : α :=
+  if isDeployed then flipSign isInverted * angle else 0
+
+/-! ## 편향각 -/
+
 /-- `now`에서 `goal` 쪽으로 `step`까지만 옮긴 값. -/
 def moveToward (now goal step : α) : α :=
   if OrderedNum.lt step (Num.abs (goal - now)) then now + signOf (goal - now) * step else goal
