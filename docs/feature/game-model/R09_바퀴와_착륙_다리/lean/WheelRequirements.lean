@@ -4,8 +4,9 @@ R09 바퀴와 착륙 다리 — 요구사항 ID 이름의 정리.
 이 정리들이 증명하는 것은 `WheelModel`에 Lean으로 쓴 게임 모델의 성질이다. 게임이 그 모델대로 움직인다는
 것은 증명하지 않는다.
 
-다른 스펙은 이 모듈을 import하지 않는다. 영역이 달라도 요구사항 ID가 같을 수 있어 이름이 겹친다. 같은 정리가
-`WheelModel`에 요구사항 ID가 아닌 이름으로 있다.
+다른 스펙은 이 모듈을 import하지 않는다. 영역이 달라도 요구사항 ID가 같을 수 있어 이름이 겹친다. 여기의 정리는 `WheelModel`에
+요구사항 ID가 아닌 이름으로 있는 정리에서 증명한다. `«R09-R8»`의 "두 배율이 1이면 정지 눌림의 길이와 비율이 같다"와
+`«R09-R18»`의 "특히" 부분은 `WheelModel`에 따로 된 정리가 없고 여기에서 이끌어 낸다.
 -/
 import WheelModel
 
@@ -39,10 +40,10 @@ theorem «R09-R7» :
     fun _ _ _ damperTweak autoBoost _ _ _ _ ht hr hm hs hw hwl ha hb =>
       automatic_resting_unique ht hr hm hs damperTweak autoBoost hw hwl ha hb⟩
 
-/-- `R09-R8`: 같은 부품으로 같은 천체에 선, 더한 지수가 같은 두 기체에서, 저마다 받치는 무게가 다리 강체의 무게보다 크고,
-힘의 기준점이 이동 거리의 0.1배에 있고, 두 몫당 하중이 서로 `μ`배 안이고, 물리 엔진이 쓰는 용수철이 상한·반올림·문턱을
-거치기 전의 값과 `η`배 안이면, 두 정지 눌림의 차이는 총질량이 달라도 (`μ` × `η`² − 1) × (덜 눌린 쪽의 정지 눌림 − 힘의
-기준점)을 넘지 않는다. 두 배율이 1이면 정지 눌림의 길이와 비율이 같다. -/
+/-- `R09-R8`: 같은 부품으로 같은 천체에 선, 중력 배수와 더한 지수가 같은 두 기체에서, 저마다 받치는 무게가 다리 강체의
+무게보다 크고, 힘의 기준점이 이동 거리의 0.1배에 있고, 두 몫당 하중이 서로 `μ`배 안이고, 물리 엔진이 쓰는 용수철이
+상한·반올림·문턱을 거치기 전의 값(고중력 배수는 곱한 것)과 `η`배 안이면, 두 정지 눌림의 차이는 총질량이 달라도
+(`μ` × `η`² − 1) × (덜 눌린 쪽의 정지 눌림 − 힘의 기준점)을 넘지 않는다. 두 배율이 1이면 정지 눌림의 길이와 비율이 같다. -/
 theorem «R09-R8» : ∀ (p : SuspensionPart ℝ) (s₁ s₂ : SuspensionSite ℝ)
     (springTweak₁ springTweak₂ autoBoost μ η : ℝ) (strut₁ strut₂ : Strut ℝ)
     (load₁ load₂ a b : ℝ),
@@ -101,8 +102,8 @@ theorem «R09-R11» : ∀ (mass gravity duration spring reference ownWeight deep
 
 /-- `R09-R12`: 처음 내려앉는 동안 완충 힘이 눌린 길이마다 정한 값 이상이고, 접지할 때의 운동 에너지가 이동 거리 끝까지 그
 힘이 하는 일에서 무게가 하는 일을 뺀 것보다 작으면, 그동안 이동 거리 끝까지 눌리지 않는다. 특히 용수철과 감쇠가 `weak`의 것
-이상이고 덜 눌린 완충이 기체를 당기는 힘이 `weak`의 것 이하이면, 접지 속력의 제곱이 `weak`로 구한 한계보다 작을 때
-그렇다. -/
+이상이고 덜 눌린 완충이 기체를 당기는 힘이 `weak`의 것 이하이며 `weak`의 정지 눌림이 0 이상이고 이동 거리보다 짧으면, 접지
+속력의 제곱이 `weak`로 구한 한계보다 작을 때 그렇다. -/
 theorem «R09-R12» :
     (∀ (mass gravity duration travel : ℝ) (strut : ℝ → Strut ℝ) (push work depth speed : ℝ → ℝ),
       IsTouchdown mass gravity strut duration depth speed →

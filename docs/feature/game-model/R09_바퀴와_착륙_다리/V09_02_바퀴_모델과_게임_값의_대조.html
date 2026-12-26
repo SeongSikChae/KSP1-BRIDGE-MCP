@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V09_02 바퀴 모델과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V09_02 바퀴 모델과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 3개가 모두 통과했다. 바퀴 모델이 낸 다리의 정지 눌림, 접지한 뒤의 흔들림, 제동의 상한이 태스크가 정한 폭 안에서 게임에서 읽은 값과 맞는다.</strong></p>
+  <p class="counts"><span class="pass">통과 3</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T09_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-27</td></tr>
+  <tr><th>확인한 커밋</th><td>8e7fe3e + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>게임은 다시 실행하지 않았다. 2026-12-26에 게임에서 읽어 둔 값을 입력으로, 바퀴 모델의 정의를 부동소수로 계산해 견주었다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R09-A31</td><td>두 비행의 정지 눌림이 모델의 정지 눌림의 폭에 대략 든다.</td><td class="pass">통과</td><td>2줄이 모두 <code>pass</code>였다. 읽은 값 0.3425, 0.3229 m가 모델의 폭 0.299~0.350, 0.309~0.344 m에 폭을 넓히지 않고도 들었다.</td></tr>
+  <tr><td>R09-A32</td><td>접지한 뒤의 흔들림의 깊이와 때가 읽은 값과 대략 같다.</td><td class="pass">통과</td><td>10줄이 모두 <code>pass</code>였다. 가장 큰 차이는 7.313 t의 멈춘 때 6.0%, 그다음이 3.876 t의 가장 깊은 곳 5.3%로 모두 10% 안이다.</td></tr>
+  <tr><td>R09-A36</td><td>읽은 평균 감속이 모델의 제동의 상한을 넘지 않는다.</td><td class="pass">통과</td><td>2줄이 모두 <code>pass</code>였다. 상한은 3.001125 m/s²로 읽은 감속 2.04 이상이고 전제 20의 3.00과 소수 둘째 자리까지 같다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>확인한 방법</b> 태스크의 공통 설정, 확인 1, 확인 2</summary>
+  <p>태스크 문서의 PowerShell·Lean 코드 블록을 스크립트로 그대로 뽑아 pwsh 하나에서 문서의 차례대로 실행했다. 공통 설정의 꺾쇠 자리 두 곳에만 MCP 도구 <code>lean-4.37.1</code>과 <code>mathlib-4.37.1</code>의 폴더를 넣었다. 확인 1은 <code>build exit 0</code>이고 <code>warning:</code>·<code>error:</code> 줄이 없었으며, 확인 2는 <code>compare exit 0</code>이고 <code>error</code> 줄이 없었다.</p>
+</details>
+<details>
+  <summary><b>표의 모델 칸</b> 스펙 "비행에서 읽은 값"과 확인 2의 출력</summary>
+  <p>"정지 눌림"부터 "속력이 0.01 m/s 아래가 된 때"까지의 모델 칸 12개를 표의 자릿수로 반올림해 견주었다. <strong>다른 칸은 없다.</strong></p>
+  <table>
+    <tr><th>무엇</th><th>3.876 t 출력</th><th>표</th><th>7.313 t 출력</th><th>표</th></tr>
+    <tr><td>정지 눌림(m)</td><td>0.298645~0.349977</td><td>0.299~0.350</td><td>0.309116~0.343821</td><td>0.309~0.344</td></tr>
+    <tr><td>가장 깊은 곳(m)</td><td>0.398688</td><td>0.399</td><td>0.470727</td><td>0.471</td></tr>
+    <tr><td>되튄 꼭대기(m)</td><td>0.285003</td><td>0.285</td><td>0.265919</td><td>0.266</td></tr>
+    <tr><td>되튄 때(초)</td><td>0.76</td><td>0.76</td><td>0.64</td><td>0.64</td></tr>
+    <tr><td>멈춘 곳(m)</td><td>0.307645</td><td>0.308</td><td>0.294983</td><td>0.295</td></tr>
+    <tr><td>멈춘 때(초)</td><td>1.32</td><td>1.32</td><td>1.42</td><td>1.42</td></tr>
+  </table>
+  <p>접지한 뒤 가장 작은 완충 힘은 8.799595, 11.415222 kN으로 0보다 컸다. 제동 상태는 0.3, 바퀴 하나의 제동 회전력은 0.6 kN·m, 정점의 비율은 2.9였고, 정지한 다리의 힘의 기준점의 비율은 0.1이었다.</p>
+</details>
+<details>
+  <summary><b>R09-A32</b> "멈춘 때"를 세는 프레임</summary>
+  <p>확인 2는 멈춘 때를 수직 속력이 마지막으로 0.01 m/s 이상이던 프레임의 때로 센다. 표의 줄 이름("속력이 0.01 m/s 아래가 된 때")을 그다음 프레임으로 읽으면 모델 값은 0.02초 뒤인 1.34, 1.44초가 되며, 그래도 읽은 값 1.36, 1.51초와의 차이는 10% 안이다. 읽은 값이 어느 프레임을 적은 것인지는 확인하지 못했다.</p>
+</details>
+<details>
+  <summary><b>통과가 말하는 범위</b> 가정과 폭</summary>
+  <p>무게가 다리·바퀴 네 개에 똑같이 실리고 접지하는 순간 넘긴 값이 눌리지 않은 완충의 값이라는 것은 가정이다. 제동은 상한을 넘지 않는지만 보았으므로 제동의 식이 게임과 맞는다는 근거는 아니다. 폭 5%, 10%는 태스크가 <code>D01_04</code>에 따라 정한 것이며 보장이 아니다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1(<code>R01</code>·<code>R03</code>·<code>R04</code>·<code>R09</code> 깨끗한 사본 빌드)</td><td>102초</td><td>빌드 종료 0, 경고·오류 0건</td></tr>
+  <tr><td>확인 2(비교 계산)</td><td>5초</td><td>종료 0, <code>pass</code> 14줄, <code>FAIL</code> 0줄</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, PowerShell 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1. 빌드와 비교는 임시 폴더의 사본에서 했다.</li>
+    <li>임시 폴더는 지웠다. 저장소의 <code>lean/</code>에는 파일을 더하거나 고치지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

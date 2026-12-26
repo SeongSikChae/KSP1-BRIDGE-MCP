@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V09_01 바퀴 모델 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V09_01 바퀴 모델 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>다시 확인해도 수용 기준 34개가 모두 통과했다. 바퀴 모델은 경고 없이 빌드되고, 요구사항 ID 이름의 정리 16개는 표준 공리에만 기대며, 정리의 문장과 정의는 확인 파일에 다시 적은 것과 같다.</strong></p>
+  <p class="counts"><span class="pass">통과 34</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T09_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-27</td></tr>
+  <tr><th>확인한 커밋</th><td>8e7fe3e + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>"증명 확인"은 확인 1의 <code>lake build WheelModel WheelRequirements</code>가 종료 0이고, 확인 2에서 그 정리의 공리가 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code>뿐이며, 확인 3의 그 절에 오류가 없다는 뜻이다. "절에 오류 없음"은 확인 4가 <code>exit 0</code>이고 그 수용 기준의 절에 <code>error</code>가 없다는 뜻이다. 모델이 게임과 같은지는 이 태스크가 확인하지 않으며, 게임에서 읽은 값과의 대조(<code>R09-A31</code>, <code>A32</code>, <code>A36</code>)는 <code>T09_02</code>의 몫이다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R09-A1</td><td>하중 몫을 구하는 식이 전제 1과 같다.</td><td class="pass">통과</td><td>절에 오류 없음. 절반 값 2.5, 3.5, 0.5, −2.5가 짝수로 가는 <code>#guard</code>도 통과했다.</td></tr>
+  <tr><td>R09-A2</td><td>용수철을 구하는 식이 전제 2와 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R09-A3</td><td>감쇠를 구하는 식이 전제 3과 같다.</td><td class="pass">통과</td><td>절에 오류 없음(<code>R09-A2</code> 절에도 없음).</td></tr>
+  <tr><td>R09-A4</td><td>세기 배수를 다시 정하는 것, 더한 지수, 넘긴 값의 문턱이 전제 4와 같다.</td><td class="pass">통과</td><td>절에 오류 없음(<code>R09-A2</code>·<code>A3</code> 절에도 없음).</td></tr>
+  <tr><td>R09-A5</td><td><code>«R09-R5»</code>가 상한 범위까지 <code>R09-R5</code>를 말하고 증명이 끝났다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A6</td><td>완충 힘, 힘의 기준점, 아래쪽 한계, 정지 눌림이 전제 5, 6과 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R09-A7</td><td><code>«R09-R7»</code>이 두 경우를 모두 요구와 "값의 범위"의 가정만으로 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A8</td><td><code>«R09-R8»</code>이 두 기체의 정지 눌림 차이를 말하고 배율이 1이면 같음을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A9</td><td>접지한 뒤의 움직임의 정의가 시각마다 다른 완충의 힘을 쓴다.</td><td class="pass">통과</td><td>절에 오류 없음(<code>R09-A6</code> 절에도 없음).</td></tr>
+  <tr><td>R09-A10</td><td><code>«R09-R10»</code>이 되튀지 않음을 모든 접지 속력에 대해 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A11</td><td><code>«R09-R11»</code>이 지면에서 떨어지지 않음을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A12</td><td><code>«R09-R12»</code>가 끝까지 눌리지 않는 두 한계를 모두 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A13</td><td>타이어의 미끄러짐, 마찰 곡선, 힘이 전제 8, 9와 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R09-A14</td><td>자동 마찰의 배수가 전제 7과 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R09-A15</td><td>마찰을 정하는 하중이 전제 10과 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R09-A16</td><td><code>«R09-R16»</code>이 마찰 크기의 상한을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A17</td><td>버티는 힘, 경사의 힘, 넘어지지 않는 조건이 전제 11과 기준의 문장대로다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R09-A18</td><td><code>«R09-R18»</code>이 경사에 멈춰 있을 수 있는 조건의 두 방향을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A19</td><td><code>«R09-R19»</code>가 힘과 회전력의 균형 조건의 두 방향을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A20</td><td><code>«R09-R20»</code>이 가장 가까운 변의 거리로 구한 한계로 넘어가지 않음을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A21</td><td>부담과 그 한계, 견디는 시간, 망가지는 조건이 전제 12와 같다.</td><td class="pass">통과</td><td>절에 오류 없음. 앞 프레임의 값이 없는 첫 프레임에 부담의 두 값이 따라가지 않고 이 프레임의 값 그대로인 것까지 전제 12와 같다.</td></tr>
+  <tr><td>R09-A22</td><td>하중의 급증으로 망가지거나 폭발하는 조건이 전제 13과 같다.</td><td class="pass">통과</td><td>절에 오류 없음(<code>R09-A21</code> 절에도 없음). 앞 프레임의 하중이 없으면 이 프레임의 하중을 써서 급증이 0인 것까지 전제 13과 같다.</td></tr>
+  <tr><td>R09-A23</td><td>접지 속력과 부딪친 속력으로 망가지는 조건이 전제 14와 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R09-A24</td><td><code>«R09-R24»</code>가 새로 닿은 뒤 8초 안에는 망가지지 않음을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A25</td><td><code>«R09-R25»</code>가 한계보다 느리면 망가지지 않음과 망가지는 때를 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A26</td><td>모터의 회전력이 전제 15와 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R09-A27</td><td>가장 큰 조향각이 전제 16과 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R09-A28</td><td>제동 상태와 제동 회전력이 전제 17과 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R09-A29</td><td><code>«R09-R29»</code>가 곡선의 끝 이상에서 회전력이 0임을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A30</td><td><code>«R09-R30»</code>이 제동 거리의 하한을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A33</td><td>같은 이름의 정리를 가진 다른 Lake 프로젝트가 이 <code>lean/</code>을 상대 경로로 의존해 빌드된다.</td><td class="pass">통과</td><td>확인 5가 <code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이었다.</td></tr>
+  <tr><td>R09-A34</td><td>모든 모듈이 오류와 경고 없이 빌드되고 경고를 끄는 설정을 쓰지 않는다.</td><td class="pass">통과</td><td>확인 1이 <code>warning settings: 0</code>, <code>R09 exit 0, warnings/errors: 0</code>, <code>sources 15, not built: 0</code>이었다.</td></tr>
+  <tr><td>R09-A35</td><td><code>«R09-R35»</code>가 제동 거리의 식과 그 가속도가 상한 이하임을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R09-A37</td><td><code>«R09-R37»</code>이 넘긴 값의 문턱으로 생기는 정지 눌림 차이의 상한을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>확인한 방법</b> 태스크의 공통 설정과 확인 1~5</summary>
+  <p>태스크 문서의 PowerShell·Lean 코드 블록 6개를 스크립트로 그대로 뽑아, pwsh 한 세션에서 공통 설정, 확인 1~5, 임시 폴더 삭제의 차례로 새 임시 폴더에 실행했다. 공통 설정의 꺾쇠 자리 두 곳에만 MCP 도구 <code>lean-4.37.1</code>과 <code>mathlib-4.37.1</code>의 폴더를 넣었고, 확인 3·4의 Lean 블록은 임시 폴더에 UTF-8 파일로 저장해 문서의 명령으로 실행했다.</p>
+</details>
+<details>
+  <summary><b>R09-A34 외</b> 1차 뒤에 바뀐 <code>lean/</code></summary>
+  <p><code>WheelModel/StanceTheorems.lean</code>, <code>WheelModel/SuspensionTheorems.lean</code>, <code>WheelModel/TouchdownTheorems.lean</code>, <code>WheelRequirements.lean</code>의 주석 11곳이 바뀌었다. 커밋 8e7fe3e와 1차 뒤의 저장 지점에 견주어 주석을 걷어 낸 내용이 같아, 정의와 정리는 그대로다. 그래도 <code>T09_01</code>의 수용 기준 34개를 모두 확인 1~5의 새 결과로 판정했다.</p>
+</details>
+<details>
+  <summary><b>R09-A5 외</b> 확인 2의 공리</summary>
+  <p><code>R09-R5</code>, <code>R7</code>, <code>R8</code>, <code>R10</code>, <code>R11</code>, <code>R12</code>, <code>R16</code>, <code>R18</code>, <code>R19</code>, <code>R20</code>, <code>R24</code>, <code>R25</code>, <code>R29</code>, <code>R30</code>, <code>R35</code>, <code>R37</code>의 정리 16개가 모두 <code>[propext, Classical.choice, Quot.sound]</code>였고 <code>axioms exit 0</code>이었다. 확인 3은 오류 출력 없이 <code>exit 0</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R09-A21, A22</b> 앞 프레임의 값이 없는 첫 프레임</summary>
+  <p>스펙의 전제 12, 13은 앞 프레임의 값이 없으면 부담의 두 값은 이 프레임의 값 그대로이고, 앞 프레임의 하중으로는 이 프레임의 하중을 쓴다고 적는다. 확인 4의 <code>R09-A21</code> 절이 이 두 처리를 식(<code>follow</code>, <code>surgeOf</code>)으로 적고 모델의 정의가 그것과 같음을 증명하며(<code>track_is</code>, <code>frame_judged</code>. <code>R09-A22</code> 절도 <code>frame_judged</code>를 쓴다), 오류가 없었다. 이 전제의 출처인 게임 코드는 이 확인에서 다시 읽지 않았다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1(<code>R01</code>·<code>R03</code>·<code>R04</code>·<code>R09</code> 깨끗한 사본 빌드)</td><td>115초</td><td>빌드 종료 0, 경고·오류 0건</td></tr>
+  <tr><td>확인 2, 3, 4</td><td>4초, 5초, 7초</td><td>모두 종료 0</td></tr>
+  <tr><td>확인 5(가져다 쓰는 프로젝트)</td><td>7초</td><td>종료 0, 경고·오류 0건, clone 0건</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, PowerShell 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1. 빌드는 임시 폴더의 사본에서 했다.</li>
+    <li>임시 폴더는 지웠다. 확인 명령은 저장소의 파일을 바꾸지 않았다(<code>docs/feature/game-model</code>의 파일 31040개의 해시가 실행 앞뒤에 같았고, 실행을 시작한 뒤에 고쳐진 파일이 없었다).</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-27): 통과 34. 2차에서 달라진 것: 스펙 전제 12·13에 앞 프레임의 값이 없는 첫 프레임의 처리가 더해지고 <code>lean/</code>의 주석 11곳이 바뀐 뒤 확인 1~5를 다시 실행했으며, 판정은 같다.</li>
+</ul>
+
+</body>
+</html>

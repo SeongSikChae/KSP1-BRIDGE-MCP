@@ -199,8 +199,8 @@ theorem touchdown_spares_travel_by_work (h : IsTouchdown mass gravity strut dura
   have h2 : 0 ≤ mass / 2 * speed u ^ 2 := by positivity
   linarith
 
-/-- 처음 내려앉는 동안 용수철과 감쇠가 늘 `weak`의 것 이상이고 덜 눌린 완충이 기체를 당기는 힘이 `weak`의 것 이하이면,
-접지 속력이 `weak`로 구한 한계보다 느린 기체는 이동 거리 끝까지 눌리지 않는다. -/
+/-- 처음 내려앉는 동안 용수철과 감쇠가 늘 `weak`의 것 이상이고 덜 눌린 완충이 기체를 당기는 힘이 `weak`의 것 이하이며 `weak`의
+정지 눌림이 0 이상이고 이동 거리보다 짧으면, 접지 속력이 `weak`로 구한 한계보다 느린 기체는 이동 거리 끝까지 눌리지 않는다. -/
 theorem touchdown_spares_travel (h : IsTouchdown mass gravity strut duration depth speed)
     (hm : 0 < mass) {weak : Strut ℝ} (hk : 0 < weak.spring) (hd : 0 ≤ weak.damper)
     (hs : ∀ t ∈ Ico 0 duration, weak.spring ≤ (strut t).spring ∧ weak.damper ≤ (strut t).damper ∧
@@ -312,7 +312,7 @@ theorem touchdown_spares_travel (h : IsTouchdown mass gravity strut duration dep
 
 /-! ## 지면에서 떨어지지 않는 조건 -/
 
-/-- 가장 깊은 눌림 `deepest`까지 용수철이 모은 일이 그동안의 무게의 일보다 작으면, 되돌아 올라오는 기체는 지면에서
+/-- 가장 깊은 눌림 `deepest`까지 용수철이 모은 일이 다리 강체의 무게를 뺀 무게의 일보다 작으면, 되돌아 올라오는 기체는 지면에서
 떨어지지 않는다. -/
 theorem touchdown_stays_down (h : IsTouchdown mass gravity strut duration depth speed)
     (hm : 0 < mass) (hv : 0 < speed 0) {spring reference ownWeight deepest : ℝ}

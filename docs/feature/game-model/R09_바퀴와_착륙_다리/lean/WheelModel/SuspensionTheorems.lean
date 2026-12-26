@@ -66,8 +66,8 @@ theorem spring_eq (p : SuspensionPart ℝ) (s : SuspensionSite ℝ) (springTweak
   rw [greatest_eq, num_decimal, num_nat 3, round_eq]
   split_ifs <;> norm_num
 
-/-- 용수철과 감쇠는 0보다 크다. 용수철은 상한(5000~10000)과 고중력 배수로 정한 값을 반올림한 것을, 감쇠는 그렇게 정한 값을
-반올림한 것과 0.1 가운데 큰 것을 넘지 않는다. -/
+/-- 용수철과 감쇠는 0보다 크다. 용수철은 상한(5000~10000) × 고중력 배수(3이나 1)를 반올림한 값을, 감쇠는 √상한 × 감쇠 배수 ×
+고중력 배수(1.2나 1)를 반올림한 값과 0.1 가운데 큰 것을 넘지 않는다. -/
 theorem strength_bounds (p : SuspensionPart ℝ) (s : SuspensionSite ℝ)
     (springTweak damperTweak autoBoost depth : ℝ) (hd : 0 ≤ damperTweak) :
     (5000 ≤ strengthLimit s.mass ∧ strengthLimit s.mass ≤ 10000) ∧
@@ -247,8 +247,8 @@ private theorem stiffening_unique {stiffness reference : ℝ → ℝ} (hk : Mono
   · exact h
   · exact (key b a h hb ha).elim
 
-/-- 게임이 눌림에 따라 용수철을 다시 정해도, 세기 배수와 더한 지수가 고정되고 넘긴 값이 구한 값과 같으면 무게를 받치는
-눌림은 하나뿐이다. -/
+/-- 게임이 눌림에 따라 용수철을 다시 정해도, 받치는 무게가 다리 강체의 무게 이상이고 세기 배수와 더한 지수가 고정되고 넘긴 값이
+구한 값과 같으면 무게를 받치는 눌림은 하나뿐이다. -/
 theorem automatic_resting_unique {p : SuspensionPart ℝ} (ht : 0 < p.travel) (hr : 0 ≤ p.springRatio)
     {s : SuspensionSite ℝ} (hm : 0 ≤ s.mass) {springTweak : ℝ} (hs : 0 ≤ springTweak)
     (damperTweak autoBoost : ℝ) {ownWeight load : ℝ} (hw : 0 ≤ ownWeight)
@@ -388,8 +388,8 @@ private theorem settled_spread {w travel load a b k₁ k₂ d₁ d₂ : ℝ} (ht
     refine hsum.trans (div_le_div_of_nonneg_right ?_ (mul_pos p₁ p₂).le)
     nlinarith
 
-/-- 넘긴 값은 문턱 안에서 구한 값과 다를 수 있어 게임이 용수철을 다시 정하는 완충의 정지 눌림은 하나가 아니다. 앞 프레임의
-값이 무엇이든, 세기 배수와 더한 지수가 같은 두 정지 눌림의 차이는 이 값을 넘지 않는다. -/
+/-- 넘긴 값은 문턱 안에서 구한 값과 다를 수 있어 게임이 용수철을 다시 정하는 완충의 정지 눌림은 하나가 아니다. 받치는 무게가 다리
+강체의 무게 이상이면, 앞 프레임의 값이 무엇이든 세기 배수와 더한 지수가 같은 두 정지 눌림의 차이는 이 값을 넘지 않는다. -/
 theorem passed_resting_spread {p : SuspensionPart ℝ} (ht : 0 < p.travel) (hr : 0 ≤ p.springRatio)
     {s : SuspensionSite ℝ} (hm : 0 ≤ s.mass) {ownWeight load : ℝ} (hw : 0 ≤ ownWeight)
     (hwl : ownWeight ≤ load) (h₁ h₂ : SuspensionState ℝ) {a b : ℝ}
@@ -486,9 +486,9 @@ private theorem mass_gap_of_le {p : SuspensionPart ℝ} (ht : 0 < p.travel) (hr 
       (u₁.spring * u₂.spring) * (μ * η ^ 2 * (a - p.travel / 10)) := by linarith
   exact le_of_mul_le_mul_left this (mul_pos hk₁ hk₂)
 
-/-- 같은 부품으로 같은 천체에 선 두 기체에서, 몫당 하중이 서로 `μ`배 안이고 물리 엔진이 쓰는 용수철이 상한·반올림·문턱을
-거치기 전의 값과 `η`배 안이며 힘의 기준점이 아래 끝에 있으면, 정지 눌림의 차이는 총질량이 달라도 이 값을 넘지 않는다. 두
-배율이 1이면 정지 눌림이 같다. -/
+/-- 같은 부품으로 같은 천체에 선, 중력 배수와 더한 지수가 같은 두 기체에서, 저마다 받치는 무게가 다리 강체의 무게보다 크고 몫당
+하중이 서로 `μ`배 안이고 물리 엔진이 쓰는 용수철이 상한·반올림·문턱을 거치기 전의 값(고중력 배수는 곱한 것)과 `η`배 안이며 힘의
+기준점이 아래 끝에 있으면, 정지 눌림의 차이는 총질량이 달라도 이 값을 넘지 않는다. 두 배율이 1이면 정지 눌림이 같다. -/
 theorem resting_near_for_any_mass {p : SuspensionPart ℝ} (ht : 0 < p.travel)
     (hr : 0 ≤ p.springRatio) {s₁ s₂ : SuspensionSite ℝ} (hg : s₁.surfaceGee = s₂.surfaceGee)
     (hv : s₁.gravityMultiplier = s₂.gravityMultiplier)

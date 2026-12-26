@@ -63,7 +63,7 @@ private theorem hermite_flat_bounds {a b : GripPoint ℝ} {top x : ℝ} (ha : 0 
     have h3 := mul_le_mul_of_nonneg_left hbt hw
     linarith
 
-/-- 정점의 비율이 가장 큰 곡선에서 마찰의 비율은 0 이상이고 정점의 비율을 넘지 않는다. -/
+/-- 점착과 한계의 비율이 0 이상이고 정점의 비율 이하인 곡선에서 마찰의 비율은 0 이상이고 정점의 비율을 넘지 않는다. -/
 theorem gripAt_bounds {t : Tire ℝ} (h0 : 0 ≤ t.adherent.grip) (h1 : 0 ≤ t.limit.grip)
     (ha : t.adherent.grip ≤ t.peak.grip) (hl : t.limit.grip ≤ t.peak.grip) (slip : ℝ) :
     0 ≤ t.gripAt slip ∧ t.gripAt slip ≤ t.peak.grip := by
@@ -76,7 +76,7 @@ theorem gripAt_bounds {t : Tire ℝ} (h0 : 0 ≤ t.adherent.grip) (h1 : 0 ≤ t.
   · exact ⟨h1, hl⟩
   · exact ⟨h0, ha⟩
 
-/-- 마찰은 정점의 비율 × 곡선에 곱한 배수 × 하중을 넘지 않는다. -/
+/-- 점착과 한계의 비율이 0 이상이고 정점의 비율 이하이면, 마찰은 정점의 비율 × 곡선에 곱한 배수 × 하중을 넘지 않는다. -/
 theorem tire_force_le (t : Tire ℝ) {factor load : ℝ} (h0 : 0 ≤ t.adherent.grip)
     (h1 : 0 ≤ t.limit.grip) (ha : t.adherent.grip ≤ t.peak.grip) (hl : t.limit.grip ≤ t.peak.grip)
     (hf : 0 ≤ factor) (hload : 0 ≤ load) (slip : Planar ℝ) :
