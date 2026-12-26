@@ -30,7 +30,7 @@ structure Rcs (α : Type) where
   ignitionThreshold : α
   nozzles : List (RcsNozzle α)
 
-/-- 이동과 회전의 조종 입력은 크기가 이보다 작으면 0으로 보고, 노즐은 받은 입력이 이보다 커야 추력을 낸다. -/
+/-- 노즐은 받은 입력이 이보다 커야 추력을 낸다. -/
 def rcsDeadZone : α := 0.05
 
 /-- 플레이어가 RCS에 켜 둔 이동 축과 설정. 축의 이름은 게임의 조종 입력 `X`, `Y`, `Z`를 따른다. -/
@@ -38,7 +38,7 @@ structure RcsTranslation where
   usesX : Bool
   usesY : Bool
   usesZ : Bool
-  /-- 앞뒤 입력(`Z`)이 없을 때 메인 스로틀을 앞으로 미는 입력으로 쓴다. -/
+  /-- 메인 스로틀을 앞뒤 이동 입력에 넣는 설정(게임 `useThrottle`). -/
   usesThrottle : Bool
 
 /-- 조종 입력 `control`(게임 `X`, `Y`, `Z`)과 메인 스로틀에서 정한, RCS의 이동 입력. 결과는 기체 좌표이고 `y`가 앞뒤다. -/

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V04_04 RCS 이동 입력 모델의 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V04_04 RCS 이동 입력 모델의 확인</h1>
+
+<div class="summary">
+  <p><strong>RCS 이동 입력의 정의는 전제 18과 같고, <code>R01</code>~<code>R04</code>의 <code>lean/</code>은 경고 없이 빌드되어 두 수용 기준이 모두 통과했다.</strong></p>
+  <p>2차에서는 <code>Rcs.lean</code>의 설명 주석 두 줄이 바뀌어 <code>R04-A32</code>만 다시 확인했다. <code>R04-A33</code>은 1차 확인이다.</p>
+  <p class="counts"><span class="pass">통과 2</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T04_04</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-26</td></tr>
+  <tr><th>확인한 커밋</th><td>b792b54 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R04-A32</td><td><code>R01</code>~<code>R04</code>의 <code>lean/</code>이 모두 빌드되고 경고가 없으며 경고를 끄는 설정이 없다.</td><td class="pass">통과</td><td>2차 확인. <code>warning settings: 0</code>이었고, 네 폴더가 모두 <code>exit 0, warnings/errors: 0</code>, <code>not built: 0</code>(원본 14·13·11·12개)이었다.</td></tr>
+  <tr><td>R04-A33</td><td>모델이 이동 입력을 구하는 식이 전제 18과 같다.</td><td class="pass">통과</td><td>1차 확인. 세 성분을 말하는 <code>example</code> 3개가 든 확인 파일이 <code>exit 0</code>이었고 <code>error</code>를 비롯한 출력이 없었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R04-A32</b> 깨끗한 사본 빌드</summary>
+  <p>태스크의 "공통 설정"과 "확인 1"을 실행했다. <code>R01</code>~<code>R04</code>의 <code>lean/</code>을 <code>.lake</code> 없이 임시 폴더에 복사하고, Mathlib을 쓰는 <code>R01</code>·<code>R03</code>·<code>R04</code>는 공유 폴더에 연결한 뒤(패키지 9개씩) 저마다의 모듈 둘을 <code>lake build</code>했다. <code>too many lines</code>로 멈추지 않았다.</p>
+  <p>2차: 주석을 고친 작업 트리로 같은 절차를 다시 실행했다. <code>warning settings: 0</code>이었고 네 폴더가 모두 <code>exit 0, warnings/errors: 0</code>, <code>not built: 0</code>(원본 14·13·11·12개)이었다.</p>
+</details>
+<details>
+  <summary><b>R04-A33</b> 이동 입력의 정의</summary>
+  <p>확인 1이 만든 사본의 <code>R04/lean/</code>에서 태스크의 "확인 2" 파일을 <code>lake env lean</code>으로 돌렸다. 앞의 보조정리와 <code>dead_zone</code>(문턱이 0.05), <code>example</code> 3개가 모두 통과했다.</p>
+  <p><code>example</code>은 모든 조종 입력, 설정, 메인 스로틀에 대해 말한다. x는 <code>usesX</code>를 껐거나 <code>X</code>의 크기가 0.05보다 작으면 0이고 아니면 <code>X</code>다. z는 <code>Y</code>에 대해 같다. y는 <code>usesZ</code>를 껐으면 0, <code>Z</code>의 크기가 0.05 이상이면 <code>Z</code>, 아니면 <code>usesThrottle</code>을 켰을 때 <code>Z</code> − 메인 스로틀을 −1과 1 사이로 자른 값(문턱을 다시 대지 않는다), 껐을 때 0이다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 네 폴더의 깨끗한 사본 빌드(2차)</td><td>76초</td><td>모두 종료 0, 경고·오류 0건</td></tr>
+  <tr><td>확인 2: 이동 입력의 정의(1차)</td><td>4초</td><td>종료 0, 출력 없음</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 게임이 모델대로 움직인다는 것은 이 스펙의 범위 밖이며, RCS를 게임에서 읽어 견주는 것도 범위 밖이다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh 7.7.1, Lean 4.37.1(MCP 도구 문서 <code>lean-4.37.1</code>), 공유 Mathlib(<code>mathlib-4.37.1</code>). 내려받기와 게임 실행은 하지 않았다.</li>
+    <li>확인 파일과 명령은 태스크 문서의 코드 블록을 스크립트로 그대로 뽑아 자리표시자를 채운 뒤 pwsh 한 프로세스에서 돌렸다. 확인 2의 명령은 태스크 문장에 적힌 것을 옮겼고, 걸린 시간 등을 찍는 줄과 끝난 뒤의 상태를 견주는 줄만 더했다.</li>
+    <li>1차: 임시 폴더는 지웠다. 저장소 <code>docs/feature</code> 아래 <code>lean/</code>의 파일(<code>.lake</code> 밖 197개)은 확인 전후의 해시가 같고, <code>.lake</code> 폴더는 새로 생기지 않았다.</li>
+    <li>2차: pwsh 7.7.1에서 태스크 문서의 "공통 설정"과 "확인 1" 코드 블록을 스크립트로 그대로 뽑아 자리표시자를 채워 돌렸다(임시 폴더 경로와 걸린 시간을 찍고 끝에 지우는 줄만 더했다). 임시 폴더는 지웠고, 저장소 <code>docs/feature/game-model</code>의 <code>lean/</code> 파일(<code>.lake</code> 밖 125개)은 확인 전후의 해시가 같았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-26): 통과 2, 미달 0, 미확인 0. 2차에서 달라진 것: 구현 후 검토 1회차에서 <code>Rcs.lean</code>의 설명 주석 두 줄을 고쳐 <code>R04-A32</code>를 다시 확인했고 판정은 같다.</li>
+</ul>
+
+</body>
+</html>
