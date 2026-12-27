@@ -1,0 +1,12 @@
+name = "couplingModel"
+defaultTargets = ["CouplingModel", "CouplingRequirements"]
+
+[[require]]
+name = "attitudeModel"
+path = "../../R05_자세_운동과_자세_제어_장치/lean"
+
+[[lean_lib]]
+name = "CouplingModel"
+
+[[lean_lib]]
+name = "CouplingRequirements"

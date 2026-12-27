@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V10_01 결합 모델 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V10_01 결합 모델 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 35개가 모두 통과했다. 결합 모델은 경고 없이 빌드되고, 요구사항 ID 이름의 정리 17개는 표준 공리에만 기대며, 정리의 문장과 정의는 확인 파일에 따로 적은 것과 맞는다.</strong></p>
+  <p class="counts"><span class="pass">통과 35</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T10_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-27</td></tr>
+  <tr><th>확인한 커밋</th><td>1e5c36a + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>"증명 확인"은 확인 1의 <code>lake build CouplingModel CouplingRequirements</code>가 종료 0이고, 확인 2에서 그 정리의 공리가 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code>뿐이며, 확인 3의 그 절에 오류가 없다는 뜻이다. "절에 오류 없음"은 확인 4가 <code>exit 0</code>이고 그 수용 기준의 절에 <code>error</code>가 없다는 뜻이다. 모델이 게임과 같은지는 이 태스크가 확인하지 않으며, 게임에서 읽은 값과의 대조(<code>R10-A33</code>~<code>A35</code>)는 <code>T10_02</code>의 몫이다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R10-A1</td><td>속도 변화를 구하는 식이 전제 1과 같고 프레임 시간이 입력이다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R10-A2</td><td>도킹 포트를 뗄 때의 힘이 전제 3과 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R10-A3</td><td>보통 분리기의 힘이 전제 4와 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R10-A4</td><td>방사형 분리기의 힘이 전제 5와 같다.</td><td class="pass">통과</td><td>절에 오류 없음(<code>R10-A3</code> 절에도 없음).</td></tr>
+  <tr><td>R10-A5</td><td>모든 방향 분리기의 힘이 전제 4와 같다.</td><td class="pass">통과</td><td>절에 오류 없음(<code>R10-A3</code> 절에도 없음).</td></tr>
+  <tr><td>R10-A6</td><td><code>«R10-R6»</code>이 떼는 힘의 합이 0이고 총운동량이 같음을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A7</td><td><code>«R10-R7»</code>이 두 기체의 상대 속도를 방향까지 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A8</td><td><code>«R10-R8»</code>이 벌어지는 속도의 하한을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A9</td><td><code>«R10-R9»</code>가 질량이 커져도 벌어지는 속도가 늘지 않음을 말한다.</td><td class="pass">통과</td><td>증명 확인(<code>R10-A8</code> 절에도 오류 없음).</td></tr>
+  <tr><td>R10-A10</td><td>끌기의 힘과 회전력이 전제 7과 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R10-A11</td><td><code>«R10-R11»</code>이 끌기 힘의 상한을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A12</td><td><code>«R10-R12»</code>가 힘의 합과 회전력의 합이 0임을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A13</td><td><code>«R10-R13»</code>이 설정이 다르면 힘의 합이 0이 아님을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A14</td><td>끌기를 시작하는 조건이 전제 8, 9와 같다.</td><td class="pass">통과</td><td>절에 오류 없음(닿음 절에도 없음).</td></tr>
+  <tr><td>R10-A15</td><td>붙는 조건이 전제 9, 10과 같다.</td><td class="pass">통과</td><td>절에 오류 없음(닿음 절에도 없음).</td></tr>
+  <tr><td>R10-A16</td><td><code>«R10-R16»</code>이 닿음이 거리와 앞쪽 방향으로만 정해짐을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A17</td><td><code>«R10-R17»</code>이 다시 붙을 수 있는 거리를 넘기 전의 끌기와 붙기가 없음을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A18</td><td><code>«R10-R18»</code>이 거리를 넘는 시각의 필요충분조건을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A19</td><td>붙은 뒤의 질량과 속도가 <code>R10-R19</code>대로다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R10-A20</td><td><code>«R10-R20»</code>이 붙기 앞뒤의 총운동량이 같음을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A21</td><td><code>«R10-R21»</code>이 줄어드는 운동 에너지를 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A22</td><td><code>«R10-R22»</code>가 붙은 뒤의 속도가 두 속도 사이임을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A23</td><td>중력 완화의 비율과 남는 속도 변화가 전제 13과 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R10-A24</td><td>집게가 붙잡는 조건이 전제 14와 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R10-A25</td><td>집게를 놓을 때의 힘이 전제 14와 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R10-A26</td><td>페어링 조각의 넓이와 질량이 전제 15와 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R10-A27</td><td>떨어지는 조각의 질량, 속도, 힘, 작용점이 전제 16과 같다.</td><td class="pass">통과</td><td>절에 오류 없음(<code>R10-A26</code> 절에도 없음).</td></tr>
+  <tr><td>R10-A28</td><td><code>«R10-R28»</code>이 조각의 질량의 합을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A29</td><td><code>«R10-R29»</code>가 조개 모양 조각의 속도 변화를 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A30</td><td>떨어지는 엔진 덮개의 속도, 힘, 작용점이 전제 17과 같다.</td><td class="pass">통과</td><td>절에 오류 없음.</td></tr>
+  <tr><td>R10-A31</td><td><code>«R10-R31»</code>이 덮개와 부품이 받는 힘의 합이 0임을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A32</td><td><code>«R10-R32»</code>가 고정대가 놓을 때의 속도와 질량을 말한다.</td><td class="pass">통과</td><td>증명 확인.</td></tr>
+  <tr><td>R10-A36</td><td>같은 이름의 정리를 가진 프로젝트가 상대 경로로 의존해 빌드된다.</td><td class="pass">통과</td><td>확인 5가 <code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이었다.</td></tr>
+  <tr><td>R10-A37</td><td>모든 모듈이 경고를 끄는 설정 없이 경고 없이 빌드된다.</td><td class="pass">통과</td><td>확인 1이 <code>warning settings: 0</code>, <code>R10 exit 0, warnings/errors: 0</code>, <code>sources 12, not built: 0</code>이었다.</td></tr>
+  <tr><td>R10-A38</td><td>포트의 상태가 바뀌는 규칙이 전제 8, 10, 11과 같다.</td><td class="pass">통과</td><td>절에 오류 없음. 붙은 상태가 거리로 바뀌지 않는 것은 스펙 "범위 밖"에 따른 것이다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>확인한 방법</b> 태스크의 공통 설정과 확인 1~5</summary>
+  <p>확인 2~4의 Lean 파일은 태스크 문서의 코드 블록에서 스크립트로 그대로 뽑아(19줄, 285줄, 560줄) 임시 폴더에 BOM 없는 UTF-8로 저장했다. PowerShell 명령은 문서의 것을 실행했고, 공통 설정의 꺾쇠 자리에는 MCP 도구 <code>lean-4.37.1</code>과 <code>mathlib-4.37.1</code>의 폴더를 넣었다.</p>
+  <p>문서는 모든 명령을 같은 pwsh에서 실행하라고 하나, 쓴 실행 도구는 호출마다 변수가 이어지지 않아 세 번(확인 1, 확인 2~4, 확인 5)으로 나누었다. 둘째와 셋째 호출은 공통 설정을 다시 넣고 <code>$tmp</code>를 첫 호출이 만든 폴더로 정했으며, 모두 같은 사본을 썼다.</p>
+</details>
+<details>
+  <summary><b>R10-A6 외</b> 확인 2의 공리와 확인 3, 4</summary>
+  <p><code>R10-R6</code>~<code>R9</code>, <code>R11</code>~<code>R13</code>, <code>R16</code>~<code>R18</code>, <code>R20</code>~<code>R22</code>, <code>R28</code>, <code>R29</code>, <code>R31</code>, <code>R32</code>의 정리 17개가 모두 <code>[propext, Classical.choice, Quot.sound]</code>였고 <code>axioms exit 0</code>이었다. 확인 3과 확인 4는 오류·경고 출력 없이 <code>statements exit 0</code>, <code>definitions exit 0</code>이었다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1의 빌드(<code>R01</code>·<code>R03</code>·<code>R04</code>·<code>R05</code>·<code>R08</code>·<code>R10</code> 깨끗한 사본)</td><td>208초</td><td>종료 0, 경고·오류 0건</td></tr>
+  <tr><td>확인 2, 3, 4</td><td>재지 않음</td><td>모두 종료 0</td></tr>
+  <tr><td>확인 5(가져다 쓰는 프로젝트)</td><td>재지 않음</td><td>종료 0, 경고·오류 0건, clone 0건</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, PowerShell 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1. 빌드는 임시 폴더의 사본에서 했다.</li>
+    <li>임시 폴더는 지웠다. 확인 명령은 저장소의 파일을 바꾸지 않았다(<code>docs/feature/game-model</code>의 파일 31064개의 경로·크기·고친 시각이 실행 앞뒤에 같았다).</li>
+    <li><code>lean/</code>에는 고친 파일이 없다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
