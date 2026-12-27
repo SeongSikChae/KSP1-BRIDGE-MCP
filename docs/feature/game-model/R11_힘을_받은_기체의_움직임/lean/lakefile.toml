@@ -1,0 +1,12 @@
+name = "motionModel"
+defaultTargets = ["MotionModel", "MotionRequirements"]
+
+[[require]]
+name = "couplingModel"
+path = "../../R10_결합과_분리/lean"
+
+[[lean_lib]]
+name = "MotionModel"
+
+[[lean_lib]]
+name = "MotionRequirements"

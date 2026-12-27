@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V11_02 움직임 모델과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V11_02 움직임 모델과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>움직임 모델로 계산한 속도와 고도의 변화가 대기 안의 수직 상승과 공기가 없는 곳의 비행에서 읽은 값과 정해 둔 폭 안에서 맞아, 수용 기준 3개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 3</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T11_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-27</td></tr>
+  <tr><th>확인한 커밋</th><td>41907ea + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R11-A22</td><td>대기 안의 수직 상승에서 모델의 속도와 고도의 변화가 읽은 값과 대략 같고, 식을 바꾼 것보다 뚜렷이 가깝다.</td><td class="pass">통과</td><td>확인 2가 종료 0이고 <code>R11-A22</code> 줄 21개가 모두 <code>pass</code>, <code>FAIL</code>과 <code>error</code> 줄은 0개였다.</td></tr>
+  <tr><td>R11-A23</td><td>힘을 받는 프레임과 중력 완화 둘째~16째 프레임의 고도 변화가 읽은 값과 대략 같고, 다른 식보다 뚜렷이 가깝다.</td><td class="pass">통과</td><td>확인 3이 종료 0이고 <code>R11-A23</code> 줄 40개(힘을 받는 프레임 25, 완화 15)가 모두 <code>pass</code>였다.</td></tr>
+  <tr><td>R11-A27</td><td>대기 위 두 구간에서 자전 좌표계 밖에서만 옮기는 모델이 읽은 값과 대략 같고, 처리를 거꾸로 둔 것보다 뚜렷이 가깝다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 <code>R11-A27</code> 줄 6개가 모두 <code>pass</code>였다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R11-A22</b> 대기 안의 수직 상승</summary>
+  <p>읽은 동압에서 구한 낮밤 비율은 0.176987, 0.177291, 0.178805로 모두 0.178과 0.002 안이었다. 표본 15개에서 모델과 읽은 값의 차이는 가장 큰 것이 수직 속력 0.081 m/s, 고도 1.19 m, 가로 속력 0.036 m/s였다.</p>
+  <p>끝의 차이(모델 / 바꾼 식): 추력이 있는 동안 고도 0.222 / 옛 속도 &minus;10.552 m, 가로 속력 0.008 / 코리올리 뺌 &minus;0.741 m/s. 추력이 없는 동안 고도 1.195 / 옛 속도 14.643 m, 가로 속력 &minus;0.002 / 코리올리 뺌 &minus;1.299 m/s, 고도 1.195 / 원심 뺌 &minus;34.000 m.</p>
+</details>
+<details>
+  <summary><b>R11-A23</b> 공기가 없는 곳의 프레임마다</summary>
+  <p>힘을 받는 25프레임에서 한 프레임의 차이는 가장 큰 것이 모델 0.00000023 m, 옛 속도 0.000025 m, 낙하 가속도 0.000418 m였다. 완화 프레임에서 모델의 차이가 가장 큰 것은 둘째 프레임의 0.0000091 m로, 폭 0.00001 m에 가깝다.</p>
+</details>
+<details>
+  <summary><b>R11-A27</b> 대기 위의 두 구간</summary>
+  <p>모델의 차이(수직 속도, 고도)는 74~96 km에서 0.0015 m/s, 0.016 m, 98~118 km에서 0.0008 m/s, 0.010 m였다. 처리를 거꾸로 둔 네 가지의 고도 차이는 1.503, 0.104, &minus;1.147, &minus;1.053 m였다.</p>
+</details>
+<details>
+  <summary><b>T11_02 단계 4</b> 스펙 "비행에서 읽은 값"의 모델 값과 출력의 대조: 다른 값 없음</summary>
+  <p>"비행에서 읽은 값"의 문장과 표에 있는 모델 값 가운데 확인 2~4 출력에 있는 104개를 그 자릿수로 반올림해 견주었고, 다른 값은 0개였다. 견준 것은 두 자리 차이의 몫 2개, 한 프레임의 가장 큰 차이 3개, 완화 표 30개, 상승 표의 차이 45개, 대기 위 두 구간 표 10개, 식 비교 표 11개, 낮밤 비율 3개다.</p>
+  <p>식 비교 표의 나머지 칸(항력과 추력을 바꾼 줄, 코리올리와 원심을 함께 뺀 줄 등)은 확인 2~4가 출력하지 않아 견주지 않았다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 사본 만들기와 모델 빌드</td><td>121초</td><td>종료 0, 경고와 오류 0</td></tr>
+  <tr><td>확인 2: 대기 안</td><td>15초</td><td>종료 0, <code>pass</code> 21줄</td></tr>
+  <tr><td>확인 3: 공기가 없는 곳의 프레임마다</td><td>5초</td><td>종료 0, <code>pass</code> 40줄</td></tr>
+  <tr><td>확인 4: 대기 위의 두 구간</td><td>6초</td><td>종료 0, <code>pass</code> 6줄</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, pwsh 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1. 태스크 문서의 PowerShell 블록과 Lean 블록을 글자 그대로 뽑아(자리표시자만 채움) 한 pwsh 프로세스에서 확인 1~4를 차례로 돌렸다. 임시 폴더의 경로는 50자였다. 게임은 실행하지 않았다.</li>
+    <li>임시 폴더는 지웠다. 저장소의 <code>lean/</code>에는 파일을 더하거나 고치지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
