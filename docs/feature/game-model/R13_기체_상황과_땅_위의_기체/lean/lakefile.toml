@@ -1,0 +1,16 @@
+name = "situationModel"
+defaultTargets = ["SituationModel", "SituationRequirements"]
+
+[[require]]
+name = "orbitModel"
+path = "../../R01_중력_궤도_영향권_전환/lean"
+
+[[require]]
+name = "warpModel"
+path = "../../R02_물리_상태와_시간_가속/lean"
+
+[[lean_lib]]
+name = "SituationModel"
+
+[[lean_lib]]
+name = "SituationRequirements"
