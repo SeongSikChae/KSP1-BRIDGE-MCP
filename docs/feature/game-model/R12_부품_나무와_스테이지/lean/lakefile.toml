@@ -1,0 +1,12 @@
+name = "stagingModel"
+defaultTargets = ["StagingModel", "StagingRequirements"]
+
+[[require]]
+name = "resourceModel"
+path = "../../R06_자원_저장과_흐름/lean"
+
+[[lean_lib]]
+name = "StagingModel"
+
+[[lean_lib]]
+name = "StagingRequirements"

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V12_01 스테이지 모델 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V12_01 스테이지 모델 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>스테이지 모델은 경고 없이 빌드되고, 정의와 증명, 다른 프로젝트에서 가져다 쓰기까지 수용 기준 34개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 34</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>게임 값과의 대조와 게임 자료로 보는 기준(<code>R12-A31</code>, <code>R12-A33</code>, <code>R12-A34</code>, <code>R12-A38</code>)은 <code>T12_02</code>의 것이라 이 보고서에서 판정하지 않았다.</p>
+  <p>3차에는 <code>lean/</code>의 주석 아홉 곳을 고친 뒤 확인 1~5를 모두 다시 실행해 34개를 다시 판정했고, 판정은 2차와 같다.</p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T12_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-28</td></tr>
+  <tr><th>확인한 커밋</th><td>681fba5 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>3</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R12-A1</td><td>부모는 부품마다 하나까지이고, 뿌리에 닿지 않거나 두 번 적힌 부품이 있으면 부품 나무가 아니다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다(확인 1의 빌드 종료 0 뒤). 뿌리 하나에 모두 닿는 목록은 나무라는 거꾸로의 절도 함께 지났다.</td></tr>
+  <tr><td>R12-A2</td><td>부품과 노드 이름 하나에 붙은 부품은 하나까지이고 다른 노드에는 다른 부품이 붙는다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R12-A3</td><td>노드로 붙일 수 있는 조건이 전제 1과 같고 크기에 따라 달라지지 않는다.</td><td class="pass">통과</td><td>확인 4가 종료 0이었다(아홉 조건의 필요충분, 내적 한계 −0.7).</td></tr>
+  <tr><td>R12-A4</td><td>가지를 붙이면 두 노드가 서로의 부품을 담고 가지의 뿌리만 새 부모를 가진다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R12-A5</td><td>기본 번호는 설정과 길에서 전제 2대로 센 값이다.</td><td class="pass">통과</td><td>확인 4가 종료 0이었다(따로 적은 식과의 일치, 뿌리까지의 길).</td></tr>
+  <tr><td>R12-A6</td><td>기본 번호가 0 이상이라는 정리가 조건을 더 두지 않고 증명됐다.</td><td class="pass">통과</td><td>빌드 종료 0, 정리의 공리는 표준 셋뿐이고, 따로 적은 문장을 끌어내는 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R12-A7</td><td>켜진 부품의 번호는 정해진 번호이고 없으면 기본 번호라는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 <code>propext</code>뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R12-A8</td><td>아이콘이 없거나 꺼진 부품이 받는 번호의 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 <code>propext</code>뿐이고 확인 3이 물려주는 부품이 있을 때와 없을 때를 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R12-A9</td><td>당긴 번호는 그 번호보다 작은 서로 다른 번호의 개수다.</td><td class="pass">통과</td><td>확인 4가 종료 0이었다(<code>[1, 1, 3, 3, 5]</code>의 5는 2).</td></tr>
+  <tr><td>R12-A10</td><td>당기기가 번호의 크고 작은 차례를 바꾸지 않는다는 필요충분조건 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R12-A11</td><td>당긴 번호가 0부터 빈 곳 없이 이어진다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 범위 안과 밖을 모두 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R12-A12</td><td>당긴 뒤의 번호와 지금 스테이지가 전제 3, 5, 6과 같다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R12-A13</td><td>다음에 켤 번호가 전제 7과 같고 번호를 물려받은 부품도 켜진다.</td><td class="pass">통과</td><td>확인 4가 종료 0이었다(지금 스테이지 7, 가장 큰 번호 1인 예 포함).</td></tr>
+  <tr><td>R12-A14</td><td>켜진 부품의 모듈 가운데 스테이지 동작이 켜진 것만 동작한다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R12-A15</td><td>막힌 때와 지금 스테이지가 0인 때에 아무 부품도 켜지지 않는다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 두 경우를 따로 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R12-A16</td><td>켜기가 막혔는지가 전제 8과 같고 순정 값이 0.5625초다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R12-A17</td><td>켠 뒤 남은 기체의 번호와 지금 스테이지가 전제 6, 7과 같다.</td><td class="pass">통과</td><td>확인 4가 종료 0이었다(켜진 부품이 모두 떨어진 예, 빈 번호가 생긴 예).</td></tr>
+  <tr><td>R12-A18</td><td>분리 부품의 종류마다 끊기는 부품이 전제 9~12와 같다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R12-A19</td><td>부품 하나를 끊으면 빠지거나 겹치지 않는 두 부품 나무가 된다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 부모가 그대로임까지 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R12-A20</td><td>여러 부품을 끊은 결과가 끊는 차례와 상관없이 같다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 임의의 목록과 차례에 대해 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R12-A21</td><td>조각의 번호와 지금 스테이지가 전제 13과 같다.</td><td class="pass">통과</td><td>확인 4가 종료 0이었다(지금 스테이지 2, 끊긴 부품 −1인 예 포함).</td></tr>
+  <tr><td>R12-A22</td><td>동작한 분리 부품의 스테이지가 꺼진 뒤의 번호가 전제 14와 같다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R12-A23</td><td>도킹에서 남는 기체가 전제 15와 같다.</td><td class="pass">통과</td><td>확인 4가 종료 0이었다(종류의 차례, 남는 기체의 필요충분조건).</td></tr>
+  <tr><td>R12-A24</td><td>도킹한 결과가 두 기체의 부품을 모두 가진 부품 나무라는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R12-A25</td><td>사라지는 기체에서는 도킹한 부품과 옛 뿌리 사이의 길만 뒤집힌다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R12-A26</td><td>한 기체의 두 부품이 도킹하면 부품 나무, 번호, 지금 스테이지가 그대로다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R12-A27</td><td>도킹을 푼 뒤의 두 부품 나무가 전제 17과 같다.</td><td class="pass">통과</td><td>확인 4가 종료 0이었다(적는 차례와 무관, 옛 뿌리가 조각 밖인 경우 포함).</td></tr>
+  <tr><td>R12-A28</td><td>도킹한 두 부품을 떼면 도킹하기 전의 두 부품 나무가 된다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 적는 두 차례 모두에 대해 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R12-A29</td><td>도킹은 빈 번호를 당기기 전까지 켜진 부품의 번호를 바꾸지 않는다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 <code>propext</code>와 <code>Quot.sound</code>뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R12-A30</td><td>도킹하거나 푼 뒤의 번호와 지금 스테이지가 전제 5, 6, 16, 17과 같다.</td><td class="pass">통과</td><td>확인 4가 종료 0이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R12-A32</td><td>부품이 떨어지는 번호를 켤 때 처음 옛 뿌리에서 떨어진다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 남는 쪽과 남지 않는 쪽을 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R12-A35</td><td>같은 요구사항 ID 이름의 정리를 가진 다른 프로젝트가 상대 경로로 의존해 빌드된다.</td><td class="pass">통과</td><td>확인 5가 <code>use exit 0</code>, 경고와 오류 0, clone 0이었다.</td></tr>
+  <tr><td>R12-A36</td><td>모든 모듈이 오류와 경고 없이 빌드되고 경고를 끄는 설정을 쓰지 않는다.</td><td class="pass">통과</td><td>경고 설정 0건, <code>lake build</code> 종료 0, 경고와 오류 0줄, Lean 파일 10개 가운데 빌드되지 않은 것 0개였다.</td></tr>
+  <tr><td>R12-A37</td><td>한 부품의 옆면에 가지를 둘 이상 붙여도 상대의 노드와 기존 부모, 뿌리는 그대로다.</td><td class="pass">통과</td><td>확인 4가 종료 0이었다(노드를 받지 않는 형, 두 가지를 붙인 뒤의 부모와 뿌리).</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R12-A36</b> 확인 1: 깨끗한 사본 빌드와 경고</summary>
+  <p><code>R01</code>, <code>R03</code>, <code>R04</code>, <code>R06</code>, <code>R12</code>의 <code>lean/</code>을 <code>.lake</code> 없이 임시 폴더에 복사하고 공유 Mathlib을 이은 뒤 <code>lake build StagingModel StagingRequirements</code>를 돌렸다. 출력은 <code>warning settings: 0</code>, <code>R12 exit 0, warnings/errors: 0</code>, <code>sources 10, not built: 0</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R12-A6~A8, A10, A11, A15, A19, A20, A24, A28, A29, A32</b> 확인 2와 3: 공리와 정리가 말하는 것</summary>
+  <p>확인 2는 <code>axioms exit 0</code>이고 정리 12개의 <code>#print axioms</code> 출력에 <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code> 밖의 것이 없었다. <code>«R12-R7»</code>과 <code>«R12-R8»</code>은 <code>[propext]</code>, <code>«R12-R28»</code>은 <code>[propext, Quot.sound]</code>, 나머지 9개는 셋 모두였다. 확인 3은 요구사항 문장을 따로 적어 각 정리에서 끌어내는 파일이며, 아무 오류 없이 <code>statements exit 0</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R12-A1~A5, A9, A12~A14, A16~A18, A21~A23, A25~A27, A30, A37</b> 확인 4: 정의</summary>
+  <p>수용 기준이 말하는 식을 따로 적어 모델의 정의에서 끌어내는 파일이며, 아무 오류 없이 <code>definitions exit 0</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R12-A35</b> 확인 5: 가져다 쓰는 프로젝트</summary>
+  <p>사본의 <code>use-staging</code>에 <code>stagingModel</code>을 상대 경로로 의존하는 프로젝트를 만들고, <code>«R12-R1»</code>~<code>«R12-R37»</code>과 같은 이름의 정리를 둔 채 정의와 정리를 쓰게 해 빌드했다. 출력은 <code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이었고 6795개 작업이 끝났다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 사본 만들기와 빌드</td><td>148.7초</td><td>종료 0, 경고와 오류 0</td></tr>
+  <tr><td>확인 2: 공리 검사</td><td>7.1초</td><td>종료 0, 정리 12개</td></tr>
+  <tr><td>확인 3: 정리가 말하는 것</td><td>6.9초</td><td>종료 0</td></tr>
+  <tr><td>확인 4: 정의</td><td>10.6초</td><td>종료 0</td></tr>
+  <tr><td>확인 5: 가져다 쓰는 프로젝트</td><td>10.2초</td><td>종료 0, 경고와 오류 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, pwsh 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1. 태스크 문서의 PowerShell 블록, Lean 블록, 실행 명령을 글자 그대로 뽑아(자리표시자만 채움) 한 pwsh 프로세스에서 확인 1~5를 차례로 돌렸다. 임시 폴더의 경로는 50자였다.</li>
+    <li>확인 전에 <code>lean/</code>을 2차 때의 것과 견주었다. 달라진 파일 6개는 주석을 걷어 낸 나머지가 같았고, 다른 8개는 바이트까지 같았다.</li>
+    <li>임시 폴더는 지웠다. 확인 앞뒤로 <code>docs</code>의 파일 880개(<code>.lake</code> 제외)의 해시가 같았다. 확인하는 동안 <code>lean/</code>은 고치지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-28): 통과 34, 미달 0, 미확인 0. 2차에서 달라진 것은 <code>lean/StagingModel/Activation.lean</code>의 필드 설명 주석에서 한 문장을 지운 것(정의와 증명은 그대로)이며, 확인 1~5를 모두 다시 실행했고 판정은 같다.</li>
+  <li>2차(2026-12-28): 통과 34, 미달 0, 미확인 0. 3차에서 달라진 것은 <code>lean/</code>의 <code>StagingModel.lean</code>, <code>Activation.lean</code>, <code>Numbering.lean</code>, <code>NumberTheorems.lean</code>, <code>Separation.lean</code>, <code>TreeTheorems.lean</code>의 주석 아홉 곳을 고친 것(정의와 증명은 그대로)이며, 확인 1~5를 모두 다시 실행했고 판정은 같다.</li>
+</ul>
+
+</body>
+</html>
