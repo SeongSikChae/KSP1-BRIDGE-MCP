@@ -21,13 +21,16 @@ def nextLoaded (isActive : Bool) (n : Neighbor α) (isLoaded : Bool) : Bool :=
 
 /-! ## 물리 붙들기 -/
 
-/-- 장면이 시작한 뒤 물리로 바뀌지 못하는 렌더 프레임 수. -/
+/-- 기체가 장면에 만들어진 뒤 물리로 바뀌지 못하는 렌더 프레임 수. -/
 def holdFrames (isLanded : Bool) : Nat := if isLanded then 75 else 25
 
-/-- 장면이 시작하고 `frames` 렌더 프레임이 지나 붙들기가 끝났다. -/
+/-- 기체가 장면에 만들어진 뒤 `frames` 렌더 프레임이 지나 붙들기가 끝났다. -/
 def isHoldOver (isLanded : Bool) (frames : Nat) : Bool := decide (holdFrames isLanded ≤ frames)
 
-/-- 물리 프레임 하나가 지난 뒤 기체 전환이 붙드는 프레임. `none`이면 붙들지 않고, 기체를 바꾸면 `some 1`이 된다.
+/-- 기체를 바꾼 때의 기체 전환 붙들기. `nextSwitchHold`가 이것을 받아 이어 간다. -/
+def initialSwitchHold : Option Nat := some 1
+
+/-- 물리 프레임 하나가 지난 뒤 기체 전환이 붙드는 프레임. `none`이면 붙들지 않는다.
 `isCounting`은 비행 장면이 준비됐고 게임 `overrideOrbit`이 거짓인 것이다. -/
 def nextSwitchHold (isCounting : Bool) (hold : Option Nat) : Option Nat :=
   if isCounting then
@@ -41,7 +44,7 @@ structure ReleaseCheck where
   isLoaded : Bool
   isLanded : Bool
   isSplashed : Bool
-  /-- 장면이 시작한 뒤 지난 렌더 프레임 수. -/
+  /-- 기체가 장면에 만들어진 뒤 지난 렌더 프레임 수. -/
   frames : Nat
   /-- 지상 실험 부품(게임 `ModuleGroundPart`)이 있다. -/
   hasGroundPart : Bool
@@ -49,6 +52,10 @@ structure ReleaseCheck where
   isSwitchHeld : Bool
   /-- 자전 좌표계를 쓰고 있다. -/
   usesRotatingFrame : Bool
+
+/-- 기체 전환의 붙들기를 `isSwitchHeld`에 넣은 것. 붙들기는 모든 기체에 하나라서 어느 기체에도 같은 것을 넣는다. -/
+def ReleaseCheck.withSwitchHold (x : ReleaseCheck) (hold : Option Nat) : ReleaseCheck :=
+  { x with isSwitchHeld := hold.isSome }
 
 /-- 물리로 바뀔 수 있다. -/
 def ReleaseCheck.isFree (x : ReleaseCheck) : Bool :=

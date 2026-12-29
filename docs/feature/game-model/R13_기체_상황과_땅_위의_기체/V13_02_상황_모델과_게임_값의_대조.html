@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V13_02 상황 모델과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V13_02 상황 모델과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>상황 모델이 낸 상황, 속력, 적경이 스펙에 적힌 비행과 땅 위 기체의 게임 값과 맞아, 수용 기준 4개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 4</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>비행 표본 하나(18188.42 s)는 게임의 상황이 한 표본 늦은 것이며, <code>R13-A35</code>가 허용한 경우다.</p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T13_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-29</td></tr>
+  <tr><th>확인한 커밋</th><td>486090e + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R13-A34</td><td>전제 24의 저장 넷에서 모델이 낸 상황이 저장된 상황과 같다.</td><td class="pass">통과</td><td>확인 2의 줄 4개가 모두 <code>pass</code>였다(발사 전, 비행, 준궤도, 궤도). <code>build exit 0</code>, <code>compare exit 0</code>.</td></tr>
+  <tr><td>R13-A35</td><td>전제 23의 표본에서 모델의 상황이 적힌 상황과 맞거나 한 표본 늦은 것으로 설명된다.</td><td class="pass">통과</td><td>줄 7개가 모두 <code>pass</code>였고, 18188.42만 <code>model subOrbital, game not subOrbital, one sample late</code>였다.</td></tr>
+  <tr><td>R13-A36</td><td>전제 22의 표본에서 접지로 넣으면 발사 전, 접지하지 않은 것으로 넣으면 비행이고 착륙이 나오지 않는다.</td><td class="pass">통과</td><td>줄 4개가 모두 <code>pass</code>이고 모두 <code>landed prelaunch, airborne flying</code>이었다.</td></tr>
+  <tr><td>R13-A37</td><td>전제 25와 26의 기체에서 모델의 관성 속력과 적경이 게임 값과 대략 같다.</td><td class="pass">통과</td><td>줄 14개가 모두 <code>pass</code>였다. 속력의 차이가 가장 큰 것은 <code>kerbalx</code>의 약 0.003 m/s로 폭 0.01 m/s 안이다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R13-A34</b> 저장 넷의 상황</summary>
+  <p>확인 2의 출력은 <code>prelaunch</code>가 <code>model prelaunch, game prelaunch</code>, <code>flying</code>이 <code>model flying, game flying</code>, <code>suborbital</code>이 <code>model subOrbital, game subOrbital</code>, <code>orbit</code>이 <code>model orbiting, game orbiting</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R13-A35</b> 비행 표본 일곱</summary>
+  <p>모델의 상황은 차례로 <code>flying</code>, <code>flying</code>, <code>subOrbital</code>(한 표본 늦음), <code>subOrbital</code>, <code>subOrbital</code>, <code>subOrbital</code>, <code>orbiting</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R13-A36</b> 발사대 표본 넷</summary>
+  <p>게임에서 읽은 상황은 차례로 <code>prelaunch</code>, <code>not read</code>, <code>flying</code>, <code>flying</code>이었고, 읽은 표본마다 모델이 낸 두 상황 가운데 하나가 그것이었다.</p>
+</details>
+<details>
+  <summary><b>R13-A37</b> 땅 위 기체의 속력과 적경</summary>
+  <ul>
+    <li><code>runway 18045.06</code>: 속력 모델 174.962799, 게임 174.962800. 적경 모델 &minus;43.266962, 게임 &minus;43.266970.</li>
+    <li><code>runway 18064.16</code>: 속력 모델 174.962799, 게임 174.962800. 적경 모델 &minus;42.947882, 게임 &minus;42.947890.</li>
+    <li><code>kerbalx 18045.06</code>: 속력 모델 174.970264, 게임 174.967200. 적경 모델 &minus;43.100840, 게임 &minus;43.100840.</li>
+    <li>사본 넷(16862.32, 17162.34, 17462.34, 17990.68): 속력 모델 모두 174.962799, 게임 174.962800. 적경 &minus; 경도 모델 11.698242, 16.710311, 21.722046, 30.548379, 게임 11.698200, 16.710300, 21.722000, 30.548400.</li>
+  </ul>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 사본 만들기와 모델 빌드</td><td>17.5초</td><td><code>build exit 0</code>, <code>error</code>로 시작하는 줄 0</td></tr>
+  <tr><td>확인 2: 값 견주기</td><td>2.9초</td><td><code>compare exit 0</code>, 줄 29개 모두 <code>pass</code></td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, pwsh 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1. <code>T13_01</code>의 공통 설정, <code>T13_02</code>의 PowerShell 블록, Lean 블록, 실행 명령을 글자 그대로 뽑아(자리표시자만 채움) 새 pwsh 프로세스와 새 임시 폴더에서 확인 1, 2를 돌렸다. 임시 폴더의 경로는 50자였다. 게임은 실행하지 않았고 게임 폴더와 저장 파일은 읽지 않았다.</li>
+    <li>임시 폴더는 지웠다. 확인 앞뒤로 <code>docs</code>의 파일 905개(<code>.lake</code> 제외)의 해시가 같았다. <code>lean/</code>은 고치지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

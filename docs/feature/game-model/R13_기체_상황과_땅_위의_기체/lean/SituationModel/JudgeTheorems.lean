@@ -21,7 +21,7 @@ theorem staysInside_iff :
   have h : (Num.ofNat 1 : ℝ) = 1 := Nat.cast_one
   cases hs : x.soi <;> simp [Reading.staysInside, h, hs]
 
-/-- 기체가 땅이나 물에 닿아 있지 않고 기압이 0이다. -/
+/-- 기체가 접지도 착수도 아니고 기압이 0보다 크지 않다. -/
 def Reading.IsAirless : Prop :=
   x.contact.landed = false ∧ x.contact.splashed = false ∧ x.pressure ≤ 0
 
@@ -108,8 +108,8 @@ theorem foldl_judge_ne_prelaunch (readings : List (Reading ℝ)) {previous : Sit
   | cons x rest ih =>
     exact ih fun hx => h ((judge_eq_iff x previous .prelaunch).mp hx).2.1
 
-/-- 기압이 0인 곳에서 탈출인 것과, 만남이 없을 때 궤도 구간이 탈출로 끝나는 것은 원점이 영향권 경계에 있을 때만
-다르다. -/
+/-- 접지도 착수도 아니고 기압이 0보다 크지 않은 기체가 탈출인 것과, 만남이 없을 때 궤도 구간이 탈출로 끝나는 것은
+원점이 영향권 경계에 있을 때만 다르다. -/
 theorem judge_withOrbit_escaping_iff (x : Reading ℝ) (previous : Situation) (radius soi : ℝ)
     (el : Elements ℝ) (hair : x.IsAirless) (hsoi : x.soi = some soi) :
     (x.withOrbit radius el).judge previous = .escaping ↔

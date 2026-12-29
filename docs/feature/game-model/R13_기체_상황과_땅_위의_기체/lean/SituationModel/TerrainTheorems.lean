@@ -25,7 +25,7 @@ theorem surfaceRadius_le_highestRadius (radius : ℝ) (steps : List (TerrainStep
     exact ih _ _ (add_le_add hle (hs step List.mem_cons_self))
       fun s hmem => hs s (List.mem_cons_of_mem _ hmem)
 
-/-- 기체가 제거되는 것은 땅이나 물에 닿아 있지 않고, 물리를 붙드는 프레임이 끝났고, 고도가 한계보다 낮은 것과 같다. -/
+/-- 기체가 제거되는 것은 땅이나 물에 있지 않고, 물리를 붙드는 프레임이 끝났고, 고도가 한계보다 낮은 것과 같다. -/
 theorem burial_ne_spared_iff (x : DepthCheck ℝ) :
     x.burial ≠ .spared ↔
       x.isLandedOrSplashed = false ∧ x.isHoldOver = true ∧ x.altitude < x.lowest := by

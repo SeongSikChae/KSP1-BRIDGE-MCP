@@ -87,7 +87,7 @@ def HeightInput.heights (x : HeightInput α) : Heights α :=
 structure DepthCheck (α : Type) where
   isLoaded : Bool
   isLandedOrSplashed : Bool
-  /-- 장면이 시작한 뒤 물리를 붙들어 두는 프레임이 끝났다. -/
+  /-- 기체가 장면에 만들어진 뒤 물리를 붙들어 두는 프레임이 끝났다. -/
   isHoldOver : Bool
   altitude : α
   /-- `Heights.terrain`. -/

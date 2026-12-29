@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V13_01 상황 모델 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V13_01 상황 모델 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>상황 모델은 경고 없이 빌드되고, 정의와 증명, 다른 프로젝트에서 가져다 쓰기까지 수용 기준 35개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 35</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>2차에는 <code>lean/</code>의 설명 주석만 고친 뒤 <code>R13-A39</code>를 다시 확인해 통과했다. 나머지 34개는 1차 판정 그대로다.</p>
+  <p>게임 값과 견주는 기준(<code>R13-A34</code>~<code>R13-A37</code>)은 <code>T13_02</code>의 것이라 <code>V13_02</code>에서 판정했다.</p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T13_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-29</td></tr>
+  <tr><th>확인한 커밋</th><td>486090e + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R13-A1</td><td>접지만, 착수만, 접지에 이어 착수를 다시 본 결과와 부품이 닿는 순간의 값이 전제 4, 5와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이고 오류 출력이 없었다(확인 1의 빌드 종료 0 뒤).</td></tr>
+  <tr><td>R13-A2</td><td>불러온 기체의 부품이 물에 잠겨 있으면 착수를 다시 본 직후 접지하지 않고 착수한다는 정리가 증명됐다.</td><td class="pass">통과</td><td>빌드 종료 0, 정리의 공리는 <code>propext</code>와 <code>Quot.sound</code>뿐이고, 두 다시 보기를 끌어내는 확인 3이 <code>statements exit 0</code>이었다.</td></tr>
+  <tr><td>R13-A3</td><td>모델의 상황이 적힌 경계까지 전제 1의 차례와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(따로 적은 차례와의 일치, 경계의 예).</td></tr>
+  <tr><td>R13-A4</td><td>사다리에 매달린 승무원의 상황은 승무원 자신의 값과 상관없이 그 기체의 상황이고 발사 전일 때도 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R13-A5</td><td>일곱 상황 저마다의 필요충분조건 정리가 조건을 더 두지 않고 증명됐다.</td><td class="pass">통과</td><td>빌드 종료 0, 정리의 공리는 표준 셋뿐이고, 일곱 조건을 따로 적어 끌어내는 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R13-A6</td><td>발사 전이 아니게 된 기체는 몇 번을 판정해도 발사 전이 되지 않는다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 판정 값의 임의의 목록에 대해 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R13-A7</td><td>불러오지 않은 기체의 기압은 그대로이고 불러온 기체의 기압은 전제 3과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(대기가 없을 때, 고도가 대기 상한과 같거나 높을 때와 낮을 때).</td></tr>
+  <tr><td>R13-A8</td><td>탈출 판정과 궤도 구간의 끝의 필요충분조건 정리가 이심률에 조건 없이 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R13-A9</td><td>땅 위 기체의 위치가 전제 6, 7의 자전각, 방향, 거리와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(따로 적은 식과의 일치).</td></tr>
+  <tr><td>R13-A10</td><td>자전 좌표계에서 위치가 그대로이고 속도가 0이라는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 임의의 두 시각에 대해 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R13-A11</td><td>관성 속도가 위치의 미분이고 그 크기가 적힌 곱의 절댓값이라는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 속도 세 성분의 미분과 크기를 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R13-A12</td><td>자전 한 주기 뒤의 위치와 관성 속도가 처음과 같다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 임의의 시각에 대해 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R13-A13</td><td>지형의 고도와 지형 위 높이가 전제 9와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(아래 거리가 있을 때와 &minus;1일 때의 세 값).</td></tr>
+  <tr><td>R13-A14</td><td>지형의 최고 반지름이 전제 10의 식과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(최고 높이를 0으로 말하고 표면을 올린 예 포함).</td></tr>
+  <tr><td>R13-A15</td><td>단계가 말한 최고 높이를 넘지 않으면 표면이 최고 반지름을 넘지 않는다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 단계의 임의의 목록에 대해 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R13-A16</td><td>지형 아래 제거의 필요충분조건 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 지형의 고도가 &minus;1인지와 불러온 기체인지의 네 경우를 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R13-A17</td><td>제거될 때 일어나는 일이 불러온 기체와 불러오지 않은 기체에서 전제 11과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(두 경우가 실제로 있는 예 포함).</td></tr>
+  <tr><td>R13-A18</td><td>접지나 착수한 기체는 지형 아래로 내려갔다고 제거되지 않는다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 임의의 고도와 지형의 고도에 대해 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R13-A19</td><td>다음에 불러온 상태인지가 전제 12와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(활성 기체, 2,250 m, 내리는 거리, 그 사이).</td></tr>
+  <tr><td>R13-A20</td><td>불러오거나 내린 기체는 활성 기체인지와 거리가 그대로면 되돌아가지 않는다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 상황이 임의의 목록으로 바뀌는 경우를 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R13-A21</td><td>붙드는 조건이 전제 13과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(75와 25 프레임의 경계, 레일에서 물리로만 붙드는 것).</td></tr>
+  <tr><td>R13-A22</td><td>기체를 바꾼 뒤 붙드는 물리 프레임 수가 세지 않는 프레임까지 전제 14와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(<code>initialSwitchHold</code>에서 이어 간 붙들기가 세는 프레임 둘 전까지 참이고 어느 기체든 레일에 남는다).</td></tr>
+  <tr><td>R13-A23</td><td>붙드는 조건이 있으면 활성 기체와 아닌 기체가 모두 레일에 남는다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 조건 저마다와, 붙들지 않으면 물리가 되는 예를 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R13-A24</td><td>모델이 낸 저장을 막는 까닭이 전제 15의 차례와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(부서진 때, 한계와 같은 값, 지형 위 높이 &minus;1).</td></tr>
+  <tr><td>R13-A25</td><td>저장을 막는 까닭이 없는 것의 필요충분조건 정리가 500 m, 0.1, 0.09로 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R13-A26</td><td>빠른 저장을 할 수 있는지가 전제 16과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R13-A27</td><td>일반 전환과 강제 전환의 결과가 전제 17과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R13-A28</td><td>두 되돌리기에 쓰는 저장이 전제 18과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(새로 조립한 기체와 이어 연 저장).</td></tr>
+  <tr><td>R13-A29</td><td>되돌린 뒤의 시각, 기체, 활성 기체, 난이도 설정이 전제 19와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(저장이 없으면 되돌리지 않는 것 포함).</td></tr>
+  <tr><td>R13-A30</td><td>되돌릴 수 있는지가 전제 20과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이고 오류 출력이 없었다.</td></tr>
+  <tr><td>R13-A31</td><td>저장에 남는 기체가 전제 21과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(상한과 같은 수, 뺄 잔해가 모자란 예, 첫 기체가 잔해인 예).</td></tr>
+  <tr><td>R13-A32</td><td>앞쪽에서 뺄 수 있는 잔해만 모두 빠지고 나머지는 차례대로 남는다는 정리가 증명됐다.</td><td class="pass">통과</td><td>공리는 <code>propext</code>와 <code>Quot.sound</code>뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R13-A33</td><td>저장에 남는 기체의 수의 정리가 상한이 있을 때와 없을 때에 대해 증명됐다.</td><td class="pass">통과</td><td>공리는 표준 셋뿐이고 확인 3이 임의의 목록과 상한에 대해 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R13-A38</td><td>같은 요구사항 ID 이름의 정리를 가진 다른 프로젝트가 상대 경로로 의존해 빌드된다.</td><td class="pass">통과</td><td>확인 5가 <code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이었다.</td></tr>
+  <tr><td>R13-A39</td><td>모든 모듈이 오류와 경고 없이 빌드되고 경고를 끄는 설정을 쓰지 않는다.</td><td class="pass">통과</td><td>2차에 확인 1을 다시 돌려 <code>warning settings: 0</code>, <code>R13 exit 0, warnings/errors: 0</code>, <code>sources 11, not built: 0</code>이었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R13-A39</b> 확인 1: 깨끗한 사본 빌드와 경고</summary>
+  <p><code>R01</code>, <code>R02</code>, <code>R13</code>의 <code>lean/</code>을 <code>.lake</code> 없이 임시 폴더에 복사하고 공유 Mathlib을 이은 뒤 <code>lake build SituationModel SituationRequirements</code>를 돌렸다. 출력은 <code>warning settings: 0</code>, <code>R13 exit 0, warnings/errors: 0</code>, <code>sources 11, not built: 0</code>이었다.</p>
+  <p>2차에 이 기준만 다시 확인했다. 1차 뒤에 <code>Loading.lean</code>, <code>Terrain.lean</code>, <code>JudgeTheorems.lean</code>, <code>TerrainTheorems.lean</code>의 설명 주석 일곱 곳을 고쳐, 붙들기 프레임을 세는 기준을 기체가 장면에 만들어진 뒤로, 상황의 조건을 정의와 정리의 조건대로 맞췄다. 정의, 정리, 증명은 바뀌지 않았고 주석이 바꿀 수 있는 것은 빌드와 경고라서, 다른 기준은 다시 확인하지 않았다.</p>
+</details>
+<details>
+  <summary><b>R13-A2, A5, A6, A8, A10~A12, A15, A16, A18, A20, A23, A25, A32, A33</b> 확인 2와 3: 공리와 정리가 말하는 것</summary>
+  <p>확인 2는 <code>axioms exit 0</code>이고 정리 15개의 <code>#print axioms</code> 출력에 <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code> 밖의 것이 없었다. <code>«R13-R2»</code>와 <code>«R13-R32»</code>는 <code>[propext, Quot.sound]</code>, 나머지 13개는 셋 모두였다. 확인 3은 요구사항 문장을 따로 적어 각 정리에서 끌어내는 파일이며, 아무 오류 없이 <code>statements exit 0</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R13-A1, A3, A4, A7, A9, A13, A14, A17, A19, A21, A22, A24, A26~A31</b> 확인 4: 정의</summary>
+  <p>수용 기준이 말하는 식과 경계를 따로 적어 모델의 정의에서 끌어내는 파일이며, 아무 오류 없이 <code>definitions exit 0</code>이었다.</p>
+</details>
+<details>
+  <summary><b>R13-A38</b> 확인 5: 가져다 쓰는 프로젝트</summary>
+  <p>사본의 <code>use-situation</code>에 <code>situationModel</code>을 상대 경로로 의존하는 프로젝트를 만들고, <code>«R13-R1»</code>~<code>«R13-R37»</code>과 같은 이름의 정리를 둔 채 정의와 정리를 쓰게 해 빌드했다. 출력은 <code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이었고 4671개 작업이 끝났다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 사본 만들기와 빌드(2차)</td><td>19.1초</td><td>종료 0, 경고와 오류 0</td></tr>
+  <tr><td>확인 2: 공리 검사(1차)</td><td>2.5초</td><td>종료 0, 정리 15개</td></tr>
+  <tr><td>확인 3: 정리가 말하는 것(1차)</td><td>2.8초</td><td>종료 0</td></tr>
+  <tr><td>확인 4: 정의(1차)</td><td>4.0초</td><td>종료 0</td></tr>
+  <tr><td>확인 5: 가져다 쓰는 프로젝트(1차)</td><td>5.0초</td><td>종료 0, 경고와 오류 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, pwsh 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1. 1차는 태스크 문서의 PowerShell 블록, Lean 블록, 실행 명령을 글자 그대로 뽑아(자리표시자만 채움) 한 pwsh 프로세스에서 확인 1~5를 차례로 돌렸다. 임시 폴더의 경로는 50자였다.</li>
+    <li>1차에서는 임시 폴더를 지웠고, 확인 앞뒤로 <code>docs</code>의 파일 905개(<code>.lake</code> 제외)의 해시가 같았다. 확인하는 동안 <code>lean/</code>은 고치지 않았고 게임은 실행하지 않았다.</li>
+    <li>2차는 같은 환경에서 "공통 설정"과 "확인 1" 블록을 같은 방법으로 뽑아 한 pwsh 프로세스에서 돌렸다. 임시 폴더(경로 50자)는 지웠고, 확인 앞뒤로 <code>docs</code>의 파일 907개(<code>.lake</code> 제외)의 해시가 같았다. 게임은 실행하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-29): 통과 35, 미달 0, 미확인 0. 2차까지 달라진 것은 <code>lean/</code>의 설명 주석 일곱 곳뿐이고 판정은 그대로다.</li>
+</ul>
+
+</body>
+</html>
