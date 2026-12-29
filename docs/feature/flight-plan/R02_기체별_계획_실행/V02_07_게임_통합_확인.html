@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_07 게임 통합 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_07 게임 통합 확인</h1>
+
+<div class="summary">
+  <p><strong>실제 게임에서 비행 한 번으로 수용 기준 15개가 모두 통과했다. 단위 시험이 맡은 몫이 있는 기준은 앞 보고서(<code>V02_01</code>, <code>V02_06</code>)의 통과와 합친 판정이다.</strong></p>
+  <p class="counts"><span class="pass">통과 15</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_07</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-30</td></tr>
+  <tr><th>확인한 커밋</th><td>ee755a4 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<p>판정에 쓴 것은 실제 <code>mcp__kspbridge__*</code> 도구 호출의 답이다. 아래의 <code>L1</code>~<code>L3</code>, <code>M1</code>, <code>M2</code>는 태스크 단계 4의 계획이고, <code>M</code>은 처음의 활성 기체, <code>L</code>은 분리된 비활성 기체다.</p>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A1</td><td><code>part_id</code>를 적은 계획의 단계가 그 부품이 속한 기체에서만 실행된다.</td><td class="pass">통과</td><td>새 기체 <code>L</code>만 <code>rcs</code> 참, <code>last_activated</code> 1이 되었고 <code>M</code>은 스로틀 0.25, <code>rcs</code> 거짓, <code>stage.next</code> 0이었다. 옛 기체에 남는 때는 <code>V02_01</code>에서 통과했다.</td></tr>
+  <tr><td>R02-A3</td><td><code>part_id</code> 없는 계획은 나뉜 뒤에도 옛 기체에서 이어진다.</td><td class="pass">통과</td><td>분리 뒤 <code>M1</code>이 <code>plan_aborted</code> 없이 <code>current</code>였고 <code>vessel_id</code>가 시작할 때의 활성 기체 번호와 같았다.</td></tr>
+  <tr><td>R02-A8</td><td>분리되어 조종 가능해진 뒤 곧 계획이 실행 중이 된다.</td><td class="pass">통과</td><td><code>M1</code>의 <code>stage_activated</code>(<code>ut</code> 28085.92) 뒤 <code>L1</code>의 첫 <code>step_started</code>(28085.98)까지 0.06초였다(기대 0.2초 이하). 옛 기체에 남는 때는 <code>V02_01</code>에서 통과했다.</td></tr>
+  <tr><td>R02-A20</td><td>두 계획이 분리 뒤 함께 실행된다.</td><td class="pass">통과</td><td><code>M1</code>이 <code>wait</code> 900을 도는 동안 <code>L1</code>의 <code>step_completed</code>가 이어졌고 <code>plans</code>에 둘 다 <code>running</code>이었다.</td></tr>
+  <tr><td>R02-A30</td><td>비활성 기체의 스로틀·자세·스테이지·동작 그룹·<code>wait_until</code>이 그 기체에 든다.</td><td class="pass">통과</td><td><code>L1</code>이 마지막 <code>timeout</code>까지 단계 실패 없이 갔고 <code>condition_met</code>의 추력이 0.02와 0.01 kN이었다. <code>attitude</code>가 완료되었고 <code>L</code>의 <code>rcs</code>가 참이었다.</td></tr>
+  <tr><td>R02-A31</td><td>비활성 기체에서 <code>stage</code>로 켠 엔진이 스로틀에 따라 추력을 내고 분리기가 기체를 나눈다.</td><td class="pass">통과</td><td>스로틀 0.2와 0.1에 맞는 추력의 <code>condition_met</code>이 한 번씩 왔고, 첫 <code>stage</code> 뒤 <code>debug_list_vessels</code>에 <code>dummy</code> 기체(질량 0.135 t)가 더 있었다.</td></tr>
+  <tr><td>R02-A32</td><td>비활성 기체의 자세가 <code>attitude</code> 완료 뒤에도 목표로 유지된다.</td><td class="pass">통과</td><td>완료 65초 뒤 <code>L</code>의 기수와 목표의 각이 0.33°였고 <code>L1.hold.type</code>이 <code>attitude</code>였다(기대 5° 이내).</td></tr>
+  <tr><td>R02-A33</td><td>비활성 기체의 단계가 활성 기체의 조종 상태를 바꾸지 않는다.</td><td class="pass">통과</td><td><code>L1</code>의 네 종류 단계 뒤에도 <code>M</code>은 스로틀 0.25, <code>stage.next</code> 0, <code>rcs</code> 거짓, <code>sas</code> 참이었다. 자세 입력 몫은 <code>V02_01</code>에서 통과했다.</td></tr>
+  <tr><td>R02-A36</td><td>비활성 기체의 계획이 스로틀을 내리는 사유로 끝나면 그 기체의 스로틀만 0이 된다.</td><td class="pass">통과</td><td><code>L1</code>이 <code>timeout</code>으로 끝난 뒤 <code>L</code>의 스로틀 0, <code>throttle_cut</code>(<code>plan_id</code> <code>L1</code>, <code>from</code> 0.01)이 남았고 <code>M</code>은 0.25였다.</td></tr>
+  <tr><td>R02-A37</td><td>활성 기체의 계획이 끝나 스로틀을 내려도 다른 기체는 그대로다.</td><td class="pass">통과</td><td><code>M1</code>을 중단하자 <code>M</code>만 0(<code>throttle_cut</code> <code>plan_id</code> <code>M1</code>, <code>from</code> 0.25), <code>L</code>은 0.001, <code>L2</code>는 <code>running</code>이었다.</td></tr>
+  <tr><td>R02-A47</td><td>물리 범위를 벗어난 기체의 계획만 <code>out_of_range</code>로 끝나고 거리를 알 수 있다.</td><td class="pass">통과</td><td><code>L3</code>이 <code>out_of_range</code>로 끝났고 <code>end_detail</code>의 거리가 332 m였다. 그 뒤 <code>M2</code>는 <code>running</code>이었고 완료까지 갔다. 코어의 판정 몫은 <code>V02_01</code>에서도 통과했다.</td></tr>
+  <tr><td>R02-A64</td><td><code>part_id</code>로 부른 <code>get_flight</code>가 그 기체의 값을 같은 필드로 준다.</td><td class="pass">통과</td><td><code>include</code> 네 가지를 준 두 답의 키가 같았고 <code>L</code>의 <code>stages</code>만 Δv가 없어 <code>null</code>이었다. 질량 0.465 t, 스로틀 0, <code>last_activated</code> 1, 방향·고도·속도가 <code>L</code>의 것이었다.</td></tr>
+  <tr><td>R02-A65</td><td>없는 부품은 <code>bad_request</code>이고, <code>part_id</code>가 없으면 활성 기체다.</td><td class="pass">통과</td><td>999999999는 <code>bad_request</code>와 "no loaded vessel has the part 999999999"였고, 생략한 답은 <code>M</code>(스로틀 0.25)이었다. 형식이 틀린 값은 <code>V02_06</code>에서 통과했다.</td></tr>
+  <tr><td>R02-A66</td><td>비활성 기체의 답은 Δv가 준비되지 않은 것으로 이유와 함께 나온다.</td><td class="pass">통과</td><td>활성이던 적 없는 <code>L</code>과 전환 뒤의 <code>M</code> 모두 <code>delta_v_ready</code> 거짓, "this vessel is not the active one", Δv·연소 시간 <code>null</code>이었다.</td></tr>
+  <tr><td>R02-A67</td><td>세 이벤트의 <code>plan_id</code>가 낸 계획의 번호이고 그 번호로 기다릴 수 있다.</td><td class="pass">통과</td><td><code>L1</code>의 <code>stage_activated</code> 2건·<code>action_group_changed</code>·<code>throttle_cut</code>과 <code>M1</code>의 같은 세 종류가 각각 제 번호였고, <code>plan_id</code>를 준 <code>wait_flight_events</code>가 모두 돌려주었다.</td></tr>
+</table>
+
+<h2>함께 보는 것</h2>
+<table>
+  <tr><th>보는 것</th><th>본 것</th></tr>
+  <tr><td>비활성 <code>L</code>의 <code>stage.last_activated</code>와 <code>stage.next</code></td><td>1과 0이었다. 기대와 같다.</td></tr>
+  <tr><td>새 서브에이전트가 ToolSearch로 받은 도구 정의(다른 것을 읽기 전)</td><td><code>submit_plan</code>(<code>plan</code>, <code>replace</code>)의 설명에 <code>part_id</code>, <code>start.separated_from</code>, <code>plan_id</code>가 있었다. <code>abort_plan</code>에 <code>plan_id</code> 입력, <code>get_flight</code>에 <code>part_id</code> 입력과 새 설명이 있었다. 별도 Claude 세션에서는 받지 않았다.</td></tr>
+  <tr><td>인자 없이 부른 조회 목록 셋</td><td><code>state</code>의 <code>waiting</code>이 있었다. <code>plan_id</code>가 없다고 적은 항목은 <code>logic_started</code> 하나였다. <code>delta_v_ready</code>의 뜻에 활성 기체가 아닌 경우가 있었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>시험 준비</b> 기체, 궤도 세이브, 계획</summary>
+  <p>VAB에서 태스크 표대로 <code>T02 Split</code>을 만들어 저장했고 <code>editor_get_stages</code>가 0: <code>M-engine</code>·<code>L-chute</code>, 1: <code>L-engine</code>, 2: <code>D-lower</code>, 3: <code>D-main</code>이었다. 발사 뒤 Kerbin 100 km 원궤도에 두고 통신 연결을 본 다음 <code>t02-orbit</code>을 저장했다.</p>
+  <p>태스크에서 조정한 것은 둘이다. 엔진 모듈 이름이 <code>ModuleEngines</code>가 아니라 <code>ModuleEnginesFX</code>였고, 스테이지 번호는 <code>editor_swap_stages</code>로 맞췄다.</p>
+  <p><code>debug_set_orbit</code>의 첫 호출은 "did not show the requested orbit ... within 10 s"로 실패했고, 읽어 보니 고도만 바뀌고 속도가 반영되지 않은 <code>SUB_ORBITAL</code>이었다. 발사 직후에 부른 탓으로 보고 같은 인자로 한 번 다시 불러 성공했다. 시험 비행의 값이라 중복해도 남는 것이 없다고 보았다.</p>
+  <p>비행은 한 번 했고 다시 하지 않았다. <code>P</code>는 32.148, <code>H</code>는 270.124였다. 계획 번호는 <code>L1</code> 4, <code>M1</code> 5, <code>L2</code> 6, <code>M2</code> 7, <code>L3</code> 8이다.</p>
+</details>
+<details>
+  <summary><b>R02-A1·A3·A20·A33·A64</b> <code>L1</code>의 <code>wait</code> 180 안에서 읽은 값(<code>ut</code> 28173.34)</summary>
+  <p><code>M</code>: 질량 0.355 t, 스로틀 0.25, <code>sas</code> 참, <code>rcs</code> 거짓, <code>last_activated</code> <code>null</code>, <code>next</code> 0, 고도 99995.75 m, 궤도 속력 2246.166 m/s, <code>delta_v_ready</code> 참.</p>
+  <p><code>L</code>: 질량 0.465 t, 스로틀 0, <code>sas</code> 거짓, <code>rcs</code> 참, <code>last_activated</code> 1, <code>next</code> 0, pitch 31.81, heading 270.12, 고도 100004.15 m, 궤도 속력 2246.121 m/s, <code>delta_v_ready</code> 거짓.</p>
+  <p><code>get_plan</code>: <code>current</code>는 <code>M1</code>, <code>plans</code>는 <code>L1</code>(<code>running</code>, <code>part_id</code>와 <code>start</code>, <code>hold</code> <code>attitude</code>)과 <code>M1</code>(<code>running</code>)이었다.</p>
+</details>
+<details>
+  <summary><b>R02-A30~A32·A36·A67</b> <code>L1</code>의 진행</summary>
+  <p><code>attitude</code>는 반대 방향에서 12.16초 만에 완료되었다. <code>condition_met</code>의 <code>thrust_kn</code>은 0.0200과 0.0100이었다. 마지막 <code>wait</code>는 20초 시간 초과로 <code>hold_released</code>, <code>throttle_cut</code>, <code>plan_aborted</code>(<code>timeout</code>)를 남겼다.</p>
+  <p>스로틀 0.01로 20초를 태운 동안 <code>L</code>의 질량이 약 6.5 g 줄어 추력이 실제로 났다. 끝난 뒤 <code>L</code>의 기수도 목표에서 0.33°였다.</p>
+  <p>이벤트의 <code>seq</code>는 <code>L1</code>이 72, 75(<code>stage</code> 2, 1), 78(<code>rcs</code>), 104(<code>throttle_cut</code>), <code>M1</code>이 61(<code>stage</code> 3), 66(<code>sas</code>), 110(<code>throttle_cut</code>)이다.</p>
+</details>
+<details>
+  <summary><b>R02-A47</b> <code>L3</code>과 <code>out_of_range</code></summary>
+  <p><code>L3</code>(스로틀 0.3, 추력 0.030 kN)은 자세 단계가 없어 <code>L</code>이 돌았다. 각속도가 54, 99, 200°/s로 커졌고 <code>tumble_warning</code>이 한 번 남았다(<code>abort_on.tumble</code>은 거짓). 표면에 붙인 낙하산 때문에 무게중심이 추력선에서 벗어난 것으로 추정하며 확인하지 않았다.</p>
+  <p>그래서 <code>L3</code>은 셈의 약 3분이 아니라 577초 뒤(<code>ut</code> 28978.28)에 끝났고, <code>M2</code>(600초)가 끝나기 20초 앞이었다. <code>L3</code>이 끝난 뒤 <code>get_plan</code>의 <code>plans</code>에는 <code>running</code>인 <code>M2</code>만 있었다.</p>
+  <p><code>end_detail</code>은 332 m인데 <code>debug_list_vessels</code>는 약 90초 앞에 338.7 m, 직후에 350.5 m였다. 코드에서 앞의 것은 <code>vessel.transform.position</code>, 뒤의 것은 <code>GetWorldPos3D()</code>로 재는 것을 읽었다. 두 값의 차이가 그 때문인지는 확인하지 않았다. 기준(거리를 알 수 있고 200 m 이상)에는 걸리지 않는다.</p>
+  <p><code>out_of_range</code>는 스로틀을 내리는 종료 사유가 아니어서 <code>L3</code>의 <code>throttle_cut</code>은 없었다.</p>
+</details>
+<details>
+  <summary><b>R02-A66</b> 전환 뒤의 <code>M</code></summary>
+  <p><code>debug_switch_vessel</code>로 <code>L</code>로 바꾼 때에는 실행 중인 계획이 없었다. 350 m 밖의 <code>M</code>은 <code>time_warp.on_rails</code>가 참이었고 <code>delta_v_ready</code> 거짓과 비활성 이유가 나왔다. 새로 활성이 된 <code>L</code>은 전환 직후라 "has not finished its first calculation yet"였다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>값</th><th>태스크의 셈</th><th>실제</th></tr>
+  <tr><td>질량 <code>M</code>, <code>L</code></td><td>0.355 t, 0.465 t</td><td>0.355 t, 0.465 t</td></tr>
+  <tr><td><code>L</code>의 추력(스로틀 0.2, 0.1)</td><td>0.02, 0.01 kN</td><td>0.020, 0.010 kN</td></tr>
+  <tr><td><code>M</code>과 <code>L</code>의 거리</td><td>분리 속도 약 0.023 m/s</td><td>분리 87초 뒤 9.5 m, 약 290초 뒤 33.5 m(평균 약 0.11 m/s)</td></tr>
+  <tr><td><code>L3</code>이 350 m를 넘어 끝나기까지</td><td>약 3분</td><td>577초</td></tr>
+  <tr><td>비행의 길이</td><td>약 10분</td><td><code>L1</code> 제출부터 <code>M2</code> 완료까지 게임 시간 915초</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<p>태스크가 게임으로도 확인하지 않기로 한 것이며 수용 기준의 판정에는 들지 않는다.</p>
+<ul>
+  <li>확인하지 않음: 발사대에서 기체를 나누는 비행(활성이 아닌 기체의 <code>touchdown</code>과 부품 손실). <code>T02_04</code>의 단위 시험이 판정을 본다.</li>
+  <li>확인하지 않음: 비활성 기체의 <code>no_thrust</code>·과열·텀블·뒤집힘 감시의 게임 값 읽기, 비활성 기체끼리의 결합 <code>docked</code>. 위와 같다. <code>L3</code>에서 <code>tumble_warning</code>이 한 번 남은 것은 보았으나 감시의 판정으로 삼지 않았다.</li>
+  <li>확인하지 않음: 다른 기체의 계획이 있을 때 <code>warp</code>가 레일을 쓰지 않는 것과 레일 가속 중의 거절. <code>T02_02</code>의 단위 시험이 본다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 1.12.5, 세이브 <code>Test</code>. 서버 모듈 세대 2, Mod 세대 4(<code>0.1.362.31088</code>)이고 두 <code>last_error</code>가 없었다. 배포 앞의 모듈은 저장소 밖 임시 폴더에 복사해 두었다.</li>
+    <li>남긴 것은 기체 <code>T02 Split</code>(VAB)과 세이브 <code>t02-orbit</code>이다. 게임은 켜 두었고 비행 장면의 활성 기체는 <code>L</code>이며 실행 중이거나 대기 중인 계획은 없다. 이 비행에는 <code>M</code>, <code>L</code>, <code>dummy</code> 세 기체가 있다.</li>
+    <li>코드, 시험, <code>ReadMe.md</code>, 게임 설정, 있던 기체와 세이브는 고치지 않았다. 도구 답은 저장소 밖 임시 폴더에 파일로 남겼다.</li>
+    <li><code>wait_flight_events</code>를 <code>timeout_s</code> 240과 100으로 부른 두 번은 "The operation timed out."으로 끝났고 게임은 정상이었다. 55 이하에서는 도구의 답이 왔다. 이 스펙의 기준과는 관계가 없다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

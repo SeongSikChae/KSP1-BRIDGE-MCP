@@ -5,12 +5,23 @@ using System.Collections.Generic;
 namespace KspBridge.Mod.Modules.Condition
 {
     /// <summary>
-    /// Ends the plan with no_thrust when the plan asked for it: off by default, because a stage that burns out is normal in a plan
+    /// Ends one plan with no_thrust when the plan asked for it: off by default, because a stage that burns out is normal in a plan
     /// that stages afterwards (D002).
     /// </summary>
     internal sealed class NoThrustGuard : IPlanGuard
     {
-        private static readonly GuardOption[] Keys = { new GuardOption(EndReasons.NoThrust, false) };
+        internal static readonly IReadOnlyList<GuardOption> Keys = new[] { new GuardOption(EndReasons.NoThrust, false) };
+
+        private readonly Func<Vessel> vessel;
+        private readonly Func<Vessel, EngineState?> read;
+
+        /// <param name="vessel">The plan's vessel; a null reference when it has none.</param>
+        /// <param name="read">Null when the vessel cannot be read.</param>
+        public NoThrustGuard(Func<Vessel> vessel, Func<Vessel, EngineState?> read)
+        {
+            this.vessel = vessel;
+            this.read = read;
+        }
 
         public IReadOnlyList<GuardOption> Options => Keys;
 
@@ -22,13 +33,11 @@ namespace KspBridge.Mod.Modules.Condition
 
         public GuardTrip Check(Func<string, bool> enabled)
         {
-            Vessel vessel = enabled(EndReasons.NoThrust) ? FlightGlobals.ActiveVessel : null;
-            if (vessel == null)
+            Vessel own = enabled(EndReasons.NoThrust) ? vessel() : null;
+            if (ReferenceEquals(own, null) || !(read(own) is EngineState state) || !NoThrustRule.Judge(state))
                 return null;
-            EngineState state = EngineReader.Read(vessel);
-            return NoThrustRule.Judge(state)
-                ? new GuardTrip(EndReasons.NoThrust, "throttle is up but every engine is out (" + state.FlamedOut + " flamed out, none running)")
-                : null;
+            return new GuardTrip(EndReasons.NoThrust,
+                "throttle is up but every engine is out (" + state.FlamedOut + " flamed out, none running)");
         }
 
         public void Stop()

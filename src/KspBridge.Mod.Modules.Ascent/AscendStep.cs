@@ -17,8 +17,8 @@ namespace KspBridge.Mod.Modules.Ascent
         public string Name => TypeName;
 
         public string Describe()
-            => "Climb from the pad to a target apoapsis with a gravity turn and finish above the atmosphere. Plan it as ascend -> warp " +
-               "(to apoapsis, lead_s e.g. 60) -> circularize. params.apoapsis_m (required, > 0, sea level m, above the atmosphere); " +
+            => "Climb from the pad to a target apoapsis with a gravity turn and finish above the atmosphere. " +
+               ActiveVesselStepText.Requirement + "Plan it as ascend -> warp (to apoapsis, lead_s e.g. 60) -> circularize. params.apoapsis_m (required, > 0, sea level m, above the atmosphere); " +
                "params.heading (0 to below 360 deg, default 90) or params.inclination_deg (0..180) with optional params.launch (north or " +
                "south, default north): the heading then takes out the speed the rotation already gives, and due east or west where the " +
                "latitude cannot give that inclination; this step ends slower than orbit, so give circularize the same inclination_deg " +
@@ -52,7 +52,7 @@ namespace KspBridge.Mod.Modules.Ascent
 
         public IStepRun Create(Dictionary<string, object> parameters) => new AscendRun(events, AscentArgs.Ascend(parameters));
 
-        private sealed class AscendRun : IStepRun, IStepProgress
+        private sealed class AscendRun : IStepRun, IStepProgress, IActiveVesselStep
         {
             private readonly EventLog events;
             private readonly AscendArgs args;
@@ -67,6 +67,8 @@ namespace KspBridge.Mod.Modules.Ascent
                 this.events = events;
                 this.args = args;
             }
+
+            public bool RequiresActiveVessel => true;
 
             public void Begin(StepContext context)
             {
@@ -85,7 +87,7 @@ namespace KspBridge.Mod.Modules.Ascent
                     vessel.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
                 hold = new AttitudeHold(AttitudeTarget.PitchHeading(90, args.Heading ?? 90, null), TypeName);
                 context.Plan.SetHold(hold, TypeName);
-                ThrottleControl.CutAtEnd(context.Plan, vessel, events);
+                ThrottleControl.CutAtEnd(context.Plan, events, context.PlanId);
             }
 
             public StepResult Judge(StepContext context)

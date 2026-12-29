@@ -20,14 +20,14 @@ namespace KspBridge.Mod.Modules.Measure
 
         public string Describe()
             => "Start a measurement on this physics frame: the mod records the active vessel's values every physics frame until " +
-               "measure_stop (read them with get_measurement). params.sample_limit: optional integer 1..180000 (default 30000); " +
+               "measure_stop (read them with get_measurement). " + ActiveVesselStepText.Requirement + "params.sample_limit: optional integer 1..180000 (default 30000); " +
                "the measurement ends with sample_limit when it is reached. Completes on the same frame and gives no control input. " +
                "Fails the plan (step_failed) when a measurement is already running or there is no active vessel. " +
                "The measurement keeps running after the plan ends.";
 
         public IStepRun Create(Dictionary<string, object> parameters) => new StartRun(module, MeasureArgs.SampleLimit(parameters));
 
-        private sealed class StartRun : IStepRun
+        private sealed class StartRun : IStepRun, IActiveVesselStep
         {
             private readonly MeasureModule module;
             private readonly int sampleLimit;
@@ -37,6 +37,8 @@ namespace KspBridge.Mod.Modules.Measure
                 this.module = module;
                 this.sampleLimit = sampleLimit;
             }
+
+            public bool RequiresActiveVessel => true;
 
             public void Begin(StepContext context)
             {
@@ -70,16 +72,18 @@ namespace KspBridge.Mod.Modules.Measure
         public string Name => TypeName;
 
         public string Describe()
-            => "End the running measurement (end reason stopped) on this physics frame. No params. Completes on the same frame and " +
-               "gives no control input. Fails the plan (step_failed) when no measurement is running.";
+            => "End the running measurement (end reason stopped) on this physics frame. " + ActiveVesselStepText.Requirement +
+               "No params. Completes on the same frame and gives no control input. Fails the plan (step_failed) when no measurement is running.";
 
         public IStepRun Create(Dictionary<string, object> parameters) => new StopRun(module);
 
-        private sealed class StopRun : IStepRun
+        private sealed class StopRun : IStepRun, IActiveVesselStep
         {
             private readonly MeasureModule module;
 
             public StopRun(MeasureModule module) => this.module = module;
+
+            public bool RequiresActiveVessel => true;
 
             public void Begin(StepContext context) => module.StopMeasurement(context.UT);
 

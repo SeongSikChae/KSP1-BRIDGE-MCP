@@ -75,28 +75,46 @@ namespace KspBridge.Mod.Core
         public IStepType Find(string name) => name != null && types.TryGetValue(name, out IStepType type) ? type : null;
     }
 
+    /// <summary>One registered guard: how to make it for a plan.</summary>
+    internal sealed class GuardRegistration
+    {
+        public GuardRegistration(int priority, Func<IGuardedPlan, IPlanGuard> create)
+        {
+            Priority = priority;
+            Create = create;
+        }
+
+        public int Priority { get; }
+
+        public Func<IGuardedPlan, IPlanGuard> Create { get; }
+    }
+
     /// <summary>Plan guards registered by modules, in the order they are asked (priority, then registration).</summary>
     public sealed class GuardRegistry
     {
-        private readonly List<IPlanGuard> guards = new List<IPlanGuard>();
+        private readonly List<GuardRegistration> guards = new List<GuardRegistration>();
         private readonly Dictionary<string, GuardOption> options = new Dictionary<string, GuardOption>(StringComparer.Ordinal);
 
-        public IReadOnlyList<IPlanGuard> Guards => guards;
+        internal IReadOnlyList<GuardRegistration> Guards => guards;
 
         /// <summary>Every abort_on key of the registered guards.</summary>
         public IEnumerable<GuardOption> Options => options.Values;
 
-        public void Add(IPlanGuard guard)
+        /// <summary>A guard that keeps nothing per plan: every running plan gets this object.</summary>
+        public void Add(IPlanGuard shared) => Add(shared.Options, shared.Priority, _ => shared);
+
+        /// <summary>A guard that <paramref name="create"/> makes for each plan when it starts running.</summary>
+        public void Add(IReadOnlyList<GuardOption> options, int priority, Func<IGuardedPlan, IPlanGuard> create)
         {
-            foreach (GuardOption option in guard.Options)
+            foreach (GuardOption option in options)
             {
-                if (options.ContainsKey(option.Key))
+                if (this.options.ContainsKey(option.Key))
                     throw new InvalidOperationException("Duplicate guard option " + option.Key);
             }
-            foreach (GuardOption option in guard.Options)
-                options[option.Key] = option;
-            int index = guards.FindIndex(g => g.Priority > guard.Priority);
-            guards.Insert(index < 0 ? guards.Count : index, guard);
+            foreach (GuardOption option in options)
+                this.options[option.Key] = option;
+            int index = guards.FindIndex(g => g.Priority > priority);
+            guards.Insert(index < 0 ? guards.Count : index, new GuardRegistration(priority, create));
         }
     }
 }

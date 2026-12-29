@@ -20,8 +20,8 @@ namespace KspBridge.Mod.Modules.Maneuver
         public string Name => TypeName;
 
         public string Describe()
-            => "Burn the first maneuver node (make nodes with create_node) and remove it. Put a warp step before it: warp (to node, lead_s " +
-               "a little more than the time to turn, e.g. 60) then execute_node; repeat the pair for each node. This step waits at rate 1 " +
+            => "Burn the first maneuver node (make nodes with create_node) and remove it. " + ActiveVesselStepText.Requirement +
+               "Put a warp step before it: warp (to node, lead_s a little more than the time to turn, e.g. 60) then execute_node; repeat the pair for each node. This step waits at rate 1 " +
                "and does not warp. Optional params.tolerance_mps (> 0 to 100, default 0.5: delta-v left at completion) and " +
                "params.auto_stage (default true, same rule as ascend). Turns SAS off and holds the attitude (hold type execute_node, no " +
                "roll). The burn start is decided once at the start: node UT − half the estimated burn time (from the delta-v left, as " +
@@ -45,7 +45,7 @@ namespace KspBridge.Mod.Modules.Maneuver
 
         public IStepRun Create(Dictionary<string, object> parameters) => new ExecuteNodeRun(events, NodeArgs.Execute(parameters));
 
-        private sealed class ExecuteNodeRun : IStepRun, IStepProgress
+        private sealed class ExecuteNodeRun : IStepRun, IStepProgress, IActiveVesselStep
         {
             private readonly EventLog events;
             private readonly ExecuteNodeLogic logic;
@@ -63,6 +63,8 @@ namespace KspBridge.Mod.Modules.Maneuver
                 this.events = events;
                 logic = new ExecuteNodeLogic(args);
             }
+
+            public bool RequiresActiveVessel => true;
 
             public void Begin(StepContext context)
             {
@@ -84,7 +86,7 @@ namespace KspBridge.Mod.Modules.Maneuver
                     vessel.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
                 hold = new AttitudeHold(AttitudeTarget.Along(AttitudeDirection.Prograde), TypeName);
                 context.Plan.SetHold(hold, TypeName);
-                ThrottleControl.CutAtEnd(context.Plan, vessel, events);
+                ThrottleControl.CutAtEnd(context.Plan, events, context.PlanId);
             }
 
             public StepResult Judge(StepContext context)

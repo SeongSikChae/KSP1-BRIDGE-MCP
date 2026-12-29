@@ -22,7 +22,7 @@ namespace KspBridge.Mod.Modules.Control
                "aligned: the turning is stopped and it waits. The hold ends with another attitude step, an ascend, circularize, " +
                "execute_node, approach or dock step, attitude_off, action_group sas on, or the plan's end (event hold_released). " +
                "step_progress: target, angle_error_deg, roll_error_deg, rate_dps, " +
-               "tolerance_deg, settle_rate_dps. Fails the plan (step_failed) when there is no active vessel, or when the vessel is not " +
+               "tolerance_deg, settle_rate_dps. Fails the plan (step_failed) when the plan's vessel no longer exists or is not " +
                "controllable (no working control source: no crew, power or signal) at the start or while it waits to align.";
 
         public IStepRun Create(Dictionary<string, object> parameters) => new AttitudeRun(ControlArgs.Attitude(parameters));

@@ -37,4 +37,9 @@
     <ProjectReference Include="..\..\src\KspBridge.Mod.Modules.Docking\KspBridge.Mod.Modules.Docking.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\KspBridge.Mod.Core.Tests\FakePlanWorld.cs" Link="FakePlanWorld.cs" />
+    <Compile Include="..\KspBridge.Mod.Core.Tests\ActiveOnlyStepCheck.cs" Link="ActiveOnlyStepCheck.cs" />
+  </ItemGroup>
+
 </Project>

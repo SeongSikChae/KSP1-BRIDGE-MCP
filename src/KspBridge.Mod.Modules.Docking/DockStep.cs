@@ -17,8 +17,8 @@ namespace KspBridge.Mod.Modules.Docking
         public string Name => TypeName;
 
         public string Describe()
-            => "Dock a docking port of the vessel to the target docking port with RCS. Set the target first with set_target (a " +
-               "docking port; it can only be set within 200 m, so approach the target vessel first when it is farther). Params: " +
+            => "Dock a docking port of the vessel to the target docking port with RCS. " + ActiveVesselStepText.Requirement +
+               "Set the target first with set_target (a docking port; it can only be set within 200 m, so approach the target vessel first when it is farther). Params: " +
                "part_id (required, the part of the active vessel that has the port to dock with, an integer from 0 to " +
                "4294967295), module_index (required, the port's module number in that part, an integer >= 0), max_speed_mps " +
                "(limit of the closing speed while the ports are not being acquired, > 0, default 1) and final_speed_mps (that " +
@@ -45,7 +45,7 @@ namespace KspBridge.Mod.Modules.Docking
 
         public IStepRun Create(Dictionary<string, object> parameters) => new DockRun(worldOf, DockArgs.Read(parameters));
 
-        private sealed class DockRun : IStepRun, IStepProgress
+        private sealed class DockRun : IStepRun, IStepProgress, IActiveVesselStep
         {
             private readonly Func<StepContext, IDockWorld> worldOf;
             private readonly DockArgs args;
@@ -62,6 +62,8 @@ namespace KspBridge.Mod.Modules.Docking
                 this.args = args;
                 logic = new DockLogic(args);
             }
+
+            public bool RequiresActiveVessel => true;
 
             public void Begin(StepContext context)
             {

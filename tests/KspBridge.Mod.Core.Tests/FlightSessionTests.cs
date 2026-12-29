@@ -267,6 +267,72 @@ namespace KspBridge.Mod.Core.Tests
             AssertReady(session, 10, 30);
         }
 
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public void VesselChange_EndsRunningAndWaitingPlans(bool withRunningPlans)
+        {
+            FlightSession session = StartSessionWithPlans(out Coordinator coordinator, out EventLog events, withRunningPlans);
+            int sessionId = session.Id;
+            int open = coordinator.PlanListWithProgress().Count;
+
+            GameEvents.onVesselChange.Fire(null);
+
+            AssertAllEnded(coordinator, events, open, EndReasons.VesselChange);
+            Assert.AreEqual(sessionId + 1, session.Id);
+            Assert.IsNull(coordinator.StatusSummary(session.Id));
+        }
+
+        [TestMethod]
+        [DataRow(GameScenes.SPACECENTER, GameScenes.EDITOR, EndReasons.SceneChange, true)]
+        [DataRow(GameScenes.SPACECENTER, GameScenes.EDITOR, EndReasons.SceneChange, false)]
+        [DataRow(GameScenes.FLIGHT, GameScenes.FLIGHT, EndReasons.NewFlight, true)]
+        [DataRow(GameScenes.FLIGHT, GameScenes.FLIGHT, EndReasons.NewFlight, false)]
+        public void SceneLoad_EndsRunningAndWaitingPlans(GameScenes loaded, GameScenes requested, string reason,
+            bool withRunningPlans)
+        {
+            FlightSession session = StartSessionWithPlans(out Coordinator coordinator, out EventLog events, withRunningPlans);
+            int open = coordinator.PlanListWithProgress().Count;
+            HighLogic.LoadedScene = loaded;
+
+            GameEvents.onGameSceneLoadRequested.Fire(requested);
+
+            AssertAllEnded(coordinator, events, open, reason);
+        }
+
+        /// <summary>
+        /// A hooked session whose coordinator holds a waiting plan, and with <paramref name="withRunningPlans"/> a running plan
+        /// with part_id and one without.
+        /// </summary>
+        private FlightSession StartSessionWithPlans(out Coordinator coordinator, out EventLog events, bool withRunningPlans)
+        {
+            FlightSession session = new FlightSession(() => frame, readStockSceneReady: () => stockSceneReady);
+            FakePlanWorld world = new FakePlanWorld();
+            world.MoveParts(world.Active, 1, 2);
+            world.AddVessel("other", 10);
+            StepRegistry registry = new StepRegistry();
+            registry.Add(new ProbeStepType());
+            events = new EventLog(() => 0);
+            coordinator = new Coordinator(registry, events, () => 0, world, () => null, () => session.Id);
+            session.Hook(subscriptions, coordinator);
+            if (withRunningPlans)
+            {
+                coordinator.Submit(ProbeStepType.Plan(null, null, ProbeStepType.Step("a")), replace: false);
+                coordinator.Submit(ProbeStepType.Plan(10, null, ProbeStepType.Step("b")), replace: false);
+            }
+            coordinator.Submit(ProbeStepType.Plan(1, 2, ProbeStepType.Step("c")), replace: false);
+            return session;
+        }
+
+        private static void AssertAllEnded(Coordinator coordinator, EventLog events, int plans, string reason)
+        {
+            Assert.AreEqual(0, coordinator.PlanListWithProgress().Count);
+            List<Dictionary<string, object>> ends = events.Since(0, 1000).FindAll(e => (string)e["type"] == "plan_aborted");
+            Assert.AreEqual(plans, ends.Count);
+            foreach (Dictionary<string, object> end in ends)
+                Assert.AreEqual(reason, ((Dictionary<string, object>)end["data"])["end_reason"]);
+        }
+
         /// <summary>State that does not describe the space center load in progress.</summary>
         private static Dictionary<string, object> StaleSnapshot(string requestedScene, double? guiReadyFrame) => new Dictionary<string, object>
         {

@@ -21,7 +21,8 @@ namespace KspBridge.Server.Modules.Flight
 
         public static IReadOnlyList<ListItem> All { get; } =
         [
-            new("vessel", "The name of the active vessel."),
+            new("vessel",
+                "The name of the vessel the values are of: the active vessel, or with part_id the vessel that part belongs to."),
             new("situation",
                 "The game's situation of the vessel: PRELAUNCH, LANDED, FLYING, SUB_ORBITAL, ORBITING, ESCAPING, ..."),
             new("body", "The name of the celestial body the vessel is at."),
@@ -76,10 +77,10 @@ namespace KspBridge.Server.Modules.Flight
                 TimeWarp + "whether the vessel is out of the physics, which is also so for a moment after rails warp."),
 
             new("condition",
-                "Group of fields with values for watching the active vessel for trouble: heat, spin and angle of attack. It " +
+                "Group of fields with values for watching the vessel for trouble: heat, spin and angle of attack. It " +
                 "is in the default answer whether or not a plan runs; every value in it is null while the vessel is on rails."),
             new("max_temp_ratio",
-                Condition + "the largest temperature ratio (no unit) among the active vessel's parts. A part's ratio is the " +
+                Condition + "the largest temperature ratio (no unit) among the vessel's parts. A part's ratio is the " +
                 "larger of its internal ratio (temperature / maxTemp) and its skin ratio (skinTemperature / skinMaxTemp), " +
                 "leaving out a side whose limit is 0 or less; a part with no such limit has no ratio. null on rails, or when " +
                 "no part has a ratio."),
@@ -126,10 +127,12 @@ namespace KspBridge.Server.Modules.Flight
                 Stage + "the vessel's total delta-v here, where the vessel is, in m/s; " + NotReady),
             new("total_delta_v_vac_mps", Stage + "the vessel's total delta-v in vacuum, in m/s; " + NotReady),
             new("delta_v_ready",
-                "Whether the game's delta-v calculator has values; while false, delta_v_not_ready_reason says why and " +
-                "the delta-v values are null."),
+                "Whether delta-v values are given. False when the vessel is not the active vessel (the game computes delta-v only " +
+                "for the active vessel, so values left from when it was active are not given) and while the game's delta-v " +
+                "calculator has no values yet; then delta_v_not_ready_reason says why and the delta-v values are null."),
             new("delta_v_not_ready_reason",
-                "Why the game's delta-v calculator has no values yet; null while delta_v_ready is true."),
+                "Why no delta-v values are given (the vessel is not the active vessel, or the game's delta-v calculator has no " +
+                "values yet); null while delta_v_ready is true."),
 
             new("stages",
                 "Part added only when asked for with include: one entry, with masses, delta-v, thrust-to-weight ratios and " +
@@ -159,7 +162,7 @@ namespace KspBridge.Server.Modules.Flight
             new("soi_m", Body + "radius of the body's sphere of influence, in m; null for the Sun."),
 
             new("comm",
-                "Part added only when asked for with include: the active vessel's communication (CommNet) state. When CommNet " +
+                "Part added only when asked for with include: the vessel's communication (CommNet) state. When CommNet " +
                 "is off in the game, or the vessel has no communication connection object, every field of it except enabled " +
                 "is null."),
             new("enabled", Comm + "whether CommNet is on in the game's difficulty settings."),

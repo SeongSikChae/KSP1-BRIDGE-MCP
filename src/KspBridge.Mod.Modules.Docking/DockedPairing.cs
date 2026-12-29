@@ -31,7 +31,7 @@ namespace KspBridge.Mod.Modules.Docking
         public double RelativeSpeedMps { get; }
     }
 
-    /// <summary>A docking port of the active vessel joined to one of another vessel.</summary>
+    /// <summary>One vessel's side of a docking: its port joined to the port of the other vessel.</summary>
     internal sealed class Docking
     {
         private readonly uint partId;
@@ -42,14 +42,18 @@ namespace KspBridge.Mod.Modules.Docking
         /// <summary>Null when the vessels could not be read.</summary>
         private readonly DockingValues values;
 
-        public Docking(uint partId, uint otherPartId, uint otherVesselId, bool activeVesselChanged, DockingValues values)
+        public Docking(CoupledPart own, CoupledPart other, bool activeVesselChanged, DockingValues values)
         {
-            this.partId = partId;
-            this.otherPartId = otherPartId;
-            this.otherVesselId = otherVesselId;
+            VesselId = own.VesselId;
+            partId = own.PartId;
+            otherPartId = other.PartId;
+            otherVesselId = other.VesselId;
             this.activeVesselChanged = activeVesselChanged;
             this.values = values;
         }
+
+        /// <summary>The vessel this side is, before the two are joined.</summary>
+        public uint VesselId { get; }
 
         public string Describe()
             => "the vessel docked to " + (values != null ? values.OtherVesselName : "vessel " + otherVesselId);
@@ -75,53 +79,63 @@ namespace KspBridge.Mod.Modules.Docking
     /// </summary>
     internal sealed class DockedPairing
     {
-        /// <summary>The docking of the active vessel the game announced and has not joined yet.</summary>
+        private static readonly IReadOnlyList<Docking> NoDocking = new Docking[0];
+
+        /// <summary>The docking the game announced and has not joined yet.</summary>
         private Announcement announced;
 
-        /// <param name="readValues">Reads the vessels, given the id of the one that is not active; null when it cannot.</param>
-        public void Announce(uint activeVesselId, uint dockerVesselId, uint nodeVesselId, Func<uint, DockingValues> readValues)
+        /// <param name="readValues">
+        /// Reads what a vessel (first id) sees of the one it docks to (second id); null when it cannot.
+        /// </param>
+        public void Announce(uint activeVesselId, uint dockerVesselId, uint nodeVesselId,
+            Func<uint, uint, DockingValues> readValues)
         {
-            announced = null;
-            if (activeVesselId != dockerVesselId && activeVesselId != nodeVesselId)
-                return;
-            uint otherVesselId = activeVesselId == dockerVesselId ? nodeVesselId : dockerVesselId;
-            announced = new Announcement(activeVesselId, otherVesselId, readValues(otherVesselId));
+            announced = new Announcement(dockerVesselId, nodeVesselId, activeVesselId == dockerVesselId,
+                readValues(dockerVesselId, nodeVesselId), readValues(nodeVesselId, dockerVesselId));
         }
 
         /// <summary>
-        /// The docking these parts complete, or null. The game moves the docker side into the other vessel, so the active vessel
-        /// changes when it is the <paramref name="from"/> side.
+        /// The two sides of the docking these parts complete, or none. The game moves the docker side into the other vessel, so
+        /// the active vessel changes when it was the docker vessel.
         /// </summary>
-        public Docking Couple(CoupledPart from, CoupledPart to)
+        public IReadOnlyList<Docking> Couple(CoupledPart from, CoupledPart to)
         {
             if (announced == null)
-                return null;
-            bool isActiveFrom = announced.Joins(from, to);
-            if (!isActiveFrom && !announced.Joins(to, from))
-                return null;
-            CoupledPart own = isActiveFrom ? from : to;
-            CoupledPart other = isActiveFrom ? to : from;
-            Docking docking = new Docking(own.PartId, other.PartId, other.VesselId, isActiveFrom, announced.Values);
+                return NoDocking;
+            bool isDockerFrom = announced.Joins(from, to);
+            if (!isDockerFrom && !announced.Joins(to, from))
+                return NoDocking;
+            IReadOnlyList<Docking> sides = isDockerFrom ? announced.Sides(from, to) : announced.Sides(to, from);
             announced = null;
-            return docking;
+            return sides;
         }
 
         private sealed class Announcement
         {
-            private readonly uint activeVesselId;
-            private readonly uint otherVesselId;
+            private readonly uint dockerVesselId;
+            private readonly uint nodeVesselId;
+            private readonly bool activeVesselChanged;
+            private readonly DockingValues dockerValues;
+            private readonly DockingValues nodeValues;
 
-            public Announcement(uint activeVesselId, uint otherVesselId, DockingValues values)
+            public Announcement(uint dockerVesselId, uint nodeVesselId, bool activeVesselChanged, DockingValues dockerValues,
+                DockingValues nodeValues)
             {
-                this.activeVesselId = activeVesselId;
-                this.otherVesselId = otherVesselId;
-                Values = values;
+                this.dockerVesselId = dockerVesselId;
+                this.nodeVesselId = nodeVesselId;
+                this.activeVesselChanged = activeVesselChanged;
+                this.dockerValues = dockerValues;
+                this.nodeValues = nodeValues;
             }
 
-            public DockingValues Values { get; }
+            public bool Joins(CoupledPart docker, CoupledPart node)
+                => docker.VesselId == dockerVesselId && node.VesselId == nodeVesselId;
 
-            public bool Joins(CoupledPart own, CoupledPart other)
-                => own.VesselId == activeVesselId && other.VesselId == otherVesselId;
+            public IReadOnlyList<Docking> Sides(CoupledPart docker, CoupledPart node) => new[]
+            {
+                new Docking(docker, node, activeVesselChanged, dockerValues),
+                new Docking(node, docker, activeVesselChanged, nodeValues),
+            };
         }
     }
 }

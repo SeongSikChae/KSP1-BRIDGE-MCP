@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace KspBridge.Mod.Modules.Flight
 {
-    /// <summary>Reads the active vessel's state from the game into the pure <see cref="FlightData"/> (KSP side).</summary>
+    /// <summary>Reads a vessel's state from the game into the pure <see cref="FlightData"/> (KSP side).</summary>
     public static class FlightSnapshot
     {
         /// <summary>The editor_get_stages rule: the part has a staging icon and staging is on. A separator that has fired
@@ -160,13 +160,10 @@ namespace KspBridge.Mod.Modules.Flight
         private static void AddDeltaV(Vessel v, FlightData d)
         {
             VesselDeltaV vd = v.VesselDeltaV;
-            if (vd == null)
+            string notReady = DeltaVReadiness.Why(v == FlightGlobals.ActiveVessel, vd != null, vd != null && vd.IsReady);
+            if (notReady != null)
             {
-                d.DeltaVNotReadyReason = "the game's delta-v calculator is not attached to the vessel yet";
-            }
-            else if (!vd.IsReady)
-            {
-                d.DeltaVNotReadyReason = "the game's delta-v calculator has not finished its first calculation yet";
+                d.DeltaVNotReadyReason = notReady;
             }
             else
             {

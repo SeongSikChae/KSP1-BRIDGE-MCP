@@ -1,4 +1,5 @@
 using KspBridge.Mod.Core;
+using KspBridge.Mod.Core.Tests;
 using System.Collections.Generic;
 
 namespace KspBridge.Mod.Modules.Docking.Tests
@@ -6,6 +7,7 @@ namespace KspBridge.Mod.Modules.Docking.Tests
     /// <summary>One step dock run by the real Coordinator against a game in memory.</summary>
     internal sealed class DockTestPlan
     {
+        private readonly FakePlanWorld world = new FakePlanWorld();
         private double ut = 1000;
 
         public readonly FakeDockWorld World = new FakeDockWorld();
@@ -15,7 +17,7 @@ namespace KspBridge.Mod.Modules.Docking.Tests
             StepRegistry registry = new StepRegistry();
             EventLog events = new EventLog(() => ut);
             registry.Add(new DockStepType(context => World));
-            Coordinator = new Coordinator(registry, events, () => ut, () => null, () => null, () => 1, new GuardRegistry());
+            Coordinator = new Coordinator(registry, events, () => ut, world, () => null, () => 1, new GuardRegistry());
         }
 
         public Coordinator Coordinator { get; }
@@ -46,7 +48,7 @@ namespace KspBridge.Mod.Modules.Docking.Tests
         {
             // The constructor without axes asks Unity for them.
             State = new FlightCtrlState(new float[0]);
-            Coordinator.Control(State);
+            Coordinator.Control(world.Active, State);
             return State;
         }
 

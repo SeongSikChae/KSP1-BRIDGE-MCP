@@ -17,8 +17,8 @@ namespace KspBridge.Mod.Modules.Ascent
         public string Name => TypeName;
 
         public string Describe()
-            => "Burn at the next apoapsis to a circular orbit. Put a warp step before it (to apoapsis, lead_s a little more than half " +
-               "the burn plus time to turn, e.g. 60): this step waits at rate 1 and does not warp. Optional params.tolerance_mps (> 0 to " +
+            => "Burn at the next apoapsis to a circular orbit. " + ActiveVesselStepText.Requirement +
+               "Put a warp step before it (to apoapsis, lead_s a little more than half the burn plus time to turn, e.g. 60): this step waits at rate 1 and does not warp. Optional params.tolerance_mps (> 0 to " +
                "100, default 0.5), params.inclination_deg (0..180, default none: the current orbit plane) and params.auto_stage (default " +
                "true, same rule as ascend). Give inclination_deg the same value as the ascend step to reach that inclination (ascend " +
                "alone ends short of it): the circular velocity then points along that inclination's heading at the latitude (the one " +
@@ -39,7 +39,7 @@ namespace KspBridge.Mod.Modules.Ascent
 
         public IStepRun Create(Dictionary<string, object> parameters) => new CircularizeRun(events, AscentArgs.Circularize(parameters));
 
-        private sealed class CircularizeRun : IStepRun, IStepProgress
+        private sealed class CircularizeRun : IStepRun, IStepProgress, IActiveVesselStep
         {
             private readonly EventLog events;
             private readonly CircularizeLogic logic;
@@ -53,6 +53,8 @@ namespace KspBridge.Mod.Modules.Ascent
                 this.events = events;
                 logic = new CircularizeLogic(args);
             }
+
+            public bool RequiresActiveVessel => true;
 
             public void Begin(StepContext context)
             {
@@ -68,7 +70,7 @@ namespace KspBridge.Mod.Modules.Ascent
                     vessel.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
                 hold = new AttitudeHold(AttitudeTarget.Along(AttitudeDirection.Prograde), TypeName);
                 context.Plan.SetHold(hold, TypeName);
-                ThrottleControl.CutAtEnd(context.Plan, vessel, events);
+                ThrottleControl.CutAtEnd(context.Plan, events, context.PlanId);
             }
 
             public StepResult Judge(StepContext context)

@@ -34,4 +34,9 @@
     <ProjectReference Include="..\..\src\KspBridge.Mod.Modules.Measure\KspBridge.Mod.Modules.Measure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\KspBridge.Mod.Core.Tests\FakePlanWorld.cs" Link="FakePlanWorld.cs" />
+    <Compile Include="..\KspBridge.Mod.Core.Tests\ActiveOnlyStepCheck.cs" Link="ActiveOnlyStepCheck.cs" />
+  </ItemGroup>
+
 </Project>

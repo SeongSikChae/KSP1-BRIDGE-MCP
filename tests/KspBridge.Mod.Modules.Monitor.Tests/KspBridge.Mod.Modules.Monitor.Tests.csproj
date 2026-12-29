@@ -34,4 +34,8 @@
     <ProjectReference Include="..\..\src\KspBridge.Mod.Modules.Monitor\KspBridge.Mod.Modules.Monitor.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\KspBridge.Mod.Core.Tests\FakePlanWorld.cs" Link="FakePlanWorld.cs" />
+  </ItemGroup>
+
 </Project>

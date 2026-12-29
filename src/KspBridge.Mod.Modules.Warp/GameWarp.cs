@@ -33,8 +33,6 @@ namespace KspBridge.Mod.Modules.Warp
 
         public double RealTime => Time.realtimeSinceStartup;
 
-        public WarpState State => FlightSnapshot.Warp(Vessel);
-
         public WarpReading Read()
         {
             bool rails = TimeWarp.WarpMode == TimeWarp.Modes.HIGH;

@@ -6,13 +6,13 @@ using System.Collections.Generic;
 namespace KspBridge.Mod.Modules.Monitor
 {
     /// <summary>
-    /// Records the event touchdown on the first frame of a running plan where the active vessel goes from an airborne situation to
+    /// Records the event touchdown on the first frame of a running plan where the plan's vessel goes from an airborne situation to
     /// a grounded one. It never ends the plan. Registered with priority 0; the events are recorded in Check, before the core
     /// records the plan's end.
     /// </summary>
     internal sealed class TouchdownGuard : IPlanGuard
     {
-        private static readonly GuardOption[] NoOptions = new GuardOption[0];
+        internal static readonly IReadOnlyList<GuardOption> NoOptions = new GuardOption[0];
 
         private readonly EventLog events;
         private readonly Func<TouchdownFrame> read;

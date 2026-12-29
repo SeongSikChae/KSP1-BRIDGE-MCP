@@ -81,7 +81,7 @@ namespace KspBridge.Mod.Modules.Monitor
             flip.Clear();
         }
 
-        /// <param name="frame">The frame to judge; null when this is not a judging frame (no active vessel).</param>
+        /// <param name="frame">The frame to judge; null when this is not a judging frame (the plan's vessel is gone).</param>
         /// <param name="enabled">Tells whether the plan turned an abort_on key on.</param>
         public MonitorVerdict Judge(MonitorFrame frame, Func<string, bool> enabled)
         {

@@ -10,13 +10,16 @@ namespace KspBridge.Mod.Modules.Warp
     {
         private readonly IWarpGame game;
         private readonly Action lateUpdate;
+        private readonly Func<bool> blockedByPlan;
 
         /// <summary>The rails rate index decided in a physics frame and not set yet; set in the next LateUpdate (D01_08).</summary>
         private int? pending;
 
-        public WarpApplier(IWarpGame game)
+        /// <param name="blockedByPlan">Whether a plan now rules rails warp out; null for never.</param>
+        public WarpApplier(IWarpGame game, Func<bool> blockedByPlan = null)
         {
             this.game = game;
+            this.blockedByPlan = blockedByPlan;
             lateUpdate = OnLateUpdate;
         }
 
@@ -63,6 +66,12 @@ namespace KspBridge.Mod.Modules.Warp
             // would run vessels in the physics at a rails rate. Ask again in the next render frame.
             if (game.OverrideOrbit)
                 return;
+            // A plan can have started running since the physics frame that decided the rate.
+            if (blockedByPlan != null && blockedByPlan())
+            {
+                Drop();
+                return;
+            }
             int index = pending.Value;
             pending = null;
             game.RemoveLateUpdate(lateUpdate);

@@ -1,4 +1,5 @@
 using KspBridge.Mod.Core;
+using KspBridge.Mod.Core.Tests;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace KspBridge.Mod.Modules.Control.Tests
@@ -20,7 +21,7 @@ namespace KspBridge.Mod.Modules.Control.Tests
             holder = new TranslationHolder(() => ut);
             status = new TranslationStatus();
             status.Provide(holder.IsActive);
-            coordinator = new Coordinator(new StepRegistry(), new EventLog(() => ut), () => ut, () => null, () => null, () => 1, null, status);
+            coordinator = new Coordinator(new StepRegistry(), new EventLog(() => ut), () => ut, new FakePlanWorld(), () => null, () => 1, null, status);
             active = new Vessel();
             other = new Vessel();
         }

@@ -18,6 +18,9 @@ namespace KspBridge.Mod.Core
         public const string VesselDestroyed = "vessel_destroyed";
         public const string PartLoss = "part_loss";
         public const string NoThrust = "no_thrust";
+        public const string StartFailed = "start_failed";
+        public const string OutOfRange = "out_of_range";
+        public const string Docked = "docked";
     }
 
     internal sealed class PlanStep
@@ -53,7 +56,14 @@ namespace KspBridge.Mod.Core
         public Action<string> Action;
     }
 
-    internal sealed class Plan
+    internal enum PlanPhase
+    {
+        Waiting,
+        Running,
+        Ended,
+    }
+
+    internal sealed class Plan : IGuardedPlan
     {
         public int Id;
         public int SessionId;
@@ -63,12 +73,47 @@ namespace KspBridge.Mod.Core
 
         /// <summary>Every guard option and whether this plan has it on.</summary>
         public Dictionary<string, bool> AbortOn = new Dictionary<string, bool>();
-        public string State = "pending";   // pending, running, completed, aborted
+        public string State = "pending";   // waiting, pending, running, completed, aborted
         public int StepIndex;
         public string EndReason;
         public string EndDetail;
         public double SubmittedUT;
         public double? EndedUT;
+
+        /// <summary>The part whose vessel is the plan's vessel; null for a plan on the vessel that was active at submit.</summary>
+        public uint? PartId;
+
+        /// <summary>Null for a plan that starts right away.</summary>
+        public StartCondition Start;
+
+        /// <summary>The target part and the start condition's part have been on two vessels.</summary>
+        public bool Separated;
+
+        /// <summary>UT at which the running plan's vessel became another object, until the next step begins.</summary>
+        public double? MovedUT;
+
+        public PlanPhase Phase;
+
+        public IPlanWorld World;
+
+        /// <summary>The plan's vessel as of the last physics frame or plan end.</summary>
+        public IPlanVessel Vessel;
+
+        /// <summary>
+        /// The plan's vessel looked up now: right after a separation <see cref="Vessel"/> is still the old one. Once the part is
+        /// gone the plan keeps the vessel the part was last on.
+        /// </summary>
+        public IPlanVessel VesselNow => PartId is uint partId ? World.FindByPart(partId) ?? Vessel : Vessel;
+
+        public List<IPlanGuard> Guards = new List<IPlanGuard>();
+
+        /// <summary>A control or guard start failure, judged on the next physics frame.</summary>
+        public string ControlFailure;
+        public string GuardFailure;
+
+        int IGuardedPlan.PlanId => Id;
+        Vessel IGuardedPlan.Vessel => VesselNow.Vessel;
+        object IGuardedPlan.VesselKey => VesselNow;
 
         public PlanStep CurrentStep => StepIndex < Steps.Count ? Steps[StepIndex] : null;
 
@@ -91,6 +136,10 @@ namespace KspBridge.Mod.Core
                 ["ended_ut"] = EndedUT,
                 ["abort_on"] = AbortOn.ToDictionary(o => o.Key, o => (object)o.Value),
                 ["steps"] = Steps.Select((s, i) => (object)s.ToDict(i)).ToList(),
+                ["part_id"] = PartId,
+                ["start"] = Start == null ? null : new Dictionary<string, object> { ["separated_from"] = Start.SeparatedFrom },
+                ["vessel"] = Vessel.Name,
+                ["vessel_id"] = Vessel.Id,
             };
             if (now.HasValue && EndReason == null)
                 PlanProgress.Add(this, summary, now.Value);

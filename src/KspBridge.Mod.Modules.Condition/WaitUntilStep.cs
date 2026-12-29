@@ -17,9 +17,9 @@ namespace KspBridge.Mod.Modules.Condition
         public string Name => TypeName;
 
         public string Describe()
-            => "Wait until conditions on the active vessel hold. Give params.all or params.any (exactly one): a non-empty list of " +
+            => "Wait until conditions on the plan's vessel hold. Give params.all or params.any (exactly one): a non-empty list of " +
                "{\"value\", \"op\", \"to\"}; all = every condition, any = at least one, judged together every physics frame. " +
-               "Values compared with >= or <= to a number (same values as get_flight): " +
+               "Values compared with >= or <= to a number (the values get_flight gives for that vessel): " +
                string.Join(", ", ConditionValues.All.Where(v => v.Kind == ConditionKind.Number)
                    .Select(v => v.Name + (v.Unit == null ? "" : " (" + v.Unit + ")"))) +
                ". Values compared with ==: situation (" + string.Join(", ", ConditionValues.Situations) + "), no_thrust (true/false: the " +
@@ -27,7 +27,8 @@ namespace KspBridge.Mod.Modules.Condition
                "dropped and at zero throttle). A value that does not exist (apoapsis of an open orbit) never holds. Completes on the " +
                "frame the conditions hold, also when they hold already (event condition_met with every value). Gives no control input: " +
                "the throttle and a held attitude stay. For 'condition or N seconds' put elapsed_s into any; timeout_s instead ends the " +
-               "plan with timeout, and wins when both happen on the same frame. Fails the plan (step_failed) when there is no active vessel.";
+               "plan with timeout, and wins when both happen on the same frame. Fails the plan (step_failed) when the plan's vessel no " +
+               "longer exists.";
 
         public IStepRun Create(Dictionary<string, object> parameters) => new WaitUntilRun(events, ConditionArgs.Parse(parameters));
 
@@ -49,7 +50,7 @@ namespace KspBridge.Mod.Modules.Condition
             public StepResult Judge(StepContext context)
             {
                 if (context.Vessel == null)
-                    return StepResult.Failed("there is no active vessel");
+                    return StepResult.Failed("there is no vessel for this plan");
                 ConditionOutcome outcome = conditions.Judge(Read(context));
                 if (!outcome.Met)
                     return StepResult.Running;

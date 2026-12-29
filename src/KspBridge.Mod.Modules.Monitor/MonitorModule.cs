@@ -1,4 +1,5 @@
 using KspBridge.Mod.Core;
+using System;
 
 namespace KspBridge.Mod.Modules.Monitor
 {
@@ -12,8 +13,14 @@ namespace KspBridge.Mod.Modules.Monitor
 
         public void Register(ModuleContext context)
         {
-            context.AddGuard(new MonitorGuard(context.Events, new MonitorReader().Read));
-            context.AddGuard(new TouchdownGuard(context.Events, new TouchdownReader().Read));
+            context.AddGuard(MonitorGuard.Keys, 0, MonitorGuards(context.Events, new MonitorReader().Read));
+            context.AddGuard(TouchdownGuard.NoOptions, 0, TouchdownGuards(context.Events, new TouchdownReader().Read));
         }
+
+        internal static Func<IGuardedPlan, IPlanGuard> MonitorGuards(EventLog events, Func<Vessel, MonitorFrame> read)
+            => plan => new MonitorGuard(events, () => read(plan.Vessel));
+
+        internal static Func<IGuardedPlan, IPlanGuard> TouchdownGuards(EventLog events, Func<Vessel, TouchdownFrame> read)
+            => plan => new TouchdownGuard(events, () => read(plan.Vessel));
     }
 }

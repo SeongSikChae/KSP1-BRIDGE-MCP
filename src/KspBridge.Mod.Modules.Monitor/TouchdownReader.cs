@@ -2,13 +2,12 @@ using KspBridge.Mod.Modules.Flight;
 
 namespace KspBridge.Mod.Modules.Monitor
 {
-    /// <summary>Reads the active vessel into a <see cref="TouchdownFrame"/> (game side), the same reading get_flight uses.</summary>
+    /// <summary>Reads the plan's vessel into a <see cref="TouchdownFrame"/> (game side), the same reading get_flight uses.</summary>
     internal sealed class TouchdownReader
     {
-        /// <summary>Null when there is no active vessel.</summary>
-        public TouchdownFrame Read()
+        /// <summary>Null when there is no vessel.</summary>
+        public TouchdownFrame Read(Vessel vessel)
         {
-            Vessel vessel = FlightGlobals.ActiveVessel;
             if (vessel == null)
                 return null;
 

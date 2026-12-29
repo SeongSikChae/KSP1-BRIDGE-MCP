@@ -45,7 +45,7 @@ namespace KspBridge.Mod.Modules.Condition
                   + (Losses.Count > MaxParts ? ", ..." : "");
             if (!VesselDestroyed)
                 return parts;
-            return "the active vessel was destroyed" + (parts == null ? "" : "; " + parts);
+            return "the vessel was destroyed" + (parts == null ? "" : "; " + parts);
         }
 
         private static string Text(Loss loss)

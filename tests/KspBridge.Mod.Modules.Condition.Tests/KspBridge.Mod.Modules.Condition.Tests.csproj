@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Tests the parts of the condition module that do not touch game state (ConditionArgs, ConditionValues, ConditionSet, NoThrustRule,
-       LossLog). net472 like the code under test. KSP assemblies are copied so signatures that mention KSP types load and the
-       Vessel.Situations names can be read; no Unity/KSP API is called. -->
+       LossLog, and the loss and no thrust guards run by the real Coordinator). net472 like the code under test. KSP assemblies are
+       copied so signatures that mention KSP types load and the Vessel.Situations names can be read; no Unity/KSP API is
+       called. -->
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -33,6 +34,10 @@
     <ProjectReference Include="..\..\src\KspBridge.Mod.Loader\KspBridge.Mod.Loader.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Mod.Modules.Flight\KspBridge.Mod.Modules.Flight.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Mod.Modules.Condition\KspBridge.Mod.Modules.Condition.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\KspBridge.Mod.Core.Tests\FakePlanWorld.cs" Link="FakePlanWorld.cs" />
   </ItemGroup>
 
 </Project>

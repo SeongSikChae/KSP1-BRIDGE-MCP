@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace KspBridge.Mod.Modules.Docking.Tests
 {
@@ -17,14 +18,18 @@ namespace KspBridge.Mod.Modules.Docking.Tests
         private static DockedPairing Announced(uint activeVesselId)
         {
             DockedPairing pairing = new DockedPairing();
-            pairing.Announce(activeVesselId, DockerVessel, NodeVessel, other => new DockingValues("vessel " + other, 0.15));
+            pairing.Announce(activeVesselId, DockerVessel, NodeVessel,
+                (own, other) => new DockingValues("vessel " + other, 0.15));
             return pairing;
         }
+
+        private static Dictionary<string, object> EventOf(IReadOnlyList<Docking> sides, uint vesselId)
+            => sides.Single(side => side.VesselId == vesselId).ToEvent();
 
         [TestMethod]
         public void ActiveDockerSideChangesTheActiveVessel()
         {
-            Dictionary<string, object> data = Announced(DockerVessel).Couple(From, To).ToEvent();
+            Dictionary<string, object> data = EventOf(Announced(DockerVessel).Couple(From, To), DockerVessel);
 
             Assert.AreEqual(DockerPart, data["part_id"]);
             Assert.AreEqual(NodePart, data["other_part_id"]);
@@ -37,7 +42,7 @@ namespace KspBridge.Mod.Modules.Docking.Tests
         [TestMethod]
         public void ActiveNodeSideKeepsTheActiveVessel()
         {
-            Dictionary<string, object> data = Announced(NodeVessel).Couple(From, To).ToEvent();
+            Dictionary<string, object> data = EventOf(Announced(NodeVessel).Couple(From, To), NodeVessel);
 
             Assert.AreEqual(NodePart, data["part_id"]);
             Assert.AreEqual(DockerPart, data["other_part_id"]);
@@ -47,19 +52,26 @@ namespace KspBridge.Mod.Modules.Docking.Tests
         }
 
         [TestMethod]
-        public void DockingOfTwoOtherVesselsIsNone() => Assert.IsNull(Announced(33).Couple(From, To));
+        public void DockingOfTwoOtherVesselsGivesBothSides_WithoutAChangeOfTheActiveVessel()
+        {
+            IReadOnlyList<Docking> sides = Announced(33).Couple(From, To);
+
+            CollectionAssert.AreEquivalent(new[] { DockerVessel, NodeVessel }, sides.Select(side => side.VesselId).ToArray());
+            Assert.IsFalse((bool)EventOf(sides, DockerVessel)["active_vessel_changed"]);
+            Assert.IsFalse((bool)EventOf(sides, NodeVessel)["active_vessel_changed"]);
+        }
 
         [TestMethod]
-        public void PartsJoinedWithoutADockingAreNone() => Assert.IsNull(new DockedPairing().Couple(From, To));
+        public void PartsJoinedWithoutADockingAreNone() => Assert.AreEqual(0, new DockedPairing().Couple(From, To).Count);
 
         [TestMethod]
         public void PartsOfOtherVesselsDoNotCompleteTheDocking()
         {
             DockedPairing pairing = Announced(DockerVessel);
 
-            Assert.IsNull(pairing.Couple(From, new CoupledPart(33, 333)));
-            Assert.IsNull(pairing.Couple(new CoupledPart(33, 333), To));
-            Assert.IsNotNull(pairing.Couple(From, To));
+            Assert.AreEqual(0, pairing.Couple(From, new CoupledPart(33, 333)).Count);
+            Assert.AreEqual(0, pairing.Couple(new CoupledPart(33, 333), To).Count);
+            Assert.AreEqual(2, pairing.Couple(From, To).Count);
         }
 
         [TestMethod]
@@ -68,16 +80,16 @@ namespace KspBridge.Mod.Modules.Docking.Tests
             DockedPairing pairing = Announced(DockerVessel);
             pairing.Couple(From, To);
 
-            Assert.IsNull(pairing.Couple(From, To));
+            Assert.AreEqual(0, pairing.Couple(From, To).Count);
         }
 
         [TestMethod]
         public void ALaterDockingElsewhereForgetsTheEarlierOne()
         {
             DockedPairing pairing = Announced(DockerVessel);
-            pairing.Announce(DockerVessel, 33, 44, other => null);
+            pairing.Announce(DockerVessel, 33, 44, (own, other) => null);
 
-            Assert.IsNull(pairing.Couple(From, To));
+            Assert.AreEqual(0, pairing.Couple(From, To).Count);
         }
     }
 }

@@ -22,7 +22,8 @@ namespace KspBridge.Server.Modules.Wait
                      "get_flight_events returned before you submitted it, and plan_id set to the id in this answer.")]
         public async Task<string> SubmitWait(
             [Description("Game seconds to wait (> 0)")] double seconds,
-            [Description("End a running plan and start this one")] bool replace = false,
+            [Description("End only the plan running on the active vessel and start this one; plans on other vessels and waiting " +
+                         "plans stay")] bool replace = false,
             CancellationToken cancellationToken = default)
             => (await bridge.CallAsync("wait", "submit", new JsonObject { ["seconds"] = seconds, ["replace"] = replace }, cancellationToken)).ToJson();
     }

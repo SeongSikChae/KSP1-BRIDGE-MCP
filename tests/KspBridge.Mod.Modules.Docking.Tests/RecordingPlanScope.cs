@@ -10,6 +10,10 @@ namespace KspBridge.Mod.Modules.Docking.Tests
     {
         public readonly List<string> Released = new List<string>();
 
+        public Vessel Vessel => null;
+
+        public bool OtherVesselPlanRunning => false;
+
         public IPlanHold Hold => null;
 
         public void SetHold(IPlanHold hold, string reason) => Assert.Fail("no hold at the start");

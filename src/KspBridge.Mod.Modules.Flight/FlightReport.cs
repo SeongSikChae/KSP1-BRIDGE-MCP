@@ -19,7 +19,7 @@ namespace KspBridge.Mod.Modules.Flight
     /// <summary>
     /// Builds the get_flight answer from <see cref="FlightData"/> (pure). The default answer is a light summary; the optional sections (the stage table,
     /// resource list, body constants and communication state) are added only when asked for (D005). Delta-v values come from the game's calculator
-    /// (D003) and are null with a reason while it has no values yet (C3).
+    /// (D003) and are null with a reason when <see cref="FlightData"/> has none (C3).
     /// </summary>
     public static class FlightReport
     {

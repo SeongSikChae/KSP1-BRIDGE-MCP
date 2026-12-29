@@ -9,6 +9,7 @@ namespace KspBridge.Mod.Core.Tests
     [TestClass]
     public sealed class CoordinatorGuardTests
     {
+        private readonly FakePlanWorld world = new FakePlanWorld();
         private double ut;
         private StepRegistry registry;
         private EventLog events;
@@ -24,7 +25,7 @@ namespace KspBridge.Mod.Core.Tests
             registry.Add(step);
             events = new EventLog(() => ut);
             guards = new GuardRegistry();
-            coordinator = new Coordinator(registry, events, () => ut, () => null, () => null, () => 1, guards);
+            coordinator = new Coordinator(registry, events, () => ut, world, () => null, () => 1, guards);
         }
 
         private static string Step(string extra = "") => "{\"type\":\"stub\"" + extra + "}";
@@ -173,7 +174,7 @@ namespace KspBridge.Mod.Core.Tests
             Frame();
             step.Finish = true;
             step.ThrowOnControl = true;
-            coordinator.Control(null);
+            coordinator.Control(world.Active, null);
             guard.Trip = new GuardTrip(EndReasons.PartLoss, "x");
             Frame();
 

@@ -5,13 +5,13 @@ using System.Collections.Generic;
 namespace KspBridge.Mod.Modules.Monitor
 {
     /// <summary>
-    /// Watches the active vessel on every physics frame while a plan runs: records overheating, tumbling and flipping as events,
+    /// Watches one plan's vessel on every physics frame while the plan runs: records overheating, tumbling and flipping as events,
     /// and ends the plan on them when the plan's abort_on turns the key on. Priority 0 and registered after the condition module, so
     /// vessel destruction and part loss come first and no thrust comes after it.
     /// </summary>
     internal sealed class MonitorGuard : IPlanGuard
     {
-        private static readonly GuardOption[] Keys =
+        internal static readonly IReadOnlyList<GuardOption> Keys = new[]
         {
             new GuardOption(MonitorLogic.OverheatKey, true),
             new GuardOption(MonitorLogic.TumbleKey, false),

@@ -134,11 +134,11 @@ namespace KspBridge.Mod.Modules.Condition.Tests
         public void Describe_NamesTheDestroyedVessel_AndAnUnknownPart()
         {
             log.AddVesselDestroyed();
-            Assert.AreEqual("the active vessel was destroyed", log.Take().Describe());
+            Assert.AreEqual("the vessel was destroyed", log.Take().Describe());
 
             log.AddVesselDestroyed();
             log.Add(1, null, Loss.Exploded);
-            Assert.AreEqual("the active vessel was destroyed; 1 part(s) lost: unknown part (exploded)", log.Take().Describe());
+            Assert.AreEqual("the vessel was destroyed; 1 part(s) lost: unknown part (exploded)", log.Take().Describe());
         }
     }
 }

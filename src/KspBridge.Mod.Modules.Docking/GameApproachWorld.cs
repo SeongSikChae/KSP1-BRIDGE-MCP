@@ -11,11 +11,13 @@ namespace KspBridge.Mod.Modules.Docking
     {
         private readonly Vessel vessel;
         private readonly EventLog events;
+        private readonly int planId;
 
-        public GameApproachWorld(Vessel vessel, EventLog events)
+        public GameApproachWorld(Vessel vessel, EventLog events, int planId)
         {
             this.vessel = vessel;
             this.events = events;
+            this.planId = planId;
         }
 
         public ApproachTarget ReadTarget()
@@ -60,7 +62,7 @@ namespace KspBridge.Mod.Modules.Docking
 
         public void WriteThrottle(double throttle) => ThrottleControl.Write(vessel, throttle);
 
-        public void CutThrottleAtEnd(IPlanScope plan) => ThrottleControl.CutAtEnd(plan, vessel, events);
+        public void CutThrottleAtEnd(IPlanScope plan) => ThrottleControl.CutAtEnd(plan, events, planId);
 
         /// <summary>An engine pushes against the forward of each of its thrust transforms, by that transform's share.</summary>
         private Vec ReadThrust()

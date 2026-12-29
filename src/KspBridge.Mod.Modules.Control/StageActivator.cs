@@ -19,8 +19,8 @@ namespace KspBridge.Mod.Modules.Control
 
     /// <summary>
     /// Activates get_flight's next stage by its number (control D015), so a different stage can never fire. Success is judged from
-    /// what the game did: it raised onStageActivate and a part of that stage was activated (control D010). Leaves events to the
-    /// caller.
+    /// what the game did: it raised onStageActivate (asked only of the active vessel) and a part of that stage was activated
+    /// (control D010). Leaves events to the caller.
     /// </summary>
     public static class StageActivator
     {
@@ -45,7 +45,11 @@ namespace KspBridge.Mod.Modules.Control
 
             int stage = next.Value;
             List<Part> parts = vessel.parts.FindAll(p => IsStaged(p) && p.inverseStage == stage && !IsActivated(p));
-            bool accepted = Activate(stage);
+            bool accepted = true;
+            if (vessel == FlightGlobals.ActiveVessel)
+                accepted = Activate(stage);
+            else
+                ActivateParts(vessel, stage);
             // A part that staging destroyed or detached still counts: the list was taken before.
             int activated = parts.FindAll(p => p == null || IsActivated(p)).Count;
             string after = StageOutcome.After(stage, accepted, activated);
@@ -71,6 +75,37 @@ namespace KspBridge.Mod.Modules.Control
                 GameEvents.onStageActivate.Remove(listener.OnStageActivate);
             }
             return listener.Raised;
+        }
+
+        /// <summary>
+        /// The game's StageManager stages the active vessel only, so the parts of another vessel's stage are activated here the way
+        /// it does. No onStageActivate or onLaunch is raised: their listeners take the active vessel.
+        /// </summary>
+        private static void ActivateParts(Vessel vessel, int stage)
+        {
+            // Listed first: activating a part can change vessel.parts.
+            List<Part> parts = new List<Part>();
+            for (int i = vessel.parts.Count - 1; i >= 0; i--)
+            {
+                if (vessel.parts[i].inverseStage == stage)
+                    parts.Add(vessel.parts[i]);
+            }
+
+            vessel.updateResourcesOnEvent = false;
+            try
+            {
+                foreach (Part part in parts)
+                {
+                    if (part != null)
+                        part.force_activate();
+                }
+                vessel.currentStage = stage;
+            }
+            finally
+            {
+                vessel.updateResourcesOnEvent = true;
+                vessel.UpdateResourceSetsIfDirty();
+            }
         }
 
         private static bool IsActivated(Part part) => part.State == PartStates.ACTIVE || part.State == PartStates.DEACTIVATED;

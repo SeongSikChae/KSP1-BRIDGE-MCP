@@ -103,8 +103,8 @@ namespace KspBridge.Mod.Modules.Docking
         void WriteThrottle(double throttle);
 
         /// <summary>
-        /// Has the throttle set to 0 when <paramref name="plan"/> ends for a reason ThrottleRule.ShouldCut cuts for and the active
-        /// vessel is still the same (not on docked, a vessel or scene change, a new flight or a destroyed vessel).
+        /// Has the throttle set to 0 when <paramref name="plan"/> ends for a reason ThrottleRule.ShouldCut cuts for and the plan's
+        /// vessel is still there (not on docked, a vessel or scene change, a new flight or a destroyed vessel).
         /// </summary>
         void CutThrottleAtEnd(IPlanScope plan);
     }

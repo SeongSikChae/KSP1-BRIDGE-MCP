@@ -17,11 +17,11 @@ namespace KspBridge.Server.Modules.Core
         private const string Monitor = "Field of overheat_warning, overheat_critical, tumble_warning and flip_warning: ";
         private const string OverheatMonitor = "Field of overheat_warning and overheat_critical: ";
         private const string NoExit =
-            "An enter may have no matching exit: when the plan ends, the active vessel goes on rails or the part leaves the " +
-            "active vessel, the state is cleared without an exit event.";
+            "An enter may have no matching exit: when the plan ends, its vessel goes on rails or the part leaves that vessel, " +
+            "the state is cleared without an exit event.";
         private const string NoExitVessel =
-            "An enter may have no matching exit: when the plan ends or the active vessel goes on rails, the state is cleared " +
-            "without an exit event.";
+            "An enter may have no matching exit: when the plan ends or its vessel goes on rails, the state is cleared without " +
+            "an exit event.";
         private const string OverheatFields = "phase, part, part_id, ratio, side";
         private const string Touchdown = "Field of touchdown: ";
         private const string ReadOnTouchdownFrame =
@@ -30,8 +30,8 @@ namespace KspBridge.Server.Modules.Core
         public static IReadOnlyList<ListItem> All { get; } =
         [
             new("plan_submitted", Event + "the in-game Coordinator accepted a submitted plan."),
-            new("step_started", Event + "a step of the running plan began."),
-            new("step_completed", Event + "a step of the running plan finished successfully."),
+            new("step_started", Event + "a step of a running plan began."),
+            new("step_completed", Event + "a step of a running plan finished successfully."),
             new("plan_completed", Event + "a plan ended because every step finished."),
             new("plan_aborted",
                 Event + "a plan ended before all its steps finished, e.g. by a step failure, a timeout, a safety abort or the " +
@@ -47,17 +47,16 @@ namespace KspBridge.Server.Modules.Core
                 Event + "the mod logic that runs plans started, as when the game starts it or the mod is reloaded. " +
                 NoPlanId),
             new("throttle_cut",
-                Event + "from control steps. The throttle was set to 0 because a plan that had set up the throttle (with a " +
-                "throttle step, approach, ascend, circularize or execute_node) ended by planner_abort, step_failed, timeout, " +
-                "reload, part_loss, no_thrust, overheat, tumble or flip while its vessel was still the active one. " + NoPlanId +
-                " Its field from is the " +
-                "throttle value just before the throttle was set to 0; that throttle is the same one the field throttle of " +
-                "get_flight shows."),
+                Event + "from control steps. The throttle of the plan's vessel was set to 0 because a plan that had set up the " +
+                "throttle (with a throttle step, approach, ascend, circularize or execute_node) ended by planner_abort, " +
+                "step_failed, timeout, reload, part_loss, no_thrust, overheat, tumble or flip, whether or not that vessel was the " +
+                "active one. It has the plan_id of that plan. Its field from is the throttle value just before the throttle was " +
+                "set to 0; that throttle is the same one the field throttle of get_flight shows for that vessel."),
             new("stage_activated",
                 Event + "from control steps, a stage step activated the next stage. Also recorded, with reason boosters_out or " +
-                "no_running_engine, when automatic staging activated a stage. The event a stage step records has no plan_id; " +
-                "the event automatic staging records has plan_id."),
-            new("action_group_changed", Event + "from control steps, an action group was set or toggled. " + NoPlanId),
+                "no_running_engine, when automatic staging activated a stage. It has the plan_id of that plan."),
+            new("action_group_changed",
+                Event + "from control steps, an action group was set or toggled. It has the plan_id of that plan."),
             new("condition_met",
                 Event + "from wait_until, the step's conditions held; it carries every condition with its value."),
             new("warp_completed", Event + "from warp, the time warp reached its target moment and the step completed."),
@@ -73,38 +72,38 @@ namespace KspBridge.Server.Modules.Core
                 "less, the throttle was set to 0 and the step completed. Fields: distance_m, min_distance_m, " +
                 "relative_speed_mps."),
             new("docked",
-                Event + "a docking port of the active vessel docked to another vessel while a plan was running, whatever its " +
-                "step, so the plan ends with the end reason docked. It has the plan_id of that plan and comes before its " +
-                "plan_aborted. Fields: part_id, other_part_id, other_vessel_id, other_vessel, relative_speed_mps, " +
-                "active_vessel_changed."),
+                Event + "a docking port of a running plan's vessel docked to another vessel, whatever its step, so that plan " +
+                "ends with the end reason docked. It has the plan_id of that plan and comes before its plan_aborted; when both " +
+                "joined vessels run a plan, each plan gets its own docked event. Fields: part_id, other_part_id, " +
+                "other_vessel_id, other_vessel, relative_speed_mps, active_vessel_changed."),
             new("parts_lost",
-                Event + "the vessel lost parts; recorded whenever that happens while a plan runs."),
+                Event + "the plan's vessel lost parts; recorded whenever that happens while that plan runs."),
             new("overheat_warning",
-                Event + "from the plan monitor, a part of the active vessel entered or left the overheat warning state; one event " +
-                "per part, recorded only while a plan runs and not while the active vessel is on rails. The part's temperature " +
+                Event + "from the plan monitor, a part of the plan's vessel entered or left the overheat warning state; one event " +
+                "per part, recorded only while that plan runs and not while its vessel is on rails. The part's temperature " +
                 "ratio is the larger of its internal ratio (temperature / maxTemp) and its skin ratio (skinTemperature / " +
                 "skinMaxTemp), leaving out a side whose limit is 0 or less; a part with no such limit has no ratio and gives no " +
                 "event. The part enters the state, with phase enter, on the frame its ratio is 0.8 or more, and leaves it, with " +
                 "phase exit, on the frame its ratio is below 0.78. An enter is recorded once when the state is entered, not on " +
                 "every frame. " + NoExit + " Fields: " + OverheatFields + "."),
             new("overheat_critical",
-                Event + "from the plan monitor, a part of the active vessel entered or left the overheat critical state; one " +
-                "event per part, recorded only while a plan runs and not while the active vessel is on rails, whatever " +
+                Event + "from the plan monitor, a part of the plan's vessel entered or left the overheat critical state; one " +
+                "event per part, recorded only while that plan runs and not while its vessel is on rails, whatever " +
                 "abort_on.overheat is. The part's temperature ratio is the one of overheat_warning. The part enters the state, " +
                 "with phase enter, on the frame its ratio is 0.95 or more, and leaves it, with phase exit, on the frame its " +
                 "ratio is below 0.93. An enter is recorded once when the state is entered, not on every frame. If " +
                 "abort_on.overheat is on, the plan ends with the end reason overheat on the frame of an enter. " + NoExit +
                 " Fields: " + OverheatFields + "."),
             new("tumble_warning",
-                Event + "from the plan monitor, the active vessel entered or left the tumbling state; recorded only while a plan " +
-                "runs and not while the vessel is on rails. The vessel enters the state, with phase enter, when the magnitude of " +
+                Event + "from the plan monitor, the plan's vessel entered or left the tumbling state; recorded only while that " +
+                "plan runs and not while the vessel is on rails. The vessel enters the state, with phase enter, when the magnitude of " +
                 "its angular velocity has been 90 deg/s or more for 0.5 s of game time, and leaves it, with phase exit, when it " +
                 "has been below 90 deg/s for 0.5 s of game time. An enter is recorded once when the state is entered, not on " +
                 "every frame. If abort_on.tumble is on, the plan ends with the end reason tumble on the frame of an enter. " +
                 NoExitVessel + " Fields: phase, angular_rate_dps."),
             new("flip_warning",
-                Event + "from the plan monitor, the active vessel entered or left the flipping state, the nose far from the " +
-                "direction of travel; recorded only while a plan runs and not while the vessel is on rails. A frame counts for " +
+                Event + "from the plan monitor, the plan's vessel entered or left the flipping state, the nose far from the " +
+                "direction of travel; recorded only while that plan runs and not while the vessel is on rails. A frame counts for " +
                 "the angle of attack only when the thrust is above 0, the dynamic pressure is 2 kPa or more and the angle of " +
                 "attack exists; any other frame counts as an angle of attack below 30 deg. The vessel enters the state, with " +
                 "phase enter, when the counted angle of attack has been 30 deg or more for 1 s of game time, and leaves it, with " +
@@ -112,9 +111,9 @@ namespace KspBridge.Server.Modules.Core
                 "entered, not on every frame. If abort_on.flip is on, the plan ends with the end reason flip on the frame of " +
                 "an enter. " + NoExitVessel + " Fields: phase, aoa_deg, q_kpa, thrust_kn."),
             new("touchdown",
-                Event + "from the plan monitor, the active vessel touched down: its situation changed from an airborne " +
+                Event + "from the plan monitor, the plan's vessel touched down: its situation changed from an airborne " +
                 "situation (FLYING, SUB_ORBITAL, ORBITING or ESCAPING) to a touchdown situation (LANDED or SPLASHED). It is " +
-                "recorded only while a plan runs, on the first physics frame of the plan on which the situation changes from " +
+                "recorded only while that plan runs, on the first physics frame of the plan on which the situation changes from " +
                 "an airborne situation to a touchdown situation, and only once per plan: a later touchdown of the same plan " +
                 "(after a bounce, after a change from LANDED to SPLASHED, or a second landing) is not recorded. The first " +
                 "frame of a plan does not count, and neither does a change straight from PRELAUNCH or DOCKED to a touchdown " +
@@ -123,10 +122,10 @@ namespace KspBridge.Server.Modules.Core
                 "FLYING to LANDED (for example when the launch clamps release and it drops), and that is the plan's " +
                 "touchdown, so a landing or splashdown later in the same plan is not recorded. To record a landing or " +
                 "splashdown, submit a descent plan of its own while the vessel is in an airborne situation, instead of " +
-                "chaining it after a launch from the pad. The event has the plan_id of the running plan. " +
+                "chaining it after a launch from the pad. The event has the plan_id of that plan. " +
                 "If the plan ends on that frame by the plan monitor or by a step's completion, failure or timeout, touchdown " +
                 "is recorded before the event that ends the plan. It does not end the plan. The values are read on that frame " +
-                "from the active vessel, not at the moment the vessel touched the ground or water. " +
+                "from the plan's vessel, not at the moment the vessel touched the ground or water. " +
                 "Fields: situation, body, latitude_deg, longitude_deg, surface_mps, vertical_mps."),
 
             new("conditions",
@@ -229,7 +228,7 @@ namespace KspBridge.Server.Modules.Core
             new("part_id",
                 "Appears in several events. In overheat_warning and overheat_critical: the game's id of the part, which tells " +
                 "apart parts of the same name, such as symmetric parts. In docked: of the two docking ports that docked, the " +
-                "part id of the one that was on the active vessel before the docking."),
+                "part id of the one that was on the vessel of the event's plan before the docking."),
             new("ratio", OverheatMonitor + "the part's temperature ratio (no unit) on the frame of the event."),
             new("side",
                 OverheatMonitor + "which side set the temperature ratio, internal or skin; internal when both ratios are " +
@@ -251,25 +250,27 @@ namespace KspBridge.Server.Modules.Core
                 "the physics frame the step completed. In docked: the size of the difference of the two vessels' absolute " +
                 "velocities (m/s) just before the game joins them."),
             new("other_part_id",
-                Docked + "of the two docking ports that docked, the part id of the one that was on the other vessel before the " +
-                "docking."),
-            new("other_vessel_id", Docked + "the vessel id the other vessel had before the docking."),
-            new("other_vessel", Docked + "the name the other vessel had before the docking."),
+                Docked + "of the two docking ports that docked, the part id of the one that was on the other vessel, the one the " +
+                "plan's vessel docked to, before the docking."),
+            new("other_vessel_id",
+                Docked + "the vessel id the other vessel (the one the plan's vessel docked to) had before the docking."),
+            new("other_vessel",
+                Docked + "the name the other vessel (the one the plan's vessel docked to) had before the docking."),
             new("active_vessel_changed",
                 Docked + "true when the active vessel after the docking is another vessel than the active vessel before it, " +
                 "false when it is the same one."),
 
             new("situation",
-                Touchdown + "the vessel's situation, LANDED or SPLASHED, the same value as situation of get_flight; " +
+                Touchdown + "the vessel's situation, LANDED or SPLASHED, the same value as situation of get_flight for that vessel; " +
                 ReadOnTouchdownFrame),
             new("body",
-                Touchdown + "the internal name of the celestial body, the same value as body of get_flight; " +
+                Touchdown + "the internal name of the celestial body, the same value as body of get_flight for that vessel; " +
                 ReadOnTouchdownFrame),
             new("latitude_deg",
-                Touchdown + "the latitude (deg), the same value as position.latitude_deg of get_flight; " +
+                Touchdown + "the latitude (deg), the same value as position.latitude_deg of get_flight for that vessel; " +
                 ReadOnTouchdownFrame),
             new("longitude_deg",
-                Touchdown + "the longitude (deg, -180 to 180), the same value as position.longitude_deg of get_flight; " +
+                Touchdown + "the longitude (deg, -180 to 180), the same value as position.longitude_deg of get_flight for that vessel; " +
                 ReadOnTouchdownFrame),
             new("surface_mps", Touchdown + "the surface speed (m/s); " + ReadOnTouchdownFrame),
             new("vertical_mps",

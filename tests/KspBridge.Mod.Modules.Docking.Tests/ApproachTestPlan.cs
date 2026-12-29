@@ -1,4 +1,5 @@
 using KspBridge.Mod.Core;
+using KspBridge.Mod.Core.Tests;
 using KspBridge.Mod.Modules.Control;
 using KspBridge.Mod.Modules.Flight;
 using System;
@@ -10,6 +11,7 @@ namespace KspBridge.Mod.Modules.Docking.Tests
     /// <summary>One step approach run by the real Coordinator against a game in memory.</summary>
     internal sealed class ApproachTestPlan
     {
+        private readonly FakePlanWorld world = new FakePlanWorld();
         private double ut = 1000;
 
         public readonly FakeApproachWorld World = new FakeApproachWorld();
@@ -20,7 +22,7 @@ namespace KspBridge.Mod.Modules.Docking.Tests
             Events = new EventLog(() => ut);
             registry.Add(new ApproachStepType(Events, context => World));
             registry.Add(new IdleStepType());
-            Coordinator = new Coordinator(registry, Events, () => ut, () => null, () => null, () => 1, new GuardRegistry());
+            Coordinator = new Coordinator(registry, Events, () => ut, world, () => null, () => 1, new GuardRegistry());
         }
 
         public EventLog Events { get; }
@@ -56,7 +58,7 @@ namespace KspBridge.Mod.Modules.Docking.Tests
         {
             // The constructor without axes asks Unity for them.
             FlightCtrlState state = new FlightCtrlState(new float[0]);
-            Coordinator.Control(state);
+            Coordinator.Control(world.Active, state);
             return new Vec(state.pitch, state.roll, state.yaw);
         }
 

@@ -1,57 +1,67 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace KspBridge.Mod.Core
 {
     /// <summary>
-    /// Realtime control: while a plan runs, hooks the active vessel's OnFlyByWire and lets the plan's hold and then the running
-    /// step write FlightCtrlState every physics frame. Detached when the plan ends, the vessel changes, or the generation stops,
-    /// so no control input outlives the plan or a reload.
+    /// Realtime control: while plans run, hooks the OnFlyByWire of each running plan's vessel and lets that plan's hold and
+    /// then its running step write FlightCtrlState every physics frame. Detached when the plan ends, leaves the vessel, or the
+    /// generation stops, so no control input outlives the plan or a reload.
     /// </summary>
     public sealed class Controller
     {
         private readonly Coordinator coordinator;
-        private Vessel attached;
+        private readonly Dictionary<IPlanVessel, Hook> hooks = new Dictionary<IPlanVessel, Hook>();
 
         public Controller(Coordinator coordinator)
         {
             this.coordinator = coordinator;
-            coordinator.PlanStarted += Attach;
-            coordinator.PlanEnded += _ => Detach();
+            coordinator.PlanStarted += Sync;
+            coordinator.PlanEnded += _ => Sync();
         }
 
-        public bool Attached => attached != null;
+        public bool Attached => hooks.Count > 0;
 
-        public string AttachedVessel => attached != null ? attached.GetDisplayName() : null;
+        /// <summary>The vessel of the running plan with the smallest id; null when no plan runs.</summary>
+        public string AttachedVessel => coordinator.ControlledVessels.FirstOrDefault()?.Name;
 
-        public void Attach()
+        /// <summary>Hooks exactly the vessels the running plans are on.</summary>
+        public void Sync()
         {
-            Vessel vessel = FlightGlobals.fetch != null ? FlightGlobals.ActiveVessel : null;
-            if (vessel == attached)
-                return;
-            Detach();
-            if (vessel == null)
-                return;
-            vessel.OnFlyByWire += Fly;
-            attached = vessel;
+            IReadOnlyList<IPlanVessel> controlled = coordinator.ControlledVessels;
+            foreach (IPlanVessel left in hooks.Keys.Where(v => !controlled.Contains(v)).ToList())
+                Unhook(left);
+            foreach (IPlanVessel vessel in controlled)
+            {
+                Vessel game = vessel.Vessel;
+                if (game == null || hooks.ContainsKey(vessel))
+                    continue;
+                Hook hook = new Hook(game, state => coordinator.Control(vessel, state));
+                game.OnFlyByWire += hook.Handler;
+                hooks.Add(vessel, hook);
+            }
         }
 
         public void Detach()
         {
-            if (attached == null)
-                return;
+            foreach (IPlanVessel vessel in hooks.Keys.ToList())
+                Unhook(vessel);
+        }
+
+        private void Unhook(IPlanVessel vessel)
+        {
+            Hook hook = hooks[vessel];
+            hooks.Remove(vessel);
             try
             {
-                attached.OnFlyByWire -= Fly;
+                hook.Vessel.OnFlyByWire -= hook.Handler;
             }
             catch (Exception)
             {
                 // vessel already destroyed
             }
-            attached = null;
         }
-
-        private void Fly(FlightCtrlState state) => coordinator.Control(state);
 
         /// <summary>
         /// OnFlyByWire handlers from any KspBridge generation on loaded vessels. After a reload this must be 0
@@ -66,6 +76,20 @@ namespace KspBridge.Mod.Core
                 .SelectMany(v => v.OnFlyByWire.GetInvocationList())
                 .Count(d => d.Method.DeclaringType != null
                             && d.Method.DeclaringType.Assembly.GetName().Name.StartsWith("KspBridge.", StringComparison.Ordinal));
+        }
+
+        /// <summary>A handler and the vessel object it was added to.</summary>
+        private sealed class Hook
+        {
+            public Hook(Vessel vessel, FlightInputCallback handler)
+            {
+                Vessel = vessel;
+                Handler = handler;
+            }
+
+            public Vessel Vessel { get; }
+
+            public FlightInputCallback Handler { get; }
         }
     }
 }

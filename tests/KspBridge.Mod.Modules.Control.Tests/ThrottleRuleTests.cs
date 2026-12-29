@@ -21,10 +21,13 @@ namespace KspBridge.Mod.Modules.Control.Tests
         [DataRow(EndReasons.NewFlight, false)]
         [DataRow(EndReasons.SceneChange, false)]
         [DataRow(EndReasons.VesselChange, false)]
+        [DataRow(EndReasons.OutOfRange, false)]
+        [DataRow(EndReasons.Docked, false)]
+        [DataRow(EndReasons.StartFailed, false)]
         public void CutsOnlyOnReasonsThatKeepTheVessel(string reason, bool expected)
         {
-            Assert.AreEqual(expected, ThrottleRule.ShouldCut(reason, sameVessel: true));
-            Assert.IsFalse(ThrottleRule.ShouldCut(reason, sameVessel: false));
+            Assert.AreEqual(expected, ThrottleRule.ShouldCut(reason, vesselPresent: true));
+            Assert.IsFalse(ThrottleRule.ShouldCut(reason, vesselPresent: false));
         }
     }
 }

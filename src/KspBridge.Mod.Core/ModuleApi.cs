@@ -67,9 +67,45 @@ namespace KspBridge.Mod.Core
         Dictionary<string, object> Describe();
     }
 
-    /// <summary>What a step may keep beyond itself in the plan it runs in. Throws once that plan has ended.</summary>
+    /// <summary>
+    /// Optional on an <see cref="IStepRun"/>: a step that works only on the active vessel. While it requires that and the plan's
+    /// vessel is not the active one, the step fails, without Begin when it has not begun.
+    /// </summary>
+    public interface IActiveVesselStep
+    {
+        bool RequiresActiveVessel { get; }
+    }
+
+    /// <summary>What the description of every <see cref="IActiveVesselStep"/> says about the vessel it works on.</summary>
+    public static class ActiveVesselStepText
+    {
+        public const string Requirement =
+            "The plan's vessel must be the active vessel: when it is not, the step fails (step_failed), both at its start and " +
+            "while it runs. ";
+    }
+
+    /// <summary>
+    /// Optional on an <see cref="IStepRun"/>: a step that can put the game on rails. While it has, no plan of another vessel is
+    /// accepted to start right away.
+    /// </summary>
+    public interface IRailsStep
+    {
+        /// <summary>The game is in the rails warp of this step now.</summary>
+        bool InRailsWarp { get; }
+    }
+
+    /// <summary>
+    /// What a step may keep beyond itself in the plan it runs in, and what it may ask about that plan. The hold and end action
+    /// methods throw once that plan has ended.
+    /// </summary>
     public interface IPlanScope
     {
+        /// <summary>The plan's vessel now, readable after the plan has ended; null in tests and once it is destroyed.</summary>
+        Vessel Vessel { get; }
+
+        /// <summary>A plan is running on another vessel; waiting plans do not count. False once this plan has ended.</summary>
+        bool OtherVesselPlanRunning { get; }
+
         /// <summary>The hold now in effect; null when there is none.</summary>
         IPlanHold Hold { get; }
 
@@ -115,6 +151,18 @@ namespace KspBridge.Mod.Core
         public string Detail { get; }
     }
 
+    /// <summary>The plan a guard made for one plan watches.</summary>
+    public interface IGuardedPlan
+    {
+        int PlanId { get; }
+
+        /// <summary>The plan's vessel; null once it is destroyed.</summary>
+        Vessel Vessel { get; }
+
+        /// <summary>Stands for the plan's vessel object: two plans are on the same one when the keys are the same reference.</summary>
+        object VesselKey { get; }
+    }
+
     /// <summary>
     /// Watches for trouble while a plan runs, whatever step is running, and ends the plan with its own reason. The Coordinator
     /// asks it every physics frame before it judges the step, and once more before the plan completes. A guard only collects in
@@ -128,7 +176,7 @@ namespace KspBridge.Mod.Core
         /// <summary>The trip of the guard with the lowest number wins when several trip together.</summary>
         int Priority { get; }
 
-        /// <summary>A plan was accepted; anything seen before belongs to no plan.</summary>
+        /// <summary>A plan started running; anything seen before belongs to no plan.</summary>
         void Start(int planId);
 
         /// <summary>
@@ -183,7 +231,7 @@ namespace KspBridge.Mod.Core
 
         public double Elapsed => UT - StartUT;
 
-        /// <summary>Active vessel; null outside flight.</summary>
+        /// <summary>The plan's vessel; null once it is destroyed.</summary>
         public Vessel Vessel { get; internal set; }
 
         /// <summary>The plan the step runs in: hold and end actions that outlive the step.</summary>
@@ -231,7 +279,12 @@ namespace KspBridge.Mod.Core
 
         public void AddStepType(IStepType stepType) => steps.Add(stepType);
 
-        public void AddGuard(IPlanGuard guard) => guards.Add(guard);
+        /// <summary>A guard that keeps nothing per plan: every running plan gets this object.</summary>
+        public void AddGuard(IPlanGuard shared) => guards.Add(shared);
+
+        /// <summary>A guard that <paramref name="create"/> makes for each plan when it starts running.</summary>
+        public void AddGuard(IReadOnlyList<GuardOption> options, int priority, Func<IGuardedPlan, IPlanGuard> create)
+            => guards.Add(options, priority, create);
 
         public void AddHandler(string op, RequestHandler handler) => router.Add(ModuleName + "/" + op, handler);
     }

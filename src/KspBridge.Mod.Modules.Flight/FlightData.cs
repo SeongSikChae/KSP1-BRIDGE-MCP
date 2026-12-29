@@ -50,7 +50,7 @@ namespace KspBridge.Mod.Modules.Flight
         public bool OnRails;
     }
 
-    /// <summary>The active vessel's state read from the game (<see cref="FlightSnapshot"/>; <see cref="Comm"/> by <see cref="CommSnapshot"/>), with no game types in it.</summary>
+    /// <summary>A vessel's state read from the game (<see cref="FlightSnapshot"/>; <see cref="Comm"/> by <see cref="CommSnapshot"/>), with no game types in it.</summary>
     public sealed class FlightData
     {
         public string Vessel;

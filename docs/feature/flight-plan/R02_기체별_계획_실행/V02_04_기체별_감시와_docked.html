@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_04 기체별 감시와 docked</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_04 기체별 감시와 docked</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 둘이 검증 방법 표의 전제, 순서, 기대 결과대로 통과했고, 전체 빌드와 시험 2133건도 통과했다. 게임에서의 동작은 실행하지 않았다.</strong></p>
+  <p class="counts"><span class="pass">통과 2</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_04</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-30</td></tr>
+  <tr><th>확인한 커밋</th><td>ee755a4 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A38</td><td>두 기체의 계획이 함께 실행될 때 감시마다 이상이 난 기체의 계획만 그 사유로 끝나고, <code>docked</code>는 결합한 두 기체의 계획이 모두 끝난다.</td><td class="pass">통과</td><td>표의 단위 시험 14줄(23건)이 통과했고, 시험의 전제, 순서, 단언을 줄마다의 전제와 기대 결과에 대조했다. <code>git grep</code>은 <code>DockedWatch.cs</code>의 <code>onVesselDocking</code> 처리기 한 줄만 냈다.</td></tr>
+  <tr><td>R02-A39</td><td>활성이 아닌 기체의 <code>touchdown</code>이 그 기체의 접지로 남고, 상황, 위치, 속도가 그 기체의 것이다.</td><td class="pass">통과</td><td><code>PerPlanMonitorGuardTests#Touchdown_IsRecordedForThePlanOfTheLandingVessel</code>이 통과했다. 착지한 기체의 계획 번호로 <code>touchdown</code> 하나와 그 프레임의 값, 두 계획이 실행 중인 것을 단언한다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R02-A38</b> 손실, 추력 없음, 비행 이상, 결합</summary>
+  <p><code>PerPlanGuardTests</code> 11건, <code>PerPlanMonitorGuardTests</code>의 과열, 텀블, 뒤집힘 8건, <code>DockedWatchTests</code>의 표에 있는 4건이 통과했다. 활성 기체(11)와 아닌 기체(22)를 가르는 줄은 두 값이 모두 실행된 것을 시험별 출력으로 보았다.</p>
+  <p>시험은 실제 <code>Coordinator</code>에 모듈이 등록에 쓰는 함수와 우선순위를 그대로 등록하고, 기체마다 다른 <code>Vessel</code> 객체를 참조로 가른다. 게임 값 읽기는 가짜 함수다.</p>
+  <p><code>git grep</code> 밖에서, 비행 이상과 접지의 읽기 객체가 받은 기체를 <code>FlightSnapshot.TakeBasic</code>과 <code>ReadTemperatures</code>에 넘기고 그 두 함수가 활성 기체를 읽지 않는 것을 코드로 읽었다.</p>
+</details>
+<details>
+  <summary><b>R02-A39</b> 접지</summary>
+  <p>표의 순서대로 B의 프레임만 <code>FLYING</code> 다음 <code>LANDED</code>로 바뀐다. 두 기체의 위도, 경도, 속도가 서로 달라 다른 기체의 값이 담기면 단언이 실패한다.</p>
+</details>
+<details>
+  <summary><b>태스크 단계의 확인</b> 코어, 결합 짝, 지운 시험, 어댑터</summary>
+  <p><code>CoordinatorEndPlanTests</code> 3건, <code>LossLogTests</code> 7건, <code>DockedPairingTests</code> 7건, <code>DockedWatchTests</code>의 나머지 3건과 기존 접지, 비행 이상 감시 시험이 통과했다.</p>
+  <p>지운 시험 <code>DockingRecordsTheEventThenEndsThePlan</code>이 보던 이벤트, 순서, 끝 사유, 상대 이름은 <code>DockingEndsBothPlans</code>가 본다. 다만 옛 시험은 계획 요약(<code>LastSummary</code>)의 <code>end_reason</code>과 <code>end_detail</code>을 보았고 새 시험은 <code>plan_aborted</code> 이벤트의 값을 본다. 코어는 두 값을 같은 자리에서 채운다(<code>Coordinator.Finish</code>).</p>
+  <p>Monitor 어댑터는 <code>FLYING,LANDED</code> 한 줄에 종료 0, 출력 <code>0:0,1:0</code>이었다. Docking 어댑터는 빈 입력의 <code>R03-R1</code>, <code>R03-R9</code>가 종료 0이었다. <code>ApproachStart.cs</code>, <code>DockStart.cs</code>, <code>TouchdownRule.cs</code>는 바뀌지 않아 오라클 대조는 다시 하지 않았다.</p>
+  <p>끝 처리(<code>AtEnd</code>)는 스로틀 내리기 하나뿐이고 <code>ThrottleRule</code>은 <code>docked</code>에 스로틀을 두므로, 결합 처리 도중의 종료가 게임 상태를 쓰지 않는다. 걸린 감시가 감시 실패보다 앞서는 규칙도 계획마다 지켜진다(<code>Coordinator.EndedByGuard</code>).</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code></td><td>42초</td><td>종료 0, 오류 0, 경고 NU1903 2건</td></tr>
+  <tr><td><code>dotnet test KspBridge.slnx</code></td><td>247초</td><td>종료 0, 어셈블리 17개, 통과 2133, 실패 0, 건너뜀 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>게임 값을 읽는 줄(<code>LossEvents</code>의 게임 이벤트 처리기와 구독, <code>ReadEngines</code>, <code>MonitorReader</code>, <code>TouchdownReader</code>, <code>DockedWatch</code>의 게임 처리기 둘)은 단위 시험이 닿지 않아 실행하지 않았다. 이 태스크의 수용 기준은 아니며, <code>T02_07</code>은 비활성 기체의 감시 읽기와 비활성 기체끼리의 결합을 게임으로도 확인하지 않는 것으로 적었다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 .NET SDK로 돌렸다. 게임은 켜지 않았고 배포하지 않았다.</li>
+    <li>코드와 시험은 고치지 않았다. 임시 파일은 저장소 밖에 두었다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

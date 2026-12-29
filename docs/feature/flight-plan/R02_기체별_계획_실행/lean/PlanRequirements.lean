@@ -183,14 +183,10 @@ theorem started_not_busy {w : World} {busy : List VesselId} {p : Plan} (hp : p.p
   · split at h
     · exact absurd h (finish_not_running _ _)
     · split at h
-      · exact absurd h (finish_not_running _ _)
       · split at h
         · exact absurd h (finish_not_running _ _)
-        · split at h
-          · split at h
-            · exact absurd h (finish_not_running _ _)
-            · assumption
-          · exact absurd h hp
+        · assumption
+      · exact absurd h hp
   · exact absurd h hp
 
 theorem index_le {ps : List Plan} {i : Nat} {p : Plan} (h : ps[i]? = some p) : i ≤ ps.length := by
@@ -258,9 +254,6 @@ theorem not_hasRunning_finishWhere (v : VesselId) (r : EndReason) (ps : List Pla
 theorem plan_phase (w : World) (r : Request) : (r.plan w).phase = .waiting := by
   simp [Request.plan, track_phase]
 
-theorem plan_target (w : World) (r : Request) : (r.plan w).target = r.target := by
-  simp [Request.plan, track_target]
-
 theorem submit_invariant {r : Request} {s t : State} (hs : OnePerVessel s.plans)
     (h : submit r s = some t) : OnePerVessel t.plans := by
   unfold submit at h
@@ -274,18 +267,14 @@ theorem submit_invariant {r : Request} {s t : State} (hs : OnePerVessel s.plans)
         exact onePerVessel_append (onePerVessel_finishWhere hs)
           fun _ => not_hasRunning_finishWhere _ _ _
     · cases h
-      refine onePerVessel_append ?_ fun hr => absurd hr (by rw [plan_phase]; simp)
-      split
-      · exact onePerVessel_finishWhere hs
-      · exact hs
+      exact onePerVessel_append hs fun hr => absurd hr (by rw [plan_phase]; simp)
 
 theorem step_invariant {s t : State} (h : Step s t) (hs : OnePerVessel s.plans) :
     OnePerVessel t.plans := by
   cases h with
   | frame w _ ha => exact onePerVessel_frame hs ha
   | endOwn => exact onePerVessel_finishWhere hs
-  | autoSwitch => exact onePerVessel_finishWhere hs
-  | otherSwitch => exact onePerVessel_finishWhere hs
+  | switchActive => exact onePerVessel_finishWhere hs
   | dock a b v =>
     unfold dock; simp only; split
     · exact onePerVessel_finishWhere hs
@@ -333,9 +322,8 @@ theorem submit_last {r : Request} {s t : State} (h : submit r s = some t) :
 theorem judge_waiting {w : World} {busy : List VesselId} {p : Plan} {part : PartId}
     {c : StartCondition} (hp : p.phase = .waiting) (ht : p.target = .partAfterSplit part c) :
     judgeStart w busy p =
-      if w.vesselOf part = none then p.finish .startFailed
-      else if p.separated = false ∧ w.vesselOf c.separatedFrom = none then p.finish .startFailed
-      else if c.expired w.now then p.finish .startFailed
+      if w.vesselOf part = none ∨ (p.separated = false ∧ w.vesselOf c.separatedFrom = none) then
+        p.finish .startFailed
       else if p.separated = true ∧ w.controllable p.vessel = true then
         if p.vessel ∈ busy then p.finish .startFailed else { p with phase := .running }
       else p := by
@@ -388,7 +376,7 @@ theorem «R02-R2» :
     · rfl
 
 /-- 시작 조건을 적은 계획은 분리됐고 그 기체가 조종 가능하기 전에는 실행 중이 되지 않고,
-대기를 끝내는 일(`R02-R6`~`R02-R8`)이 없으면 대기 중으로 남는다. -/
+대상 부품과 기준 부품이 파괴되지 않으면(`R02-R8`) 대기 중으로 남는다. -/
 theorem «R02-R4» :
     (∀ r s t part c, submit r s = some t → r.target = .partAfterSplit part c →
       ¬ startsNow s.world (r.plan s.world) →
@@ -399,7 +387,7 @@ theorem «R02-R4» :
         (q.phase = .running →
           Separated w p part c.separatedFrom ∧ w.controllable q.vessel = true) ∧
         (w.vesselOf part ≠ none →
-          (p.separated = true ∨ w.vesselOf c.separatedFrom ≠ none) → ¬ c.expired w.now →
+          (p.separated = true ∨ w.vesselOf c.separatedFrom ≠ none) →
           ¬ (Separated w p part c.separatedFrom ∧ w.controllable q.vessel = true) →
           q.phase = .waiting)) := by
   constructor
@@ -416,15 +404,17 @@ theorem «R02-R4» :
         | exact absurd hr (finish_not_running _ _)
         | assumption
         | (rw [track_phase, hp] at hr; cases hr)
-    · intro h1 h2 h3 h4
-      have h2' : ¬ ((track w p).separated = false ∧ w.vesselOf c.separatedFrom = none) := by
-        rintro ⟨a, b⟩
+    · intro h1 h2 h3
+      have h2' : ¬ (w.vesselOf part = none ∨
+          ((track w p).separated = false ∧ w.vesselOf c.separatedFrom = none)) := by
+        rintro (a | ⟨a, b⟩)
+        · exact h1 a
         rcases h2 with h2 | h2
         · rw [(track_separated (Or.inr hp) ht).2 (Or.inl h2)] at a; cases a
         · exact h2 b
-      rw [judgeStart_vessel, ← track_separated (Or.inr hp) ht] at h4
+      rw [judgeStart_vessel, ← track_separated (Or.inr hp) ht] at h3
       rw [judge_waiting (by rwa [track_phase]) (by rwa [track_target])]
-      rw [ite_eq_right h1, ite_eq_right h2', ite_eq_right h3, ite_eq_right h4, track_phase, hp]
+      rw [ite_eq_right h2', ite_eq_right h3, track_phase, hp]
 
 /-- 분리됐고 그 기체가 조종 가능하면 그 프레임에 실행 중이 된다. 낼 때 이미 그러면 바로 실행 중이다. -/
 theorem «R02-R5» :
@@ -433,7 +423,7 @@ theorem «R02-R5» :
       ∃ q, t.plans.getLast? = some q ∧ q.phase = .running) ∧
     (∀ w s (i : Nat) p part c v, s.plans[i]? = some p → p.phase = .waiting →
       p.target = .partAfterSplit part c → w.vesselOf part = some v →
-      Separated w p part c.separatedFrom → w.controllable v = true → ¬ c.expired w.now →
+      Separated w p part c.separatedFrom → w.controllable v = true →
       (∀ (j : Nat) q, j ≠ i → (frame w s).plans[j]? = some q → q.phase = .running →
         q.vessel ≠ v) →
       ∃ q, (frame w s).plans[i]? = some q ∧ q.phase = .running ∧ q.vessel = v) := by
@@ -441,7 +431,7 @@ theorem «R02-R5» :
   · intro r s t part c h _ hn
     obtain ⟨q, hq, _, hr, _⟩ := submit_last h
     exact ⟨q, hq, hr.2 hn⟩
-  · intro w s i p part c v h hp ht hv hs hc he hfree
+  · intro w s i p part c v h hp ht hv hs hc hfree
     have hve : (track w p).vessel = v :=
       track_vessel_of_part (Or.inr hp) (by simp [ht, Target.part?]) hv
     have hb : v ∉ busyBefore w (runningVessels (s.plans.map (track w))) (s.plans.map (track w)) i := by
@@ -457,88 +447,47 @@ theorem «R02-R5» :
     have hsep := (track_separated (Or.inr hp) ht).2 hs
     refine ⟨_, frame_getElem? h, ?_, ?_⟩
     · rw [judge_waiting (by rwa [track_phase]) (by rwa [track_target])]
-      simp [hv, hsep, he, hve, hc, hb]
+      simp [hv, hsep, hve, hc, hb]
     · rw [judgeStart_vessel, hve]
 
-/-- 시작 시간 한도가 지나도록 시작하지 못한 대기 계획은 `start_failed`로 끝난다. 한도를 적지 않은
-계획은 부품이 없어지지 않는 한 시각이 얼마든 시작 조건이 맞을 때까지 대기 중으로 남는다. -/
-theorem «R02-R6» (w : World) (s : State) (i : Nat) (p : Plan) (part : PartId) (c : StartCondition)
-    (h : s.plans[i]? = some p) (hp : p.phase = .waiting) (ht : p.target = .partAfterSplit part c) :
-    (c.expired w.now →
-      ∃ q, (frame w s).plans[i]? = some q ∧ q.phase = .ended .startFailed) ∧
-    (c.deadline = none → w.vesselOf part ≠ none →
-      (p.separated = true ∨ w.vesselOf c.separatedFrom ≠ none) →
-      ∃ q, (frame w s).plans[i]? = some q ∧
-        (¬ (Separated w p part c.separatedFrom ∧ w.controllable q.vessel = true) →
-          q.phase = .waiting)) := by
-  constructor
-  · intro he
-    refine ⟨_, frame_getElem? h, ?_⟩
-    rw [judge_waiting (by rwa [track_phase]) (by rwa [track_target])]
-    repeat' split
-    all_goals first | rfl | contradiction
-  · intro hd h1 h2
-    obtain ⟨q, hq, _, hw⟩ := «R02-R4».2 w s i p part c h hp ht
-    refine ⟨q, hq, hw h1 h2 ?_⟩
-    rintro ⟨t, e, _⟩
-    rw [hd] at e; cases e
-
-/-- 분리되기 전에 기준 부품이 없어진 대기 계획은 `start_failed`로 끝난다. -/
-theorem «R02-R7» (w : World) (s : State) (i : Nat) (p : Plan) (part : PartId) (c : StartCondition)
+/-- 대상 부품이 없어지거나 분리되기 전에 기준 부품이 없어진 대기 계획은 `start_failed`로 끝난다. -/
+theorem «R02-R8» (w : World) (s : State) (i : Nat) (p : Plan) (part : PartId) (c : StartCondition)
     (h : s.plans[i]? = some p) (hp : p.phase = .waiting) (ht : p.target = .partAfterSplit part c)
-    (hs : p.separated = false) (hn : w.vesselOf c.separatedFrom = none) :
+    (hn : w.vesselOf part = none ∨ (p.separated = false ∧ w.vesselOf c.separatedFrom = none)) :
     ∃ q, (frame w s).plans[i]? = some q ∧ q.phase = .ended .startFailed := by
-  have hsep : (track w p).separated = false := by
+  have hn' : w.vesselOf part = none ∨
+      ((track w p).separated = false ∧ w.vesselOf c.separatedFrom = none) := by
+    refine hn.imp_right fun ⟨hs, hr⟩ => ⟨?_, hr⟩
     rw [← Bool.not_eq_true, track_separated (Or.inr hp) ht]
     rintro (h1 | ⟨a, b, _, h2, _⟩)
     · rw [hs] at h1; cases h1
-    · rw [hn] at h2; cases h2
+    · rw [hr] at h2; cases h2
   refine ⟨_, frame_getElem? h, ?_⟩
-  rw [judge_waiting (by rwa [track_phase]) (by rwa [track_target])]
-  simp only [hsep, hn, and_self, ite_true]
-  split <;> rfl
-
-/-- 대상 부품이 없어진 대기 계획은 `start_failed`로 끝난다. -/
-theorem «R02-R8» (w : World) (s : State) (i : Nat) (p : Plan) (part : PartId) (c : StartCondition)
-    (h : s.plans[i]? = some p) (hp : p.phase = .waiting) (ht : p.target = .partAfterSplit part c)
-    (hn : w.vesselOf part = none) :
-    ∃ q, (frame w s).plans[i]? = some q ∧ q.phase = .ended .startFailed := by
-  refine ⟨_, frame_getElem? h, ?_⟩
-  rw [judge_waiting (by rwa [track_phase]) (by rwa [track_target])]
-  simp [hn, Plan.finish]
+  rw [judge_waiting (by rwa [track_phase]) (by rwa [track_target]), ite_eq_left hn']
+  rfl
 
 /-- 시작하려는 기체에 이미 실행 중인 계획이 있으면 시작하려던 계획이 `start_failed`로 끝나고,
-실행 중이던 계획은 그대로 실행 중이다. 같은 프레임에 둘이 시작하려 하면 먼저 낸 것이 실행된다. -/
+실행 중이던 계획은 그대로 실행 중이다. -/
 theorem «R02-R9» (w : World) (s : State) (i j : Nat) (p p' : Plan) (part : PartId)
     (c : StartCondition) (v : VesselId)
     (h : s.plans[i]? = some p) (hp : p.phase = .waiting) (ht : p.target = .partAfterSplit part c)
     (hv : w.vesselOf part = some v) (hs : Separated w p part c.separatedFrom)
     (hc : w.controllable v = true) (hj : s.plans[j]? = some p')
-    (hb : (p'.phase = .running ∧ (track w p').vessel = v) ∨
-      (j < i ∧ ∃ q, (frame w s).plans[j]? = some q ∧ q.phase = .running ∧ q.vessel = v)) :
+    (hr : p'.phase = .running) (hb : (track w p').vessel = v) :
     (∃ q, (frame w s).plans[i]? = some q ∧ q.phase = .ended .startFailed) ∧
     (∃ q, (frame w s).plans[j]? = some q ∧ q.phase = .running) := by
-  have hrun : ∃ q, (frame w s).plans[j]? = some q ∧ q.phase = .running ∧ q.vessel = v := by
-    rcases hb with ⟨h1, h2⟩ | ⟨_, h1⟩
-    · refine ⟨track w p', ?_, by rwa [track_phase], h2⟩
-      rw [frame_getElem? hj, judgeStart_of_not_waiting (by rw [track_phase, h1]; simp)]
-    · exact h1
-  obtain ⟨q, hq, h1, h2⟩ := hrun
+  have hr' : (track w p').phase = .running := by rwa [track_phase]
+  have hq : (frame w s).plans[j]? = some (track w p') := by
+    rw [frame_getElem? hj, judgeStart_of_not_waiting (by rw [hr']; simp)]
   have hve : (track w p).vessel = v :=
     track_vessel_of_part (Or.inr hp) (by simp [ht, Target.part?]) hv
   have hbusy :=
-    (mem_busy_frame (w := w) (index_le h) v).2 ⟨j, p', q, hj, hq, h1, h2, hb.imp And.left And.left⟩
+    (mem_busy_frame (w := w) (index_le h) v).2 ⟨j, p', _, hj, hq, hr', hb, Or.inl hr⟩
   have hsep := (track_separated (Or.inr hp) ht).2 hs
-  refine ⟨⟨_, frame_getElem? h, ?_⟩, ⟨q, hq, h1⟩⟩
+  refine ⟨⟨_, frame_getElem? h, ?_⟩, ⟨_, hq, hr'⟩⟩
   rw [judge_waiting (by rwa [track_phase]) (by rwa [track_target])]
   simp only [hv, hsep, hve, hc, hbusy]
-  split
-  · rfl
-  · split
-    · rfl
-    · split
-      · rfl
-      · rfl
+  split <;> rfl
 
 /-- 한 기체에서 실행 중인 계획은 하나 이하이고, 실행 중인 계획이 없는 기체의 계획은 다른 기체의
 계획을 그대로 둔 채 실행 중이 된다. -/
@@ -588,52 +537,16 @@ theorem «R02-R12» (r : Request) (s : State) (hv : r.valid s.world)
   rw [List.getElem?_append_left (by rwa [finishWhere_length])]
   exact ⟨fun hc => finishWhere_hit hp (Or.inl hc.1) hc, fun hc => finishWhere_miss hp hc⟩
 
-/-- 대기할 계획을 `replace`로 내면 대상 부품이 같은 대기 계획만 `planner_abort`로 끝난다. -/
-theorem «R02-R13» (r : Request) (s : State) (hv : r.valid s.world)
-    (hn : ¬ startsNow s.world (r.plan s.world)) (hr : r.replace = true) :
-    ∃ t, submit r s = some t ∧ (∃ q, t.plans.getLast? = some q ∧ q.phase = .waiting) ∧
-      ∀ (i : Nat) p, s.plans[i]? = some p →
-        (p.phase = .waiting ∧ p.target.part? = r.target.part? →
-          t.plans[i]? = some (p.finish .plannerAbort)) ∧
-        (¬ (p.phase = .waiting ∧ p.target.part? = r.target.part?) → t.plans[i]? = some p) := by
-  have ht : ∃ t, submit r s = some t := by simp [submit, hv, hn]
-  obtain ⟨t, ht⟩ := ht
-  obtain ⟨q, hq, _, _, h1⟩ := submit_last ht
-  refine ⟨t, ht, ⟨q, hq, h1.2 hn⟩, ?_⟩
-  intro i p hp
-  simp [submit, hv, hn, hr, plan_target] at ht
-  subst ht
-  have hl := (List.getElem?_eq_some_iff.1 hp).1
-  simp only
-  rw [List.getElem?_append_left (by rwa [finishWhere_length])]
-  exact ⟨fun hc => finishWhere_hit hp (Or.inr hc.1) hc, fun hc => finishWhere_miss hp hc⟩
-
 /-- 계획이 제 단계와 감시의 사유로 끝나면 그 계획만 끝나고 다른 계획은 그대로다. -/
 theorem «R02-R14» (id : PlanId) (s : State) (i : Nat) (p : Plan) (h : s.plans[i]? = some p) :
     (p.isOpen → p.id = id → (endOwn id s).plans[i]? = some (p.finish .own)) ∧
     (p.id ≠ id → (endOwn id s).plans[i]? = some p) :=
   ⟨fun ho hc => finishWhere_hit h ho hc, fun hc => finishWhere_miss h hc⟩
 
-/-- 자동 전환이 일어나도 대상 부품을 적은 실행 중 계획과 대기 계획은 그대로다. -/
-theorem «R02-R20» (v : VesselId) (s : State) (i : Nat) (p : Plan) (h : s.plans[i]? = some p)
-    (hk : p.target.part? ≠ none ∨ p.phase = .waiting) :
-    (autoSwitch v s).plans[i]? = some p := by
-  refine finishWhere_miss h ?_
-  rintro ⟨h1, h2⟩
-  rcases hk with hk | hk
-  · exact hk h2
-  · rw [h1] at hk; cases hk
-
-/-- 자동 전환이 일어나면 대상 부품을 적지 않은 실행 중 계획은 `vessel_change`로 끝난다. -/
-theorem «R02-R21» (v : VesselId) (s : State) (i : Nat) (p : Plan) (h : s.plans[i]? = some p)
-    (hr : p.phase = .running) (hn : p.target.part? = none) :
-    (autoSwitch v s).plans[i]? = some (p.finish .vesselChange) :=
-  finishWhere_hit h (Or.inl hr) ⟨hr, hn⟩
-
-/-- 자동 전환이 아닌 까닭으로 활성 기체가 바뀌면 실행 중이거나 대기 중인 계획이 모두 `vessel_change`로 끝난다.
+/-- 활성 기체가 바뀌면 실행 중이거나 대기 중인 계획이 모두 `vessel_change`로 끝난다.
 결합 때문인 전환이면 결합한 기체에서 실행 중이던 계획은 `docked`로 끝난다. -/
 theorem «R02-R23» (s : State) (i : Nat) (p : Plan) (h : s.plans[i]? = some p) (ho : p.isOpen) :
-    (∀ v, (otherSwitch v s).plans[i]? = some (p.finish .vesselChange)) ∧
+    (∀ v, (switchActive v s).plans[i]? = some (p.finish .vesselChange)) ∧
     (∀ a b v, v ≠ s.world.active →
       (p.phase = .running ∧ (p.vessel = a ∨ p.vessel = b) →
         (dock a b v s).plans[i]? = some (p.finish .docked)) ∧

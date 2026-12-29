@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 
 namespace KspBridge.Server.Modules.Flight
 {
-    /// <summary>Flight observation of the active vessel (paired with the mod's flight module).</summary>
+    /// <summary>Flight observation of a vessel (paired with the mod's flight module).</summary>
     [McpServerToolType]
     public sealed class FlightTools
     {
@@ -16,15 +16,22 @@ namespace KspBridge.Server.Modules.Flight
         public FlightTools(IBridgeClient bridge) => this.bridge = bridge;
 
         [McpServerTool(Name = "get_flight", ReadOnly = true, Idempotent = true)]
-        [Description("Flight state of the active vessel (flight scene only; read-only). include adds further parts to the answer. " +
-                     "list_flight_fields gives the fields of the answer and their meanings. Outside a ready flight scene: not_ready.")]
+        [Description("Flight state of a vessel (flight scene only; read-only): the active vessel, or with part_id the vessel that " +
+                     "part belongs to, with the same fields. include adds further parts to the answer. " +
+                     "list_flight_fields gives the fields of the answer and their meanings. " +
+                     "bad_request when part_id is not an integer 0..4294967295 or no loaded vessel has that part. " +
+                     "Outside a ready flight scene: not_ready.")]
         public async Task<string> GetFlight(
             [Description("Extra parts: any of stages, resources, body, comm")] string[]? include = null,
+            [Description("Read the vessel this part belongs to (a part id from get_parts, an integer 0..4294967295) instead of the " +
+                         "active vessel; omit for the active vessel")] System.Text.Json.JsonElement? part_id = null,
             CancellationToken cancellationToken = default)
         {
             JsonObject args = new();
             if (include is not null)
                 args["include"] = new JsonArray(include.Select(i => (JsonNode)JsonValue.Create(i)!).ToArray());
+            if (part_id is System.Text.Json.JsonElement partIdValue)
+                args["part_id"] = JsonNode.Parse(partIdValue.GetRawText());
             return (await bridge.CallAsync("flight", "get", args, cancellationToken)).ToJson();
         }
 

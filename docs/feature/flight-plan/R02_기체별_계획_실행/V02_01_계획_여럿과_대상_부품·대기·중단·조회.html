@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_01 계획 여럿과 대상 부품·대기·중단·조회</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_01 계획 여럿과 대상 부품·대기·중단·조회</h1>
+
+<div class="summary">
+  <p><strong>1차에 미확인이던 셋이 보강한 시험으로 통과해 수용 기준 24개가 모두 통과했고, 전체 시험 2107건과 Lean 확인도 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 24</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-30</td></tr>
+  <tr><th>확인한 커밋</th><td>ee755a4 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A1</td><td>대상 부품이 옛 기체에 남을 때 단계가 그 기체에서만 실행된다(이 태스크 몫. 새 기체로 가는 때는 <code>T02_07</code>).</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 분리 뒤 단계의 <code>Control</code>은 옛 기체에서만 한 번 불렸다.</td></tr>
+  <tr><td>R02-A2</td><td>형식 명제 15개의 정리가 증명된다.</td><td class="pass">통과</td><td><code>lake build</code> 종료 0에 경고 없음, 15개 정리의 공리는 <code>propext</code>·<code>Classical.choice</code>·<code>Quot.sound</code> 안, 승인 때와의 차이 없음.</td></tr>
+  <tr><td>R02-A5</td><td>틀린 <code>part_id</code>·<code>start</code>는 <code>bad_request</code>이고 앞 계획이 그대로다.</td><td class="pass">통과</td><td><code>PlanTargetTests</code>의 줄마다 <code>replace</code> 두 값과 바쁜 기체의 거절, <code>null</code> 수용을 통과. 레일 가속 중의 거절은 태스크가 정한 대로 <code>R02-A52</code>가 본다.</td></tr>
+  <tr><td>R02-A6</td><td>분리 전의 계획은 <code>waiting</code>이고 조종하지 않는다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 세 번의 대기 확인에서 단계 호출 0, <code>ControlledVessels</code> 0, 대상 부품만 떨어진 뒤 <code>running</code>.</td></tr>
+  <tr><td>R02-A8</td><td>대상 부품이 옛 기체에 남을 때, 조종 가능해진 다음 프레임에 시작한다(이 태스크 몫).</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 조종 불가 두 프레임은 <code>waiting</code>, 다음 프레임에 <code>running</code>과 <code>step_started</code> 1건.</td></tr>
+  <tr><td>R02-A9</td><td>이미 분리된 두 부품의 <code>start</code> 계획은 거절되지 않고 바로 실행된다.</td><td class="pass">통과</td><td>지정한 시험 2건(조종 가능·불가) 통과.</td></tr>
+  <tr><td>R02-A16</td><td>대상 또는 분리 전 기준 부품이 파괴되면 <code>start_failed</code>다.</td><td class="pass">통과</td><td>지정한 시험이 네 경우를 모두 통과. 부품 번호, 기체 이름, <code>step_started</code> 0을 단언한다.</td></tr>
+  <tr><td>R02-A18</td><td>실행 중인 계획이 있는 기체의 대기 계획은 <code>start_failed</code>다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. <code>end_detail</code>에 실행 중 계획 번호, 앞 계획은 <code>running</code>.</td></tr>
+  <tr><td>R02-A22</td><td><code>replace</code> 없이 바쁜 기체에 내면 <code>bad_request</code>와 그 번호다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 세 거절의 번호가 그 기체의 것이고 셋째 기체의 계획은 받아들여졌다.</td></tr>
+  <tr><td>R02-A24</td><td><code>replace</code>는 그 기체의 앞 계획만 끝낸다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 다른 기체의 계획은 <code>running</code>, 대기 계획은 <code>waiting</code>.</td></tr>
+  <tr><td>R02-A28</td><td>한 계획이 어떤 사유로 끝나도 다른 기체의 계획은 이어진다.</td><td class="pass">통과</td><td>지정한 시험 4건(완료, 단계 실패, 시간 초과, 감시) 통과.</td></tr>
+  <tr><td>R02-A33</td><td>비활성 기체 계획의 자세 입력이 활성 기체에 가지 않는다(이 태스크 몫. 스로틀·스테이지·동작 그룹은 <code>T02_07</code>).</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 활성 기체로 부른 <code>Control</code>에서 유지와 단계 호출 0.</td></tr>
+  <tr><td>R02-A45</td><td>활성 기체가 바뀌면 모든 계획이 <code>vessel_change</code>로 끝난다.</td><td class="pass">통과</td><td>지정한 시험 2건 통과. <code>part_id</code>가 있고 없는 실행 중 계획과 대기 계획이 모두 끝났다.</td></tr>
+  <tr><td>R02-A47</td><td>물리 범위를 벗어난 기체의 계획만 <code>out_of_range</code>로 끝나고 거리를 알 수 있다(이 태스크 몫: 코어의 판정. 게임 값을 읽는 것은 <code>T02_07</code>).</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 함께 끝난 실행 중 계획과 대기 계획의 <code>end_detail</code> 모두에서 <code>400 m</code>를, 활성 기체의 계획이 <code>running</code>인 것을 단언한다.</td></tr>
+  <tr><td>R02-A48</td><td>레일 가속으로는 끝나지 않고, 멀리 레일에 남으면 벗어남이다.</td><td class="pass">통과</td><td><code>PhysicsRangeTests</code> 8건이 표의 여덟 줄과 같은 입력·기대로 통과.</td></tr>
+  <tr><td>R02-A50</td><td>장면 전환·새 비행·다시 읽기에서 대기 계획이 그 사유로 끝나고 남지 않는다.</td><td class="pass">통과</td><td>지정한 시험 6건 통과. <code>scene_change</code>, <code>new_flight</code>, 다시 읽기마다 "실행 중과 대기"와 "대기만"을 모두 보고, 끝난 사유와 빈 <code>plans</code>를 단언한다.</td></tr>
+  <tr><td>R02-A56</td><td>비활성 기체의 계획만 실행 중이어도 도구가 거절하고, 대기만이면 거절하지 않는다.</td><td class="pass">통과</td><td><code>Running</code> 시험 1건 통과, <code>git grep</code>은 표의 다섯 파일에서 여섯 줄.</td></tr>
+  <tr><td>R02-A57</td><td>번호 없는 중단은 모두 끝내고, 없으면 <code>bad_request</code>다.</td><td class="pass">통과</td><td>지정한 시험 2건 통과. <code>plans</code> 순서, 대표 번호, <code>LastSummary</code>, 두 번째 거절을 단언한다.</td></tr>
+  <tr><td>R02-A59</td><td>번호를 준 중단은 그 계획만 끝내고, 틀린 값은 <code>bad_request</code>다.</td><td class="pass">통과</td><td>코어 시험 1건(틀린 값 아홉 개)과 서버 <code>AbortPlanTests</code> 5건 통과.</td></tr>
+  <tr><td>R02-A61</td><td><code>plans</code>에 열린 계획이 모두 있고 <code>current</code>는 활성 기체의 것이다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과.</td></tr>
+  <tr><td>R02-A62</td><td><code>last</code>가 가장 늦게 끝난 계획이고, 계획 하나에서 <code>current</code>·<code>last</code>의 기존 필드가 지금과 같다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. (가)~(마)의 <code>last</code> 선택, <code>current</code>의 필드 집합과 기존 필드 18개의 값, 끝난 뒤 <code>last</code>의 필드 집합을 단언한다.</td></tr>
+  <tr><td>R02-A63</td><td>요약의 기체가 그때의 계획의 기체이고 <code>part_id</code>·<code>start</code>가 그대로다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 분리, 옮긴 직후 중단, 부품 파괴 뒤 중단을 본다.</td></tr>
+  <tr><td>R02-A70</td><td><code>get_status</code>의 계획이 활성 기체의 것이거나 이번 비행의 마지막 것이다.</td><td class="pass">통과</td><td>지정한 시험 1건이 네 경우를 통과.</td></tr>
+  <tr><td>R02-A75</td><td>나뉜 새 기체가 조종 가능해진 뒤(늦어도 1초 뒤)에 다음 단계를 시작한다.</td><td class="pass">통과</td><td>지정한 시험 2건 통과. 처음 본 프레임부터 0.98초에는 시작이 없고 1.0초 또는 조종 가능 뒤에 시작한다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R02-A47</b> 대기 계획의 거리</summary>
+  <p><code>MultiPlanTests#OutOfRange_EndsOnlyThePlansOfThatVessel</code>에 <code>EndDetail(waiting)</code>의 <code>400 m</code> 단언이 더해졌다. 전제(실행 중 둘과 대기 하나)와 순서는 표와 같다.</p>
+</details>
+<details>
+  <summary><b>R02-A50</b> 대기 계획만 있는 장면 전환</summary>
+  <p><code>FlightSessionTests#SceneLoad_EndsRunningAndWaitingPlans</code> 4건이 <code>scene_change</code>와 <code>new_flight</code>를 실행 중 계획이 있는 때와 없는 때로 보고, <code>MultiPlanTests#ReloadAbort_EndsWaitingPlans</code> 2건이 다시 읽기를 본다.</p>
+</details>
+<details>
+  <summary><b>R02-A62</b> 계획 하나의 필드 값</summary>
+  <p>(라)에 <code>end_detail</code>, <code>ended_ut</code>, <code>abort_on</code>, <code>steps</code>, <code>step_timeout_remaining_s</code>, <code>step_progress</code>, <code>step_progress_error</code>, <code>hold</code>, <code>hold_error</code>의 단언이 더해졌다. 표가 끝난 뒤의 <code>last</code>에 대해 적은 것은 필드 구성이며, 값은 <code>state</code>·<code>end_detail</code>·<code>ended_ut</code>를 본다.</p>
+</details>
+<details>
+  <summary><b>R02-A2</b> Lean 절차</summary>
+  <p>2차에서 다시 돌렸다. 스펙 폴더의 <code>lean/</code>에서 <code>lake build PlanRequirements</code>가 종료 0이었다. 저장소 밖 임시 파일의 <code>#print axioms</code> 15줄은 <code>lake env lean</code> 종료 0이고 <code>sorryAx</code>가 없었다. <code>git diff refs/sdd/per-vessel-plans/spec-r7</code>의 <code>lean</code> 출력은 비어 있었다(줄 끝 경고만 있었다).</p>
+</details>
+<details>
+  <summary><b>단위 시험</b> 지정한 시험의 실행</summary>
+  <p><code>dotnet test tests/KspBridge.Mod.Core.Tests</code>를 <code>MultiPlanTests</code>, <code>PlanTargetTests</code>, <code>PhysicsRangeTests</code>와 <code>FlightSessionTests</code>의 두 시험으로 걸러 67건 통과, <code>tests/KspBridge.Server.Tests</code>를 <code>AbortPlanTests</code>로 걸러 5건 통과했다. <code>T02_01</code>이 적은 기존 시험에서 지워진 줄은 생성자와 <code>Control</code> 호출뿐이고, <code>R02-A56</code>의 <code>git grep</code>은 <code>T02_02</code> 뒤에도 여섯 줄이다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code></td><td>6.55초</td><td>종료 0, 오류 0, 경고 NU1903 2건</td></tr>
+  <tr><td><code>dotnet test KspBridge.slnx</code></td><td>3분 넘음(서버 시험만 3분 13초)</td><td>종료 0, 어셈블리 17개, 통과 2107, 실패 0, 건너뜀 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>게임 값을 읽는 <code>GamePlanWorld</code>와 조종 입력 처리기 걸기는 단위 시험이 닿지 않으며 실행하지 않았다. <code>T02_07</code>의 비행이 처음 실행한다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows에서 .NET SDK와 Lean 4.37.1로 돌렸다. 게임은 켜지 않았고 배포하지 않았다.</li>
+    <li>코드와 시험은 고치지 않았다. 임시 파일은 저장소 밖에 두었고 <code>lean/</code>에는 추적하지 않는 빌드 산출물만 있다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차 2026-12-30: 통과 21, 미달 0, 미확인 3(<code>R02-A47</code>·<code>R02-A50</code>·<code>R02-A62</code>). 2차에서 시험에 빠졌던 단언과 경우가 더해져 셋이 통과했다.</li>
+</ul>
+
+</body>
+</html>

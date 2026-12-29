@@ -1,5 +1,6 @@
 using KspBridge.Mod.Core;
 using KspBridge.Mod.Modules.Flight;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -12,12 +13,20 @@ namespace KspBridge.Mod.Modules.Warp
 
         private readonly EventLog events;
 
+        /// <summary>The game every run uses; null for the running game.</summary>
+        private readonly IWarpGame givenGame;
+
         public WarpStepType(EventLog events) => this.events = events;
+
+        internal WarpStepType(EventLog events, IWarpGame game) : this(events) => givenGame = game;
 
         public string Name => TypeName;
 
         public string Describe()
-            => "Time-warp to a moment and complete there at rate 1 and off rails. Give exactly one target: params.seconds (> 0, game " +
+            => "Time-warp to a moment and complete there at rate 1 and off rails. " + ActiveVesselStepText.Requirement +
+               "While another vessel's plan is running, the step goes on as where no rails warp is possible (a rails warp already in " +
+               "effect goes down to rate 1, physics_rate still applies) and goes back to rails warp when no other plan runs. " +
+               "Give exactly one target: params.seconds (> 0, game " +
                "seconds from the start of the step), params.ut (UT, s; a UT already past completes at once) or params.to (apoapsis, " +
                "periapsis or node, with optional params.lead_s >= 0 seconds before it, default 0). to node is the first maneuver node's " +
                "burn start (node UT − half the estimated burn time, as get_nodes shows it); put execute_node after it. The target UT is decided once when the step " +
@@ -36,33 +45,62 @@ namespace KspBridge.Mod.Modules.Warp
                "not usable, there is no node, the first node's time has passed, the game has no orbit after it, or the burn time " +
                "cannot be estimated.";
 
-        public IStepRun Create(Dictionary<string, object> parameters) => new WarpRun(events, WarpArgs.Parse(parameters));
+        public IStepRun Create(Dictionary<string, object> parameters)
+        {
+            WarpArgs args = WarpArgs.Parse(parameters);
+            if (givenGame != null)
+                return new WarpRun(events, args, givenGame, _ => { });
+            GameWarp game = new GameWarp();
+            return new WarpRun(events, args, game, vessel => game.Vessel = vessel);
+        }
 
-        private sealed class WarpRun : IStepRun, IStepProgress
+        private sealed class WarpRun : IStepRun, IStepProgress, IActiveVesselStep, IRailsStep
         {
             private readonly EventLog events;
-            private readonly GameWarp game = new GameWarp();
+            private readonly IWarpGame game;
+            private readonly Action<Vessel> useVessel;
             private readonly WarpSession session;
+
+            /// <summary>Null until the step has started.</summary>
+            private IPlanScope plan;
+
+            private bool ended;
             private int planId;
             private int index;
 
-            public WarpRun(EventLog events, WarpArgs args)
+            public WarpRun(EventLog events, WarpArgs args, IWarpGame game, Action<Vessel> useVessel)
             {
                 this.events = events;
-                session = new WarpSession(game, args);
+                this.game = game;
+                this.useVessel = useVessel;
+                session = new WarpSession(game, args, () => plan != null && plan.OtherVesselPlanRunning);
+            }
+
+            public bool RequiresActiveVessel => true;
+
+            public bool InRailsWarp
+            {
+                get
+                {
+                    if (plan == null || ended)
+                        return false;
+                    WarpReading now = game.Read();
+                    return now.Rails && now.Index > 0;
+                }
             }
 
             public void Begin(StepContext context)
             {
+                plan = context.Plan;
                 planId = context.PlanId;
                 index = context.StepIndex;
-                game.Vessel = context.Vessel;
+                useVessel(context.Vessel);
                 session.Start(context.UT);
             }
 
             public StepResult Judge(StepContext context)
             {
-                game.Vessel = context.Vessel;
+                useVessel(context.Vessel);
                 switch (session.Tick(context.UT))
                 {
                     case WarpProgress.Failed:
@@ -93,12 +131,11 @@ namespace KspBridge.Mod.Modules.Warp
             {
                 if (context.Vessel == null)
                     return null;
-                game.Vessel = context.Vessel;
                 return new Dictionary<string, object>
                 {
                     ["target_ut"] = session.TargetUt,
                     ["remaining_s"] = session.Remaining(context.UT),
-                    ["time_warp"] = FlightReport.TimeWarp(game.State),
+                    ["time_warp"] = FlightReport.TimeWarp(FlightSnapshot.Warp(context.Vessel)),
                     ["blocked"] = session.BlockedNow,
                 };
             }
@@ -110,6 +147,7 @@ namespace KspBridge.Mod.Modules.Warp
 
             public void End(string reason)
             {
+                ended = true;
                 double? released = session.Stop();
                 if (released.HasValue)
                 {

@@ -10,7 +10,7 @@ Planner – Coordinator – Controller 세 계층으로 나뉩니다.
 |---|---|---|
 | Planner | MCP 클라이언트의 LLM | 상태를 보고 계획을 제출·교체·중단 |
 | Coordinator | KSP 안 (`KspBridge.Mod.Core`) | 계획을 단계별로 물리 프레임마다 판정하고 다음 단계로 넘김 |
-| Controller | KSP 안 (`KspBridge.Mod.Core`) | 계획 실행 중 활성 기체의 `OnFlyByWire`에서 단계가 기체를 제어 |
+| Controller | KSP 안 (`KspBridge.Mod.Core`) | 계획 실행 중 계획의 기체마다 `OnFlyByWire`에서 단계가 그 기체를 제어 |
 
 ```
 MCP 클라이언트 ── http://127.0.0.1:65531/mcp ── KspBridge.Server (상주, 콘솔 또는 Windows 서비스)
@@ -26,7 +26,7 @@ MCP 클라이언트 ── http://127.0.0.1:65531/mcp ── KspBridge.Server (�
 - 모듈 세대: 게시할 때마다 통째로 다시 읽힙니다.
   - 서버: collectible `AssemblyLoadContext`로 읽고, 이전 세대는 언로드합니다. `subscriptions/listen`으로 구독한 클라이언트에 `notifications/tools/list_changed`가 갑니다.
   - KSP: `Assembly.Load(byte[])`로 읽습니다. Mono는 어셈블리를 내리지 못하므로 이전 세대는 메모리에 남습니다.
-  - 실행 중인 계획은 `end_reason=reload`로 끝나고, 조종 콜백도 해제됩니다.
+  - 실행 중이거나 대기 중인 계획은 모두 `end_reason=reload`로 끝나고, 조종 콜백도 해제됩니다.
 
 ## 요구 사항
 
@@ -110,7 +110,7 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `list_plan_fields` | core | `get_plan`·`submit_plan`의 응답 필드, 계획 종료 사유, `abort_on` 키의 이름·뜻 |
 | `list_step_types` | core | 로드된 단계 종류와 매개변수 |
 | `submit_wait` | wait | `wait` 한 단계 계획 |
-| `get_flight` | flight | 활성 기체의 비행 상태: 위치·고도·속도·궤도 요소·자세·조종 상태·시간 가속·질량·추력·TWR·스테이지 Δv(`include`로 스테이지별 표·자원·천체 상수·통신 상태(`comm`)) |
+| `get_flight` | flight | 활성 기체(`part_id`를 주면 그 부품이 속한 기체)의 비행 상태: 위치·고도·속도·궤도 요소·자세·조종 상태·시간 가속·질량·추력·TWR·스테이지 Δv(`include`로 스테이지별 표·자원·천체 상수·통신 상태(`comm`)) |
 | `list_flight_fields` | flight | `get_flight`의 응답 필드(`include`로 더하는 부분 포함)의 이름·뜻 |
 | `set_sas`, `set_rcs` | control | 계획 없이 SAS 켜고 끄기(모드 지정), RCS 켜고 끄기·병진 |
 | `set_time_warp` | warp | 계획 없이 시간 가속 바꾸기(레일·물리) |
@@ -144,7 +144,16 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `create_node`, `get_nodes`, `delete_node` | maneuver | 활성 기체의 기동 노드 생성(시각과 Δv 성분, 또는 `goal`: Ap·Pe·원궤도, 목표와 만나기, 목표와의 최근접 거리 맞추기)·조회(UT 순, 노드 뒤 궤도·예상 연소 시간)·삭제 |
 | `list_node_fields` | maneuver | `create_node`·`get_nodes`의 응답 필드의 이름·뜻 |
 
-`get_plan`의 실행 중 계획(`current`)에는 진행 값이 붙는다. 계획 경과 시간(`elapsed_s`), 단계 경과 시간(`step_elapsed_s`), timeout까지 남은 시간(`step_timeout_remaining_s`), 단계가 보고한 목표까지 남은 양(`step_progress`, 예: `wait`의 `target_s`·`remaining_s`)이다. 단계가 아직 시작되지 않았으면 단계 값은 `null`이다. 같은 계획 요약을 돌려주는 `submit_plan`·`submit_wait` 응답에도 같은 값이 붙는다.
+`get_plan`의 `current`는 활성 기체에서 실행 중인 계획이고, `plans`에는 모든 기체의 실행 중이거나 대기 중인 계획이 나온다. 둘에는 진행 값이 붙는다. 계획 경과 시간(`elapsed_s`), 단계 경과 시간(`step_elapsed_s`), timeout까지 남은 시간(`step_timeout_remaining_s`), 단계가 보고한 목표까지 남은 양(`step_progress`, 예: `wait`의 `target_s`·`remaining_s`)이다. 단계가 아직 시작되지 않았으면(대기 계획 포함) 단계 값은 `null`이다. 같은 계획 요약을 돌려주는 `submit_plan`·`submit_wait` 응답에도 같은 값이 붙는다.
+
+계획은 기체마다 하나씩 실행하고, 다른 기체의 계획은 함께 실행된다. 계획에 `part_id`(`get_parts`의 부품 번호)를 적으면 그 부품이 속한 기체의 계획이고, 적지 않으면 낼 때의 활성 기체의 계획이다. `part_id`와 함께 `start.separated_from`을 적으면, `part_id` 부품과 그 부품이 서로 다른 기체가 되고 계획의 기체가 조종 가능해질 때까지 대기한다.
+
+```json
+{ "part_id": 123456789, "start": { "separated_from": 987654321 },
+  "steps": [ { "type": "attitude", "params": { "direction": "retrograde" } } ] }
+```
+
+`replace=true`는 바로 시작하는 계획이 자기 기체에서 실행 중인 계획을 끝내고 시작하게 한다. 다른 기체의 계획과 대기 계획은 끝내지 않는다. `abort_plan`은 `plan_id`를 주면 그 계획만, 생략하면 실행 중이거나 대기 중인 계획을 모두 끝낸다. `get_status`의 `plan`은 활성 기체에서 실행 중인 계획이고, 없으면 이번 비행에서 가장 최근에 끝난 계획이다.
 
 기본 제어는 계획 단계로 쓴다. 인자는 `list_step_types`에 나온다. 계획 없이 조종할 때는 SAS는 `set_sas`, RCS는 `set_rcs`, 시간 가속은 `set_time_warp`를 쓴다.
 
@@ -153,16 +162,18 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `throttle` | 스로틀을 바꾼다. 값은 뒤 단계와 계획 완료 뒤에도 남고, 계획이 중단·단계 실패·timeout·reload·부품 손실·추력 없음·`overheat`(과열)·`tumble`(구르기)·`flip`(뒤집힘)으로 끝나면 0으로 내린다. 조종 불가인 기체(승무원·전기·통신 등이 없음)에서는 단계가 실패한다 |
 | `attitude` | 피치·헤딩(·롤)이나 기준 방향으로 기수를 돌리고, 정렬되면 완료하며, 뒤 단계 동안 자세를 계속 유지한다. SAS를 끈다. 조종 불가인 기체이거나 정렬을 기다리다 조종 불가가 되면 단계가 실패한다 |
 | `attitude_off` | 유지 중인 자세를 푼다 |
-| `stage` | 다음 스테이지를 작동한다. 게임이 거절하면(작동 직후 약 0.6초) 단계가 실패하므로 두 번 잇는 사이에 `wait`를 둔다 |
+| `stage` | 다음 스테이지를 작동한다. 활성 기체에서는 게임이 거절하면(작동 직후 약 0.6초) 단계가 실패하므로 두 번 잇는 사이에 `wait`를 둔다. 활성이 아닌 기체에는 이 재사용 대기가 없다 |
 | `action_group` | 사용자 그룹 1~10, 기어·조명·브레이크·어보트, SAS·RCS를 켜고 끈다. SAS를 켜면 유지 중인 자세가 풀린다 |
 
-상태 조건까지 기다리는 단계는 `wait_until`이다. `params.all`(모두) 또는 `params.any`(하나라도)에 조건을 적고, 조건이 맞은 물리 프레임에 완료된다. 값 이름은 `get_flight`와 같고(고도·속도·Ap/Pe·자세·질량·추력·상황 등) `elapsed_s`(단계 경과 시간)와 `no_thrust`(켰던 엔진이 모두 꺼짐)를 더 쓸 수 있다. 조종 입력은 넣지 않으므로 앞 단계의 스로틀과 자세가 그대로 이어진다.
+단계는 계획의 기체에서 한다. `ascend`·`circularize`·`execute_node`·`approach`·`dock`·`warp`·`measure_start`·`measure_stop`은 활성 기체 전용이라, 계획의 기체가 활성 기체가 아니면 단계가 실패한다.
+
+상태 조건까지 기다리는 단계는 `wait_until`이다. `params.all`(모두) 또는 `params.any`(하나라도)에 조건을 적고, 조건이 맞은 물리 프레임에 완료된다. 값은 계획의 기체의 것이다. 값 이름은 `get_flight`와 같고(고도·속도·Ap/Pe·자세·질량·추력·상황 등) `elapsed_s`(단계 경과 시간)와 `no_thrust`(켰던 엔진이 모두 꺼짐)를 더 쓸 수 있다. 조종 입력은 넣지 않으므로 앞 단계의 스로틀과 자세가 그대로 이어진다.
 
 ```json
 { "type": "wait_until", "params": { "all": [ { "value": "apoapsis_m", "op": ">=", "to": 80000 } ] }, "timeout_s": 300 }
 ```
 
-시간 가속 단계는 `warp`이다. `params.seconds`(단계 시작부터 게임 시간), `params.ut`(게임 시각), `params.to`(`apoapsis`·`periapsis`·`node`, 몇 초 전은 `lead_s`. `node`는 맨 앞 기동 노드의 연소 시작 시각) 가운데 하나를 목표로 받아, 게임이 허용하는 만큼 레일 가속으로 가고 목표 전에 1배로 내려 완료한다. 대기권·추력 중처럼 레일 가속이 막힌 구간은 1배로 진행하며, `physics_rate`(2~4)를 적었을 때만 그 구간에서 물리 가속을 쓴다. 레일 배율의 상한은 `max_rate`이다. 실행되는 동안 배율은 단계가 정하고, 계획이 어떻게 끝나도 1배로 돌아온다. 레일 위에서는 스로틀이 0으로 보이고 단계가 완료될 때 되돌아온다.
+시간 가속 단계는 `warp`이다. `params.seconds`(단계 시작부터 게임 시간), `params.ut`(게임 시각), `params.to`(`apoapsis`·`periapsis`·`node`, 몇 초 전은 `lead_s`. `node`는 맨 앞 기동 노드의 연소 시작 시각) 가운데 하나를 목표로 받아, 게임이 허용하는 만큼 레일 가속으로 가고 목표 전에 1배로 내려 완료한다. 대기권·추력 중처럼 레일 가속이 막힌 구간은 1배로 진행하며, `physics_rate`(2~4)를 적었을 때만 그 구간에서 물리 가속을 쓴다. 레일 배율의 상한은 `max_rate`이다. 실행되는 동안 배율은 단계가 정하고, 계획이 어떻게 끝나도 1배로 돌아온다. 레일 위에서는 스로틀이 0으로 보이고 단계가 완료될 때 되돌아온다. `warp`는 활성 기체 전용이다. 다른 기체의 계획이 실행 중이면 레일 가속을 쓰지 않고(걸려 있던 레일 가속은 1배로 내리며 `physics_rate`는 그대로 쓴다), 실행 중인 다른 계획이 없어지면 다시 레일 가속을 한다. `warp`가 레일 가속 중이면 다른 기체의 바로 시작하는 계획은 `replace=true`여도 거절한다.
 
 ```json
 { "type": "warp", "params": { "to": "apoapsis", "lead_s": 30 } }
@@ -208,27 +219,30 @@ create_node { "at": "apoapsis", "goal": { "circular": true } }
 - 노드 사용은 경력 모드에서 추적소(궤도 예측)와 관제 센터(비행 계획) 등급이 필요하다. 모자라면 도구가 `not_ready`와 시설 이름을 돌려준다.
 - `abort_on.no_thrust`와 함께 쓰지 않는다(위와 같은 이유).
 
-랑데부·도킹 단계는 `approach`(접근)와 `dock`(도킹)이다. `approach`는 주 엔진으로 목표 기체나 목표 도킹 포트 가까이 다가가 멈추고, `dock`은 RCS로 활성 기체의 도킹 포트를 목표 도킹 포트에 맞대어 결합한다. 두 단계 모두 먼저 `set_target`으로 목표를 정해야 한다. 도킹 포트는 활성 기체에서 200 m 안에서만 목표로 정할 수 있으므로, 그보다 멀면 먼저 그 포트가 있는 기체를 목표로 `approach`를 한다.
+랑데부·도킹 단계는 `approach`(접근)와 `dock`(도킹)이다. `approach`는 주 엔진으로 목표 기체나 목표 도킹 포트 가까이 다가가 멈추고, `dock`은 RCS로 활성 기체의 도킹 포트를 목표 도킹 포트에 맞대어 결합한다. 두 단계 모두 활성 기체 전용이고, 먼저 `set_target`으로 목표를 정해야 한다. 도킹 포트는 활성 기체에서 200 m 안에서만 목표로 정할 수 있으므로, 그보다 멀면 먼저 그 포트가 있는 기체를 목표로 `approach`를 한다.
 
 계획은 이상이 생기면 스스로 끝난다. `abort_on`은 계획 전체에 하나 둔다(예: `{ "steps": [...], "abort_on": { "no_thrust": true } }`).
 
 | 종료 사유 | 언제 | `abort_on` |
 |---|---|---|
-| `vessel_destroyed` | 활성 기체가 파괴됨 | 늘 켜짐 |
-| `part_loss` | 활성 기체의 부품이 폭발하거나 관절이 부러져 떨어짐(스테이징 분리는 아님) | `part_loss`, 기본 켜짐 |
+| `vessel_destroyed` | 계획의 기체가 파괴됨 | 늘 켜짐 |
+| `part_loss` | 계획의 기체의 부품이 폭발하거나 관절이 부러져 떨어짐(스테이징 분리는 아님) | `part_loss`, 기본 켜짐 |
 | `no_thrust` | 스로틀이 0보다 큰데 켰던 엔진이 모두 꺼짐 | `no_thrust`, 기본 꺼짐 |
-| `overheat` | 활성 기체 부품의 온도 비율이 0.95 이상이 됨 | `overheat`, 기본 켜짐 |
+| `overheat` | 계획의 기체 부품의 온도 비율이 0.95 이상이 됨 | `overheat`, 기본 켜짐 |
 | `tumble` | 각속도 크기가 90°/s 이상인 상태가 0.5초 이어짐 | `tumble`, 기본 꺼짐 |
 | `flip` | 추력이 있고 동압이 2 kPa 이상인 프레임에서 받음각이 30° 이상인 상태가 1초 이어짐 | `flip`, 기본 꺼짐 |
-| `docked` | 계획이 실행되는 동안 활성 기체의 도킹 포트가 다른 기체와 결합함 | 늘 켜짐 |
+| `docked` | 계획이 실행되는 동안 계획의 기체의 도킹 포트가 다른 기체와 결합함 | 늘 켜짐 |
+| `vessel_change` | 게임의 활성 기체가 바뀜(누가 바꾸었든). 실행 중이거나 대기 중인 계획이 모두 끝난다. 결합 때문에 바뀐 것이면 결합한 기체에서 실행 중이던 계획은 `docked`로 끝난다 | 늘 켜짐 |
+| `start_failed` | 대기 계획이 시작하지 못함: 분리되기 전에 `start.separated_from` 부품이 파괴됨, `part_id` 부품이 파괴됨, 시작하려는 때 그 기체에 이미 계획이 실행 중 | 늘 켜짐 |
+| `out_of_range` | 계획의 기체가 물리 범위를 벗어남: 활성 기체에서 멀어 게임이 내렸거나 레일에 둠 | 늘 켜짐 |
 
 표에 없는 종료 사유도 있으며, `list_plan_fields`에서 본다.
 
 손실된 부품과 원인은 이벤트 `parts_lost`에, 조건이 맞은 값은 이벤트 `condition_met`에 남는다. 파괴된 활성 기체에는 계획을 제출할 수 없다(`not_ready`).
 
-유지 중인 자세는 `get_plan` `current`의 `hold`에 나오고, 풀리면 이벤트 `hold_released`에 사유가 남는다. 계획이 끝나면 늘 풀린다.
+유지 중인 자세는 `get_plan`의 `current`와 `plans`의 `hold`에 나오고, 풀리면 이벤트 `hold_released`에 사유가 남는다. 계획이 끝나면 늘 풀린다.
 
-`get_flight`는 기체를 바꾸지 않는다. Δv·연소 시간·스테이지 TWR은 게임 Δv 계산기의 값이며, 계산기가 아직 값을 내지 않았으면 `delta_v_ready`가 `false`이고 그 값들은 `null`이다.
+`get_flight`는 기체를 바꾸지 않는다. Δv·연소 시간·스테이지 TWR은 게임 Δv 계산기의 값이며, 계산기가 아직 값을 내지 않았으면 `delta_v_ready`가 `false`이고 그 값들은 `null`이다. 게임은 활성 기체의 Δv만 계산하므로 활성 기체가 아닌 기체도 `delta_v_ready`가 `false`다.
 
 `check_ship`은 기체를 바꾸지 않는다. 스테이지 값은 게임 Δv 계산기의 값이며, 다른 천체를 지정하면 점검하는 동안만 게임 Δv 창의 천체가 그 천체로 잠깐 바뀌었다가 원래 천체로 돌아온다.
 

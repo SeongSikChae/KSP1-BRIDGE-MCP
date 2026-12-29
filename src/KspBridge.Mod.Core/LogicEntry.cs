@@ -11,7 +11,7 @@ namespace KspBridge.Mod.Core
 {
     /// <summary>
     /// Logic generation entry. Builds the core (router, Coordinator, Controller, session), registers every
-    /// <see cref="IBridgeModule"/> in the generation, and on Stop ends the plan (reason reload), detaches control,
+    /// <see cref="IBridgeModule"/> in the generation, and on Stop ends every plan (reason reload), detaches control,
     /// releases all subscriptions, and hands state to the next generation.
     /// </summary>
     public sealed class LogicEntry : ILogic
@@ -39,7 +39,7 @@ namespace KspBridge.Mod.Core
             Events = new EventLog(Clock);
             Session = new FlightSession();
             Translation = new TranslationStatus();
-            Coordinator = new Coordinator(Steps, Events, Clock, ActiveVessel, Session.PlanBlockReason, () => Session.Id, Guards, Translation);
+            Coordinator = new Coordinator(Steps, Events, Clock, new GamePlanWorld(), Session.PlanBlockReason, () => Session.Id, Guards, Translation);
             Controller = new Controller(Coordinator);
             Subscriptions.Add(() => Controller.Detach());
 
@@ -71,7 +71,12 @@ namespace KspBridge.Mod.Core
         {
         }
 
-        public void FixedUpdate() => Coordinator.FixedUpdate();
+        public void FixedUpdate()
+        {
+            Coordinator.FixedUpdate();
+            // A part can move to another vessel object without a plan starting or ending.
+            Controller.Sync();
+        }
 
         public string Handle(string route, string body) => Router.Handle(route, body);
 
@@ -122,7 +127,5 @@ namespace KspBridge.Mod.Core
         }
 
         private static double Clock() => Planetarium.fetch != null ? Planetarium.GetUniversalTime() : 0;
-
-        private static Vessel ActiveVessel() => FlightGlobals.fetch != null ? FlightGlobals.ActiveVessel : null;
     }
 }

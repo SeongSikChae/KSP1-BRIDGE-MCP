@@ -10,30 +10,33 @@ namespace KspBridge.Mod.Modules.Control
         public const string EndKey = "throttle_cut";
 
         /// <summary>
-        /// FlightInputHandler.state is what the game carries from frame to frame (the full/cut throttle keys write it too);
-        /// ctrlState is what the vessel uses until the game copies the state over.
+        /// FlightInputHandler.state is what the game carries from frame to frame for the active vessel (the full/cut throttle keys
+        /// write it too), so only that vessel's value goes there; ctrlState is what the vessel uses, until the game copies the state
+        /// over when it is the active one.
         /// </summary>
         public static void Write(Vessel vessel, double value)
         {
-            FlightInputHandler.state.mainThrottle = (float)value;
+            if (FlightGlobals.fetch != null && vessel == FlightGlobals.ActiveVessel)
+                FlightInputHandler.state.mainThrottle = (float)value;
             vessel.ctrlState.mainThrottle = (float)value;
         }
 
         /// <summary>
-        /// Registers the end action of <paramref name="plan"/>: when it ends by a reason ThrottleRule cuts for and the active vessel is
-        /// still <paramref name="vessel"/>, the throttle goes to 0 (event throttle_cut with the reason and the value before).
+        /// Registers the end action of <paramref name="plan"/>: when it ends by a reason ThrottleRule cuts for, the throttle of the
+        /// vessel the plan is on then goes to 0 (event throttle_cut of the plan <paramref name="planId"/> with the reason and the
+        /// value before).
         /// </summary>
-        public static void CutAtEnd(IPlanScope plan, Vessel vessel, EventLog events)
-            => plan.AtEnd(EndKey, reason => Cut(vessel, reason, events));
+        public static void CutAtEnd(IPlanScope plan, EventLog events, int planId)
+            => plan.AtEnd(EndKey, reason => Cut(plan, reason, events, planId));
 
-        private static void Cut(Vessel vessel, string reason, EventLog events)
+        private static void Cut(IPlanScope plan, string reason, EventLog events, int planId)
         {
-            Vessel active = FlightGlobals.fetch != null ? FlightGlobals.ActiveVessel : null;
-            if (!ThrottleRule.ShouldCut(reason, active != null && active == vessel))
+            Vessel vessel = plan.Vessel;
+            if (!ThrottleRule.ShouldCut(reason, vessel != null))
                 return;
             double from = vessel.ctrlState.mainThrottle;
             Write(vessel, 0);
-            events.Add(EndKey, data: new Dictionary<string, object> { ["reason"] = reason, ["from"] = from });
+            events.Add(EndKey, planId, new Dictionary<string, object> { ["reason"] = reason, ["from"] = from });
         }
     }
 }

@@ -7,6 +7,7 @@ namespace KspBridge.Mod.Core.Tests
     [TestClass]
     public sealed class CoordinatorTests
     {
+        private readonly FakePlanWorld world = new FakePlanWorld();
         private double ut;
         private string block;
         private int session = 1;
@@ -25,7 +26,7 @@ namespace KspBridge.Mod.Core.Tests
             registry.Add(new ScopeStepType());
             ScopeStepType.Reset();
             events = new EventLog(() => ut);
-            coordinator = new Coordinator(registry, events, () => ut, () => null, () => block, () => session);
+            coordinator = new Coordinator(registry, events, () => ut, world, () => block, () => session);
             coordinator.PlanStarted += () => started++;
             coordinator.PlanEnded += r => ended.Add(r);
         }
@@ -108,7 +109,7 @@ namespace KspBridge.Mod.Core.Tests
             Run(0.1);
             FakeStepType.Last.ThrowOnControl = true;
 
-            coordinator.Control(null);
+            coordinator.Control(world.Active, null);
             Run(0.2);
 
             Assert.AreEqual(EndReasons.StepFailed, coordinator.LastSummary["end_reason"]);
@@ -141,7 +142,7 @@ namespace KspBridge.Mod.Core.Tests
                 asked.Add(at);
                 return running;
             });
-            return new Coordinator(registry, events, () => ut, () => null, () => block, () => session, null, status);
+            return new Coordinator(registry, events, () => ut, world, () => block, () => session, null, status);
         }
 
         // R01-R26 / R01-A33
@@ -334,24 +335,24 @@ namespace KspBridge.Mod.Core.Tests
             ScopeStepType.OnControl = () => calls.Add("step");
             coordinator.Submit(Plan(ScopeStep(), ScopeStep(), Step(60)), replace: false);
 
-            coordinator.Control(null);
+            coordinator.Control(world.Active, null);
             Assert.AreEqual(0, calls.Count, "no hold yet and the first step has not begun");
 
             Frame();   // step 0 begins and completes
-            coordinator.Control(null);   // between steps
+            coordinator.Control(world.Active, null);   // between steps
             CollectionAssert.AreEqual(new[] { "hold" }, calls);
 
             calls.Clear();
             ScopeStepType.Finish = false;
             Frame();   // step 1 begins and keeps running
-            coordinator.Control(null);
+            coordinator.Control(world.Active, null);
             CollectionAssert.AreEqual(new[] { "hold", "step" }, calls);
 
             calls.Clear();
             ScopeStepType.Finish = true;
             Frame();
             Frame();   // the plain step runs
-            coordinator.Control(null);
+            coordinator.Control(world.Active, null);
             CollectionAssert.AreEqual(new[] { "hold" }, calls);
         }
 
@@ -401,11 +402,11 @@ namespace KspBridge.Mod.Core.Tests
             ScopeStepType.OnBegin = c => c.Plan.SetHold(hold, "x");
             coordinator.Submit(Plan(ScopeStep(), Step(60)), replace: false);
             Run(1);
-            coordinator.Control(null);
+            coordinator.Control(world.Active, null);
             Assert.AreEqual(1, hold.Calls);
 
             coordinator.Abort(reason, null);
-            coordinator.Control(null);
+            coordinator.Control(world.Active, null);
 
             Assert.AreEqual(1, hold.Calls);
             CollectionAssert.AreEqual(new[] { reason + ":a" }, HoldReleases());
@@ -466,7 +467,7 @@ namespace KspBridge.Mod.Core.Tests
             Run(1);
             hold.OnControl = () => throw new System.InvalidOperationException("boom");
 
-            coordinator.Control(null);
+            coordinator.Control(world.Active, null);
             Frame();
 
             Assert.AreEqual(EndReasons.StepFailed, coordinator.LastSummary["end_reason"]);
@@ -486,7 +487,7 @@ namespace KspBridge.Mod.Core.Tests
             coordinator.Submit(Plan(ScopeStep(), ScopeStep()), replace: false);
             Frame();
 
-            coordinator.Control(null);   // step 0 is done, step 1 has not begun
+            coordinator.Control(world.Active, null);   // step 0 is done, step 1 has not begun
             Frame();
 
             Assert.AreEqual(1, begun);

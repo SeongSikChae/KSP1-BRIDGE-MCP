@@ -11,12 +11,10 @@ namespace KspBridge.Mod.Modules.Docking
         {
             EventLog events = context.Events;
             context.AddStepType(new ApproachStepType(events,
-                step => new GameApproachWorld(ControlStep.RequireVessel(step), events)));
+                step => new GameApproachWorld(ControlStep.RequireVessel(step), events, step.PlanId)));
             context.AddStepType(new DockStepType(step => new GameDockWorld(ControlStep.RequireVessel(step))));
 
-            DockedWatch docked = new DockedWatch(context.Coordinator, events, context.Log);
-            docked.Subscribe(context.Subscriptions);
-            context.AddGuard(docked);
+            new DockedWatch(context.Coordinator, events, context.Log).Subscribe(context.Subscriptions);
         }
     }
 }

@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace KspBridge.Mod.Core
 {
     /// <summary>
-    /// Tracks scene loads and flight identity. A scene load or an active-vessel change ends the running plan with a reason
-    /// and starts a new session id, so status never shows a previous flight's plan.
+    /// Tracks scene loads and flight identity. A scene load or an active-vessel change ends every running or waiting plan with
+    /// a reason and starts a new session id, so status never shows a previous flight's plan.
     /// HighLogic.LoadScene sets LoadedScene at request time, so a load counts as finished only on the requested scene's
     /// ready signal (FLIGHT: onFlightReady; others: onLevelWasLoadedGUIReady).
     /// The space center stays not ready for a while after that signal: stock places the landed-vessel markers 14 frames
@@ -125,8 +125,7 @@ namespace KspBridge.Mod.Core
 
         private void OnVesselChange(Vessel vessel)
         {
-            if (coordinator != null && coordinator.Running)
-                coordinator.Abort(EndReasons.VesselChange, "active vessel changed to " + (vessel != null ? vessel.GetDisplayName() : "none"));
+            coordinator?.Abort(EndReasons.VesselChange, "active vessel changed to " + (vessel != null ? vessel.GetDisplayName() : "none"));
             Id++;
         }
 

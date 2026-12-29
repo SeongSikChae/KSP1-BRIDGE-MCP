@@ -7,11 +7,11 @@ using System.Collections.Generic;
 namespace KspBridge.Mod.Modules.Docking
 {
     /// <summary>
-    /// Ends the running plan when a docking port of the active vessel docks to another vessel, whatever step is running, and
-    /// records the event docked. It ends the plan inside the game's coupling event: by the next physics frame the plan would
-    /// already have ended with vessel_change when the docking changed the active vessel.
+    /// Ends the plans running on the two vessels of a docking, whatever step they run, and records the event docked for each. It
+    /// ends them inside the game's coupling event: by the next physics frame a plan would already have ended with vessel_change
+    /// when the docking changed the active vessel.
     /// </summary>
-    internal sealed class DockedWatch : IPlanGuard
+    internal sealed class DockedWatch
     {
         /// <summary>The plan end reason and the event type.</summary>
         public const string Docked = "docked";
@@ -20,7 +20,6 @@ namespace KspBridge.Mod.Modules.Docking
         private readonly EventLog events;
         private readonly Action<string> log;
         private readonly DockedPairing pairing = new DockedPairing();
-        private int? planId;
 
         public DockedWatch(ICoordinator coordinator, EventLog events, Action<string> log)
         {
@@ -28,17 +27,6 @@ namespace KspBridge.Mod.Modules.Docking
             this.events = events;
             this.log = log;
         }
-
-        public IReadOnlyList<GuardOption> Options => Array.Empty<GuardOption>();
-
-        public int Priority => 0;
-
-        public void Start(int plan) => planId = plan;
-
-        /// <summary>Never trips: the game events end the plan themselves.</summary>
-        public GuardTrip Check(Func<string, bool> enabled) => null;
-
-        public void Stop() => planId = null;
 
         public void Subscribe(Subscriptions subscriptions)
         {
@@ -49,13 +37,14 @@ namespace KspBridge.Mod.Modules.Docking
         }
 
         /// <summary>The game is about to dock two vessels.</summary>
-        /// <param name="readValues">Reads the vessels, given the id of the one that is not active.</param>
-        public void VesselsDocking(uint activeVesselId, uint dockerVesselId, uint nodeVesselId, Func<uint, DockingValues> readValues)
-            => pairing.Announce(activeVesselId, dockerVesselId, nodeVesselId, otherVesselId =>
+        /// <param name="readValues">Reads what a vessel (first id) sees of the one it docks to (second id).</param>
+        public void VesselsDocking(uint activeVesselId, uint dockerVesselId, uint nodeVesselId,
+            Func<uint, uint, DockingValues> readValues)
+            => pairing.Announce(activeVesselId, dockerVesselId, nodeVesselId, (ownVesselId, otherVesselId) =>
             {
                 try
                 {
-                    return readValues(otherVesselId);
+                    return readValues(ownVesselId, otherVesselId);
                 }
                 catch (Exception ex)
                 {
@@ -68,13 +57,15 @@ namespace KspBridge.Mod.Modules.Docking
         /// <summary>The game is about to join two parts; their vessels are still apart.</summary>
         public void PartsCoupling(CoupledPart from, CoupledPart to)
         {
-            Docking docking = pairing.Couple(from, to);
-            if (docking == null || !coordinator.Running)
-                return;
-            Dictionary<string, object> data = docking.ToEvent();
-            if (data != null)
-                events.Add(Docked, planId, data);
-            coordinator.Abort(Docked, docking.Describe());
+            foreach (Docking docking in pairing.Couple(from, to))
+            {
+                if (!(coordinator.RunningPlanOn(docking.VesselId) is int planId))
+                    continue;
+                Dictionary<string, object> data = docking.ToEvent();
+                if (data != null)
+                    events.Add(Docked, planId, data);
+                coordinator.End(planId, Docked, docking.Describe());
+            }
         }
 
         private void OnVesselDocking(uint dockerVesselId, uint nodeVesselId) => KeepFromGame(() =>
@@ -82,8 +73,7 @@ namespace KspBridge.Mod.Modules.Docking
             Vessel active = FlightGlobals.ActiveVessel;
             if (active == null)
                 return;
-            VesselsDocking(active.persistentId, dockerVesselId, nodeVesselId,
-                otherVesselId => ReadValues(active, otherVesselId));
+            VesselsDocking(active.persistentId, dockerVesselId, nodeVesselId, ReadValues);
         });
 
         private void OnPartCouple(GameEvents.FromToAction<Part, Part> coupling)
@@ -104,16 +94,22 @@ namespace KspBridge.Mod.Modules.Docking
 
         private static CoupledPart Side(Part part) => new CoupledPart(part.vessel.persistentId, part.persistentId);
 
-        private static DockingValues ReadValues(Vessel active, uint otherVesselId)
+        private static DockingValues ReadValues(uint ownVesselId, uint otherVesselId)
         {
-            foreach (Vessel other in FlightGlobals.Vessels)
+            Vessel own = Find(ownVesselId);
+            Vessel other = Find(otherVesselId);
+            Vec relativeVelocity = TargetAccess.AbsoluteVelocity(own) - TargetAccess.AbsoluteVelocity(other);
+            return new DockingValues(other.GetDisplayName(), relativeVelocity.Length);
+        }
+
+        private static Vessel Find(uint vesselId)
+        {
+            foreach (Vessel vessel in FlightGlobals.Vessels)
             {
-                if (other == null || other.persistentId != otherVesselId)
-                    continue;
-                Vec relativeVelocity = TargetAccess.AbsoluteVelocity(active) - TargetAccess.AbsoluteVelocity(other);
-                return new DockingValues(other.GetDisplayName(), relativeVelocity.Length);
+                if (vessel != null && vessel.persistentId == vesselId)
+                    return vessel;
             }
-            throw new InvalidOperationException("no vessel with id " + otherVesselId);
+            throw new InvalidOperationException("no vessel with id " + vesselId);
         }
     }
 }

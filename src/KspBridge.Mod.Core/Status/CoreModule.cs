@@ -18,20 +18,35 @@ namespace KspBridge.Mod.Core
         {
             router.Add("core/status", _ => Status());
             router.Add("core/plan.submit", args => logic.Coordinator.Submit(args.Obj("plan", required: true), args.Bool("replace")));
-            router.Add("core/plan.get", _ => PlanGet());
-            router.Add("core/plan.abort", args => logic.Coordinator.Abort(EndReasons.PlannerAbort, args.Str("reason", "aborted by planner"))
-                                                 ?? throw BridgeException.BadRequest("no plan is running"));
+            router.Add("core/plan.get", _ => PlanGet(logic.Coordinator));
+            router.Add("core/plan.abort", args => PlanAbort(logic.Coordinator, args));
             router.Add("core/events", EventsSince);
             router.Add("core/step_types", _ => logic.Steps.Types
                 .Select(t => (object)new Dictionary<string, object> { ["name"] = t.Name, ["description"] = t.Describe() }).ToList());
         }
 
-        private object PlanGet()
+        internal static Dictionary<string, object> PlanGet(Coordinator coordinator)
             => new Dictionary<string, object>
             {
-                ["current"] = logic.Coordinator.CurrentSummaryWithProgress(),
-                ["last"] = logic.Coordinator.LastSummary,
+                ["current"] = coordinator.CurrentSummaryWithProgress(),
+                ["last"] = coordinator.LastSummary,
+                ["plans"] = coordinator.PlanListWithProgress(),
             };
+
+        /// <summary>Ends the plan named by plan_id, or every running or waiting plan when it is left out.</summary>
+        internal static Dictionary<string, object> PlanAbort(Coordinator coordinator, Dictionary<string, object> args)
+        {
+            string reason = args.Str("reason", "aborted by planner");
+            if (!args.TryGetValue("plan_id", out object given) || given == null)
+            {
+                return coordinator.Abort(EndReasons.PlannerAbort, reason)
+                    ?? throw BridgeException.BadRequest("no plan is running or waiting");
+            }
+            if (!(given is double number && number >= 1 && number == Math.Floor(number)))
+                throw BridgeException.BadRequest("'plan_id' must be an integer of 1 or more");
+            return (number <= int.MaxValue ? coordinator.AbortPlan((int)number, EndReasons.PlannerAbort, reason) : null)
+                ?? throw BridgeException.BadRequest("no running or waiting plan has the id " + number.ToString(CultureInfo.InvariantCulture));
+        }
 
         private object EventsSince(Dictionary<string, object> args)
         {
@@ -44,12 +59,13 @@ namespace KspBridge.Mod.Core
             };
         }
 
-        /// <summary>Plan shown in status: the running plan, or the last one if it ran in the current flight session.</summary>
+        /// <summary>
+        /// Plan shown in status: the plan running on the active vessel, or the last ended one if it ran in the current flight
+        /// session.
+        /// </summary>
         internal object StatusPlan()
         {
-            Dictionary<string, object> plan = logic.Coordinator.CurrentSummary;
-            if (plan == null && logic.Coordinator.LastSummary != null && logic.Coordinator.LastSession == logic.Session.Id)
-                plan = logic.Coordinator.LastSummary;
+            Dictionary<string, object> plan = logic.Coordinator.StatusSummary(logic.Session.Id);
             if (plan == null)
                 return null;
             return new Dictionary<string, object>

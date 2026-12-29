@@ -3,9 +3,14 @@ namespace KspBridge.Server.Modules.Core
     /// <summary>Items of list_plan_fields: plan response fields, plan end reasons and abort_on keys.</summary>
     internal static class PlanFieldItems
     {
-        private const string PlanField = "Plan field (get_plan's current and last, and the submit_plan answer): ";
-        private const string Progress = "Progress value of the running plan (get_plan's current and the submit_plan answer): ";
-        private const string BeforeStep = "null until the current step begins (right after submit and between steps).";
+        private const string PlanField =
+            "Plan field (every plan summary: get_plan's current, last and plans, and the submit_plan, submit_wait and abort_plan " +
+            "answers): ";
+        private const string Progress =
+            "Progress value of a plan that has not ended (get_plan's current and plans, and the submit_plan and submit_wait " +
+            "answers): ";
+        private const string BeforeStep =
+            "null until the current step begins (right after submit, between steps and while the plan is waiting).";
 
         public static IReadOnlyList<ListItem> All { get; } =
         [
@@ -14,8 +19,9 @@ namespace KspBridge.Server.Modules.Core
                 "counted from 0, of its current step in steps, and step_type is that step's type. In a completed plan " +
                 "step_index equals step_count and step_type is null."),
             new("state",
-                "Appears in two places. State of a plan (get_plan's current and last, and the submit_plan answer): pending, " +
-                "running, completed or aborted. State of each step in steps: pending, running, done, failed or aborted."),
+                "Appears in two places. State of a plan (every plan summary): waiting (the start condition is not met yet, so no " +
+                "step has started), pending, running, completed or aborted. State of each step in steps: pending, running, done, " +
+                "failed or aborted."),
             new("end_reason",
                 PlanField + "why the plan ended, as one of the end reason items of this list; null while the plan has not ended."),
             new("end_detail",
@@ -24,21 +30,48 @@ namespace KspBridge.Server.Modules.Core
             new("abort_on",
                 PlanField + "which safety aborts the plan has on, as true or false for each abort_on key item of this list. " +
                 "The same name is the optional member of the plan object that turns them on or off."),
+            new("part_id",
+                PlanField + "the part_id the plan was submitted with, null when none. As a member of the plan object: the id " +
+                "(get_parts id) of a part of the vessel the plan is for; the plan's vessel stays the one that part belongs to when " +
+                "vessels split or join. Without it the plan is for the vessel active at submit."),
+            new("start",
+                PlanField + "the start condition the plan was submitted with ({separated_from}), null when none. As a member of " +
+                "the plan object, given only with part_id: the plan stays in state waiting until the part_id part and the " +
+                "separated_from part are in different vessels and the plan's vessel is controllable."),
+            new("separated_from",
+                "Member of start: the id of the reference part; the plan starts after the part_id part and this part are in " +
+                "different vessels. It cannot be the part_id part."),
+            new("vessel", PlanField + "the name of the plan's vessel; in an ended plan, the name when it ended."),
+            new("vessel_id",
+                PlanField + "the game's id of the plan's vessel (0..4294967295); in an ended plan, the id when it ended."),
 
             new("completed", "End reason: every step finished, so the plan ran to its end."),
             new("planner_abort",
-                "End reason: the planner ended the plan, with abort_plan or by submitting a new plan with replace=true while " +
-                "this one was running."),
+                "End reason: the planner ended the plan, with abort_plan or by submitting a new plan with replace=true that " +
+                "replaced it."),
             new("step_failed",
                 "End reason: a step could not go on because it reported a failure or an error occurred while the plan ran it."),
             new("timeout", "End reason: a step ran longer than its timeout_s."),
-            new("reload", "End reason: the mod logic that was running the plan was stopped, as when the mod is reloaded."),
-            new("vessel_change", "End reason: the game's active vessel changed while the plan was running."),
+            new("reload",
+                "End reason: the mod logic that held the plan, running or waiting, was stopped, as when the mod is reloaded."),
+            new("vessel_change",
+                "End reason: the game's active vessel changed, for whatever reason (including a switch the game makes by itself " +
+                "after a separation); every running and waiting plan ends with it. After a docking, a plan running on a joined " +
+                "vessel ends with docked instead."),
             new("docked",
-                "End reason: a docking port of the active vessel docked to another vessel while the plan was running, whether or " +
-                "not that changed the active vessel. The event docked, recorded before the plan ended, tells which ports and " +
-                "vessels joined."),
-            new("scene_change", "End reason: the game was asked to load another scene while the plan was running."),
+                "End reason: a docking port of the plan's vessel docked to another vessel while the plan was running, whether or " +
+                "not that changed the active vessel; when both vessels run a plan, both end with it. The event docked, recorded " +
+                "before the plan ended, tells which ports and vessels joined."),
+            new("scene_change",
+                "End reason: the game was asked to load another scene while the plan was running or waiting."),
+            new("start_failed",
+                "End reason: a waiting plan ended without starting: the separated_from part was destroyed before the separation, " +
+                "the part_id part was destroyed, or its vessel already ran a plan when it was to start; end_detail says which, " +
+                "with the part id or that plan's number. It does not set the throttle to 0."),
+            new("out_of_range",
+                "End reason: the plan's vessel left the physics range: it is so far from the active vessel that the game unloaded " +
+                "it or put it on rails (being on rails together with the active vessel during rails warp or a vessel switch does " +
+                "not count). end_detail gives the distance from the active vessel. It does not set the throttle to 0."),
             new("new_flight",
                 "End reason: while in flight, the game was asked to load the flight scene again, starting a new flight."),
             new("vessel_destroyed", "End reason: the vessel was destroyed. This safety abort is always on."),
@@ -51,7 +84,7 @@ namespace KspBridge.Server.Modules.Core
                 "whether that ends the plan; off by default so a plan can wait for burnout and stage, turn it on with " +
                 "abort_on={\"no_thrust\":true}."),
             new("overheat",
-                "Appears in two places. End reason: a part of the active vessel entered the overheat critical state (its " +
+                "Appears in two places. End reason: a part of the plan's vessel entered the overheat critical state (its " +
                 "temperature ratio reached 0.95 or more), so the plan ended on the frame of that overheat_critical enter event; " +
                 "end_detail names the part, with its part_id, its temperature ratio and whether that ratio is the internal or " +
                 "the skin one, for the part with the highest ratio among those that entered on that frame. abort_on key: " +

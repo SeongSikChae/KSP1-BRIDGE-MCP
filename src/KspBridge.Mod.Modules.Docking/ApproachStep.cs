@@ -24,8 +24,8 @@ namespace KspBridge.Mod.Modules.Docking
         public string Name => TypeName;
 
         public string Describe()
-            => "Fly close to the target vessel or docking port with the main engines and stop there. Set the target first with " +
-               "set_target (a vessel or a docking port). Optional params: distance_m (stopping distance, > 0, default 50) and " +
+            => "Fly close to the target vessel or docking port with the main engines and stop there. " +
+               ActiveVesselStepText.Requirement + "Set the target first with set_target (a vessel or a docking port). Optional params: distance_m (stopping distance, > 0, default 50) and " +
                "max_speed_mps (limit of the closing speed, > 0, default 5; the step keeps it at most 0.5 m/s above this, slowing " +
                "down first when it starts faster). For a docking port it goes to the point distance_m in front of the port along " +
                "its axis; for a vessel it goes toward the vessel. Turns SAS off; the step steers and sets the throttle until it " +
@@ -44,7 +44,7 @@ namespace KspBridge.Mod.Modules.Docking
         public IStepRun Create(Dictionary<string, object> parameters)
             => new ApproachRun(events, worldOf, ApproachArgs.Read(parameters));
 
-        private sealed class ApproachRun : IStepRun, IStepProgress
+        private sealed class ApproachRun : IStepRun, IStepProgress, IActiveVesselStep
         {
             private readonly EventLog events;
             private readonly Func<StepContext, IApproachWorld> worldOf;
@@ -62,6 +62,8 @@ namespace KspBridge.Mod.Modules.Docking
                 this.worldOf = worldOf;
                 logic = new ApproachLogic(args);
             }
+
+            public bool RequiresActiveVessel => true;
 
             public void Begin(StepContext context)
             {

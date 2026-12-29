@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace KspBridge.Mod.Modules.Flight
 {
-    /// <summary>Reads the active vessel's communication state from the game into the pure <see cref="CommFacts"/> (KSP side).</summary>
+    /// <summary>Reads a vessel's communication state from the game into the pure <see cref="CommFacts"/> (KSP side).</summary>
     public static class CommSnapshot
     {
         public static CommFacts Take(Vessel v)

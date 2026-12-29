@@ -1,4 +1,5 @@
 using KspBridge.Mod.Core;
+using System;
 
 namespace KspBridge.Mod.Modules.Condition
 {
@@ -10,8 +11,18 @@ namespace KspBridge.Mod.Modules.Condition
         public void Register(ModuleContext context)
         {
             context.AddStepType(new WaitUntilStepType(context.Events));
-            context.AddGuard(new LossGuard(context.Subscriptions, context.Events));
-            context.AddGuard(new NoThrustGuard());
+            LossEvents losses = new LossEvents();
+            losses.Subscribe(context.Subscriptions);
+            context.AddGuard(LossGuard.Keys, 0, LossGuards(losses, context.Events));
+            context.AddGuard(NoThrustGuard.Keys, 1, NoThrustGuards(ReadEngines));
         }
+
+        internal static Func<IGuardedPlan, IPlanGuard> LossGuards(LossEvents source, EventLog events)
+            => plan => new LossGuard(source, events, () => plan.Vessel);
+
+        internal static Func<IGuardedPlan, IPlanGuard> NoThrustGuards(Func<Vessel, EngineState?> read)
+            => plan => new NoThrustGuard(() => plan.Vessel, read);
+
+        internal static EngineState? ReadEngines(Vessel vessel) => vessel == null ? (EngineState?)null : EngineReader.Read(vessel);
     }
 }

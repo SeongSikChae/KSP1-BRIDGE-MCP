@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_06 get_flight의 part_id와 조회 목록·도구 설명</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_06 get_flight의 part_id와 조회 목록·도구 설명</h1>
+
+<div class="summary">
+  <p><strong>검증 방법 표의 10줄이 모두 통과했고(R02-A65는 이 태스크 몫만), 전체 빌드와 시험 2153건도 통과했다. 게임과 MCP 클라이언트에서의 동작은 실행하지 않았다.</strong></p>
+  <p class="counts"><span class="pass">통과 2</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_06</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-30</td></tr>
+  <tr><th>확인한 커밋</th><td>ee755a4 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A65</td><td>형식에 맞지 않는 <code>part_id</code>는 <code>bad_request</code>다(이 태스크 몫. 로드된 기체에 없는 부품과 <code>part_id</code>를 주지 않은 때는 <code>T02_07</code>).</td><td class="pass">통과</td><td>파서 시험과 서버 시험이 통과했고, 표의 입력 값과 서버 호출 넷(생략, <code>5</code>, <code>1.5</code>, <code>"abc"</code>)이 모두 단언에 있다.</td></tr>
+  <tr><td>R02-A68</td><td>더한 입력과 필드와 값의 뜻을 도구 설명과 조회 목록에서 읽을 수 있고, 이 스펙의 동작과 어긋나는 문장이 없다.</td><td class="pass">통과</td><td>표의 단위 시험이 통과했고, 태스크 표 1~5의 62줄을 빌드한 어셈블리의 문자열과 따로 대조해 빠진 줄이 없었다. 검색 68줄에 새 동작과 어긋나는 문장이 없었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R02-A65</b> 형식에 맞지 않는 part_id</summary>
+  <p><code>FlightArgsTests</code> 3건이 통과했다. 키 없음과 <code>null</code>은 <code>null</code>, <code>"7"</code>, <code>true</code>, 1.5, -1, 4294967296, <code>NaN</code>, 배열은 <code>bad_request</code>와 정한 메시지였다.</p>
+  <p><code>FlightToolsTests</code> 2건이 통과했다. 생략하면 <code>part_id</code> 키가 없고, 준 값은 <code>{"part_id":값}</code> 모양 그대로 Mod로 간다. <code>Server.Tests</code>에 <code>Flight</code> 참조가 있다.</p>
+  <p>태스크 단계 1의 <code>DeltaVReadinessTests</code> 3건도 통과했다. <code>FlightModule.Get</code>이 파서, 비행 준비 판정, 부품의 기체 고르기, 상태와 통신 읽기 순서로 같은 기체를 넘기는 것은 코드로 읽었다.</p>
+</details>
+<details>
+  <summary><b>R02-A68</b> 조회 목록(표 3~5)</summary>
+  <p><code>ListTextTests</code> 4건이 통과했다. 계획 필드 이름은 tool-guide/<code>C01-I1</code>의 32개에 7개를 더한 39개, <code>plan_id</code>가 없다고 적는 이벤트는 <code>logic_started</code> 하나, <code>active vessel</code>이 남은 항목은 표의 일곱, 옛 말 세 가지는 0건이다.</p>
+  <p>표 3~5의 줄마다 시험의 단언 문자열과 대상 항목을 대조했다. 상수를 쓰는 항목은 P1 8개, P2 7개, P3 4개로 시험이 든 것과 같고, 이벤트 항목 89개와 비행 필드 82개의 수는 그대로다.</p>
+</details>
+<details>
+  <summary><b>R02-A68</b> 도구 설명(표 1)</summary>
+  <p><code>ToolDescriptions_SayHowToUseThePlanInputs</code>가 통과했다. T1~T12의 글이 그 자리에 있고, 표의 "지금" 문장(T1, T4, T5, T6, T7, T9, T12)은 없다.</p>
+  <p><code>get_status</code>, <code>submit_plan</code>, <code>get_plan</code>, <code>abort_plan</code>, <code>get_flight</code>, <code>submit_wait</code>의 설명 전문을 읽었다. 이어 붙은 문장이나 빠진 공백, 뜻이 어긋나는 옛 문장은 없었다.</p>
+</details>
+<details>
+  <summary><b>R02-A68</b> 단계 설명(표 2)</summary>
+  <p>Ascent, Maneuver, Docking, Measure, Warp, Control, Condition의 <code>StepDescriptionTests</code>가 통과했다. 활성 전용 여덟 단계는 [활성] 문장이 첫 문장 바로 뒤에 한 번씩 있고, <code>warp</code>는 [레일] 문장이 그 바로 뒤에 있다.</p>
+  <p><code>WaitModule.cs</code>의 <code>grep -n "active vessel"</code>은 0줄이었다. 단계 설명 15개의 전문을 읽었고 어긋나는 문장은 없었다.</p>
+</details>
+<details>
+  <summary><b>R02-A68</b> 그 밖의 도구 설명(검색 P)</summary>
+  <p>저장소 루트에서 태스크의 검색을 돌려 68줄이 걸렸다. 코드 4줄을 빼면 표 1의 바꿀 글이거나 "그대로" 표의 것이었고, "그대로" 표의 까닭이 그 문장에 맞지 않는 줄은 없었다.</p>
+  <p><code>submit_plan</code>의 첫 문장, 전제 문장, 끝 문장들과 <code>get_plan</code>의 끝 문장은 "CoreTools.cs의 T1~T7 밖 줄"의 "걸린 말" 칸에 이름이 없다. 그 파일의 T1~T7 밖 줄이라 그 줄에 든다고 보았고, 문장마다 새 동작과 맞는 것을 확인했다. 파괴된 활성 기체에서는 <code>part_id</code>를 주어도 제출이 <code>not_ready</code>인 것은 <code>Coordinator.Submit</code>과 <code>FlightSession</code>을 읽어 확인했다.</p>
+  <p><code>list_plan_fields</code> 설명의 "get_plan and submit_plan"은 <code>abort_plan</code>과 <code>submit_wait</code>의 답을 말하지 않는다. 틀린 말은 아니며 표 1이 바꾸지 않는다고 정한 설명이다.</p>
+</details>
+<details>
+  <summary><b>태스크 단계의 확인</b> ReadMe</summary>
+  <p>단계 6 표의 11줄이 모두 <code>ReadMe.md</code>의 변경에 있다. 남은 <code>활성 기체</code> 줄을 하나씩 읽었고 새 동작과 어긋나는 줄은 없었다. <code>docs/features/</code>는 바뀌지 않았다.</p>
+</details>
+<details>
+  <summary><b>태스크 표 밖의 변경</b></summary>
+  <p><code>WaitUntilStep</code>의 실패 메시지가 "there is no vessel for this plan"으로 바뀌었다. <code>C02</code> "호환 규칙"이 허용하는 <code>end_detail</code> 문장 변경이다. [활성] 문장의 상수는 <code>ModuleApi.cs</code>에 더해졌고, <code>FlightReport.cs</code>는 주석만 바뀌었다.</p>
+  <p><code>git diff --check</code>가 <code>PlanFieldItems.cs</code>의 상수 선언 세 줄에 줄 끝 공백을 알렸다. 문자열 값에는 들지 않는다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code></td><td>7초</td><td>종료 0, 오류 0, 경고 NU1903 2건</td></tr>
+  <tr><td><code>dotnet test KspBridge.slnx</code></td><td>3분 50초</td><td>종료 0, 어셈블리 17개, 통과 2153, 실패 0, 건너뜀 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>게임 객체를 다루는 줄(<code>part_id</code>의 기체 고르기, 활성이 아닌 기체의 Δv 표시)은 단위 시험이 닿지 않아 실행하지 않았다. <code>R02-A64</code>~<code>R02-A66</code>의 게임 확인은 <code>T02_07</code>이 한다.</li>
+  <li>MCP 클라이언트에서 새 글과 <code>part_id</code> 입력이 보이는지는 태스크 "위험"대로 판정하지 않았다. <code>T02_07</code>의 배포 뒤 확인 몫이다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 .NET SDK로 돌렸다. 게임은 켜지 않았고 배포하지 않았다.</li>
+    <li>코드, 시험, <code>ReadMe.md</code>는 고치지 않았다. 설명 문자열을 뽑아 대조한 임시 프로그램은 저장소 밖에 두었다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

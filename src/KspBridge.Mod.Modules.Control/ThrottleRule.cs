@@ -7,12 +7,13 @@ namespace KspBridge.Mod.Modules.Control
     {
         /// <summary>
         /// The plan did not complete and its vessel is still there: abort, step failure, timeout, reload, part loss, no thrust,
-        /// overheat, tumble or flip. A scene change, a new flight, a vessel change and a destroyed vessel leave the throttle alone.
-        /// The last three are reasons of the monitor module, not of the core, so they are written as text here.
+        /// overheat, tumble or flip. A scene change, a new flight, a vessel change, a destroyed vessel, docked, out_of_range and
+        /// start_failed leave the throttle alone. overheat, tumble and flip are reasons of the monitor module, not of the core, so
+        /// they are written as text here.
         /// </summary>
-        public static bool ShouldCut(string endReason, bool sameVessel)
+        public static bool ShouldCut(string endReason, bool vesselPresent)
         {
-            if (!sameVessel)
+            if (!vesselPresent)
                 return false;
             switch (endReason)
             {

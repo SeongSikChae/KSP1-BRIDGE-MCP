@@ -19,6 +19,9 @@ namespace KspBridge.Mod.Modules.Warp
         public const string GameSetting = "game_setting";
         public const string UnknownReason = "unknown";
 
+        /// <summary>A plan runs on another vessel, which rails would put out of the physics too.</summary>
+        public const string OtherVesselPlan = "other_vessel_plan";
+
         /// <summary>
         /// Physics frames from the start of the step in which rails are not entered (D017). The game judges acceleration by its mean
         /// over 20 frames (decompiled Vessel.accelSmoothingLength), so thrust that began just before the step does not show yet, and
@@ -35,12 +38,15 @@ namespace KspBridge.Mod.Modules.Warp
         private bool arrived;
         private int frames;
         private readonly WarpApplier applier;
+        private readonly Func<bool> blockedByPlan;
 
-        public WarpSession(IWarpGame game, WarpArgs args)
+        /// <param name="blockedByPlan">Whether a plan now rules rails warp out; null for never.</param>
+        public WarpSession(IWarpGame game, WarpArgs args, Func<bool> blockedByPlan = null)
         {
             this.game = game;
             this.args = args;
-            applier = new WarpApplier(game);
+            this.blockedByPlan = blockedByPlan;
+            applier = new WarpApplier(game, blockedByPlan);
         }
 
         public double TargetUt { get; private set; }
@@ -138,7 +144,13 @@ namespace KspBridge.Mod.Modules.Warp
             int wanted = WarpRule.RailsWanted(remaining, game.SoiSeconds(ut), game.RailsRates, args.MaxRate);
             int limit = wanted;
             string reason = null;
-            if (!game.RailsAllowed)
+            // Before the rails in effect are kept: a plan that has started running takes them away.
+            if (blockedByPlan != null && blockedByPlan())
+            {
+                limit = 0;
+                reason = OtherVesselPlan;
+            }
+            else if (!game.RailsAllowed)
             {
                 limit = 0;
                 reason = GameSetting;

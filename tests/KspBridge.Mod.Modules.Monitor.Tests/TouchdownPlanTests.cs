@@ -1,4 +1,5 @@
 using KspBridge.Mod.Core;
+using KspBridge.Mod.Core.Tests;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
@@ -10,6 +11,7 @@ namespace KspBridge.Mod.Modules.Monitor.Tests
     [TestClass]
     public sealed class TouchdownPlanTests
     {
+        private readonly FakePlanWorld world = new FakePlanWorld();
         private double ut;
         private string situation;
         private StubStepType step;
@@ -27,7 +29,7 @@ namespace KspBridge.Mod.Modules.Monitor.Tests
             events = new EventLog(() => ut);
             guards = new GuardRegistry();
             guards.Add(new TouchdownGuard(events, () => new TouchdownFrame(situation, "Kerbin", 1, 190, 5, -5)));
-            coordinator = new Coordinator(registry, events, () => ut, () => null, () => null, () => 1, guards);
+            coordinator = new Coordinator(registry, events, () => ut, world, () => null, () => 1, guards);
         }
 
         private static string Step(string extra = "") => "{\"type\":\"stub\"" + extra + "}";

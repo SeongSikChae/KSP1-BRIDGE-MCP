@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace KspBridge.Mod.Modules.Monitor
 {
-    /// <summary>Reads the active vessel into a <see cref="MonitorFrame"/> (game side).</summary>
+    /// <summary>Reads the plan's vessel into a <see cref="MonitorFrame"/> (game side).</summary>
     internal sealed class MonitorReader
     {
         private static readonly IReadOnlyList<PartTemperatures> NoParts = new PartTemperatures[0];
@@ -11,10 +11,9 @@ namespace KspBridge.Mod.Modules.Monitor
         /// <summary>One list for every frame; it is refilled on each read, and a frame is judged before the next read.</summary>
         private readonly List<PartTemperatures> parts = new List<PartTemperatures>();
 
-        /// <summary>Null when there is no active vessel.</summary>
-        public MonitorFrame Read()
+        /// <summary>Null when there is no vessel.</summary>
+        public MonitorFrame Read(Vessel vessel)
         {
-            Vessel vessel = FlightGlobals.ActiveVessel;
             if (vessel == null)
                 return null;
 

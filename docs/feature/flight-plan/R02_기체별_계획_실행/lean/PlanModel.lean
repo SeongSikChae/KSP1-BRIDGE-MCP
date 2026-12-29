@@ -3,6 +3,7 @@ R02 기체별 계획 실행 — 계획이 어느 기체에 묶이고 언제 시�
 
 이 파일은 요구사항을 Lean으로 옮긴 규칙이다. C# 구현이나 게임 동작을 증명하지 않는다.
 단계와 감시가 하는 일은 다루지 않고, 그것으로 계획이 끝나는 것만 사건 하나(`endOwn`)로 둔다.
+`warp`의 레일 가속 때문에 제출을 거절하는 것도 다루지 않는다.
 Lean 기본 라이브러리만 쓴다.
 -/
 
@@ -11,9 +12,6 @@ namespace PlanModel
 abbrev PartId := Nat
 abbrev VesselId := Nat
 abbrev PlanId := Nat
-
-/-- 게임 시각. 앞뒤만 비교하므로 눈금 수로 둔다. -/
-abbrev Time := Nat
 
 inductive EndReason where
   | plannerAbort
@@ -36,18 +34,6 @@ inductive Phase where
 
 structure StartCondition where
   separatedFrom : PartId
-  /-- 낸 시각 + `timeout_s`. 적지 않았으면 `none`. -/
-  deadline : Option Time
-
-def StartCondition.expired (c : StartCondition) (now : Time) : Prop :=
-  ∃ t, c.deadline = some t ∧ t ≤ now
-
-instance (c : StartCondition) (now : Time) : Decidable (c.expired now) :=
-  match h : c.deadline with
-  | none => isFalse (by rintro ⟨t, ht, _⟩; simp [h] at ht)
-  | some t =>
-    if le : t ≤ now then isTrue ⟨t, h, le⟩
-    else isFalse (by rintro ⟨u, hu, hle⟩; rw [h] at hu; cases hu; exact le hle)
 
 /-- 계획이 기체를 가리키는 세 모양. 시작 조건은 대상 부품이 있을 때만 적을 수 있다. -/
 inductive Target where
@@ -81,7 +67,6 @@ structure World where
   vesselOf : PartId → Option VesselId
   controllable : VesselId → Bool
   active : VesselId
-  now : Time
 
 structure State where
   world : World
@@ -108,9 +93,8 @@ def track (w : World) (p : Plan) : Plan :=
 def judgeStart (w : World) (busy : List VesselId) (p : Plan) : Plan :=
   match p.phase, p.target with
   | .waiting, .partAfterSplit part start =>
-    if w.vesselOf part = none then p.finish .startFailed
-    else if p.separated = false ∧ w.vesselOf start.separatedFrom = none then p.finish .startFailed
-    else if start.expired w.now then p.finish .startFailed
+    if w.vesselOf part = none ∨ (p.separated = false ∧ w.vesselOf start.separatedFrom = none) then
+      p.finish .startFailed
     else if p.separated = true ∧ w.controllable p.vessel = true then
       if p.vessel ∈ busy then p.finish .startFailed else { p with phase := .running }
     else p
@@ -141,13 +125,8 @@ def finishWhere (cond : Plan → Prop) [DecidablePred cond] (r : EndReason) (ps 
 def endOwn (id : PlanId) (s : State) : State :=
   { s with plans := finishWhere (·.id = id) .own s.plans }
 
-/-- 자동 전환: 누가 시켰든 기체가 나뉜 뒤, 또는 활성 기체가 파괴된 뒤 게임이 스스로 활성 기체를 바꾼다. -/
-def autoSwitch (new : VesselId) (s : State) : State :=
-  { world := { s.world with active := new }
-    plans := finishWhere (fun p => p.phase = .running ∧ p.target.part? = none) .vesselChange s.plans }
-
-/-- 플레이어나 도구가 활성 기체를 직접 바꾼다. 결합 때문에 바뀌는 것은 `dock`이다. -/
-def otherSwitch (new : VesselId) (s : State) : State :=
+/-- 활성 기체가 바뀐다. 결합 때문에 바뀌는 것은 `dock`이다. -/
+def switchActive (new : VesselId) (s : State) : State :=
   { world := { s.world with active := new }
     plans := finishWhere (fun _ => True) .vesselChange s.plans }
 
@@ -222,10 +201,7 @@ def submit (r : Request) (s : State) : Option State :=
         plans := finishWhere (fun q => q.phase = .running ∧ q.vessel = p.vessel) .plannerAbort s.plans
           ++ [{ p with phase := .running }] }
   else
-    some { s with
-      plans := (if r.replace = true then
-          finishWhere (fun q => q.phase = .waiting ∧ q.target.part? = p.target.part?) .plannerAbort s.plans
-        else s.plans) ++ [p] }
+    some { s with plans := s.plans ++ [p] }
 
 /-! ## 있을 수 있는 상태 -/
 
@@ -242,8 +218,7 @@ def KeepsVesselsApart (w : World) (ps : List Plan) : Prop :=
 inductive Step : State → State → Prop where
   | frame (w s) (h : KeepsVesselsApart w s.plans) : Step s (frame w s)
   | endOwn (id s) : Step s (endOwn id s)
-  | autoSwitch (v s) : Step s (autoSwitch v s)
-  | otherSwitch (v s) : Step s (otherSwitch v s)
+  | switchActive (v s) : Step s (switchActive v s)
   | dock (a b v s) : Step s (dock a b v s)
   | leaveRange (v s) : Step s (leaveRange v s)
   | endAll (r s) : Step s (endAll r s)

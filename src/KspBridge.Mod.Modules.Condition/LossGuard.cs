@@ -5,32 +5,26 @@ using System.Collections.Generic;
 namespace KspBridge.Mod.Modules.Condition
 {
     /// <summary>
-    /// Ends the plan when its vessel is destroyed (always) or loses a part (abort_on.part_loss, on by default): a part explodes, or
-    /// a joint breaks under force. Staging and undocking raise neither event. Game events are only collected here; Check, on the
-    /// Coordinator's next judgement, records parts_lost and reports the trip.
+    /// Ends one plan when its vessel is destroyed (always) or loses a part (abort_on.part_loss, on by default): a part explodes, or
+    /// a joint breaks under force. Staging and undocking raise neither event. What LossEvents passes on is only collected here;
+    /// Check, on the Coordinator's next judgement, records parts_lost and reports the trip.
     /// </summary>
     internal sealed class LossGuard : IPlanGuard
     {
-        private static readonly GuardOption[] Keys = { new GuardOption(EndReasons.PartLoss, true) };
+        internal static readonly IReadOnlyList<GuardOption> Keys = new[] { new GuardOption(EndReasons.PartLoss, true) };
 
+        private readonly LossEvents source;
         private readonly EventLog events;
+        private readonly Func<object> ownVessel;
         private readonly LossLog log = new LossLog();
-        private Vessel vessel;
         private int planId;
         private string failure;
 
-        public LossGuard(Subscriptions subscriptions, EventLog events)
+        public LossGuard(LossEvents source, EventLog events, Func<object> ownVessel)
         {
+            this.source = source;
             this.events = events;
-            subscriptions.Add(GameEvents.onPartWillDie, OnPartWillDie);
-            subscriptions.Add(GameEvents.onJointBreak, OnJointBreak);
-            subscriptions.Add(GameEvents.onVesselWillDestroy, OnVesselWillDestroy);
-            subscriptions.Add(GameEvents.onCrash, OnCrash);
-            subscriptions.Add(GameEvents.onCollision, OnCollision);
-            subscriptions.Add(GameEvents.onCrashSplashdown, OnCrashSplashdown);
-            subscriptions.Add(GameEvents.onOverheat, OnOverheat);
-            subscriptions.Add(GameEvents.onOverG, OnOverG);
-            subscriptions.Add(GameEvents.onOverPressure, OnOverPressure);
+            this.ownVessel = ownVessel;
         }
 
         public IReadOnlyList<GuardOption> Options => Keys;
@@ -41,8 +35,8 @@ namespace KspBridge.Mod.Modules.Condition
         {
             planId = plan;
             failure = null;
-            vessel = FlightGlobals.ActiveVessel;
             log.Start();
+            source.Add(this);
         }
 
         public GuardTrip Check(Func<string, bool> enabled)
@@ -69,11 +63,30 @@ namespace KspBridge.Mod.Modules.Condition
             }
             finally
             {
+                source.Remove(this);
                 log.Stop();
-                vessel = null;
                 failure = null;
             }
         }
+
+        /// <summary>Counts the part when it belongs to the plan's vessel now; one that came off earlier belongs to another vessel.</summary>
+        public void PartLost(object vessel, int part, string name, string kind)
+        {
+            if (IsOwn(vessel))
+                log.Add(part, name, kind);
+        }
+
+        /// <summary>Kept for every part; only the causes of counted parts show in the report.</summary>
+        public void Cause(int part, string cause) => log.AddCause(part, cause);
+
+        public void VesselDestroyed(object vessel)
+        {
+            if (IsOwn(vessel))
+                log.AddVesselDestroyed();
+        }
+
+        /// <summary>Makes the next Check throw <paramref name="message"/>.</summary>
+        public void Fail(string message) => failure = failure ?? message;
 
         private LossReport TakeAndRecord()
         {
@@ -83,58 +96,7 @@ namespace KspBridge.Mod.Modules.Condition
             return report;
         }
 
-        private void OnPartWillDie(Part part) => Collect(() => AddLoss(part, Loss.Exploded));
-
-        private void OnJointBreak(EventReport report) => Collect(() => AddLoss(report.origin, Loss.BrokeOff));
-
-        private void OnVesselWillDestroy(Vessel destroyed) => Collect(() =>
-        {
-            if (ReferenceEquals(destroyed, vessel))
-                log.AddVesselDestroyed();
-        });
-
-        private void OnCrash(EventReport report) => AddCause(report, "crash");
-
-        private void OnCollision(EventReport report) => AddCause(report, "collision");
-
-        private void OnCrashSplashdown(EventReport report) => AddCause(report, "crash_splashdown");
-
-        private void OnOverheat(EventReport report) => AddCause(report, "overheat");
-
-        private void OnOverG(EventReport report) => AddCause(report, "over_g");
-
-        private void OnOverPressure(EventReport report) => AddCause(report, "over_pressure");
-
-        /// <summary>
-        /// Counts the part when it belongs to the plan's vessel now; one that came off earlier belongs to another vessel. Compared by
-        /// reference, because Unity calls a destroyed object equal to null.
-        /// </summary>
-        private void AddLoss(Part part, string kind)
-        {
-            if (ReferenceEquals(part, null) || !ReferenceEquals(part.vessel, vessel))
-                return;
-            log.Add(part.GetInstanceID(), part.partInfo != null ? part.partInfo.name : null, kind);
-        }
-
-        private void AddCause(EventReport report, string cause) => Collect(() =>
-        {
-            if (!ReferenceEquals(report.origin, null))
-                log.AddCause(report.origin.GetInstanceID(), cause);
-        });
-
-        /// <summary>Never throws into the game's event; a failure is reported by the next Check.</summary>
-        private void Collect(Action action)
-        {
-            if (!log.Running || ReferenceEquals(vessel, null))
-                return;
-            try
-            {
-                action();
-            }
-            catch (Exception ex)
-            {
-                failure = failure ?? ex.GetType().Name + ": " + ex.Message;
-            }
-        }
+        // Compared by reference, because Unity calls a destroyed object equal to null.
+        private bool IsOwn(object vessel) => vessel != null && ReferenceEquals(vessel, ownVessel());
     }
 }

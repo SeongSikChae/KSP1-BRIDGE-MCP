@@ -8,6 +8,10 @@ namespace KspBridge.Mod.Modules.Docking.Conformance
     {
         public bool IsWritten { get; private set; }
 
+        public Vessel Vessel => null;
+
+        public bool OtherVesselPlanRunning => false;
+
         public IPlanHold Hold => null;
 
         public void SetHold(IPlanHold hold, string reason) => IsWritten = true;

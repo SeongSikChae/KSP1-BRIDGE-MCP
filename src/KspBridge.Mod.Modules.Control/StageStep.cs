@@ -19,9 +19,11 @@ namespace KspBridge.Mod.Modules.Control
         public string Name => TypeName;
 
         public string Describe()
-            => "Activate the next stage (get_flight stage.next). No params. Completes on the same frame (event stage_activated). Fails " +
-               "the plan (step_failed) when no stage is left, when the game refuses staging (it cools down for about 0.6 s after each " +
-               "stage, so put a wait between two stage steps), when no part of the stage was activated, or when there is no active vessel.";
+            => "Activate the next stage of the plan's vessel (stage.next of get_flight for that vessel). No params. Completes on the " +
+               "same frame (event stage_activated). Fails the plan (step_failed) when no stage is left, when the game refuses staging " +
+               "(only on the active vessel, where it cools down for about 0.6 s after each stage, so put a wait between two stage " +
+               "steps there; a vessel that is not active has no cooldown), when no part of the stage was activated, or when the plan's " +
+               "vessel no longer exists.";
 
         public IStepRun Create(Dictionary<string, object> parameters) => new StageRun(events);
 
@@ -36,7 +38,7 @@ namespace KspBridge.Mod.Modules.Control
                 StageAttempt attempt = StageActivator.ActivateNext(ControlStep.RequireVessel(context));
                 if (attempt.Failure != null)
                     throw new InvalidOperationException(attempt.Failure);
-                events.Add("stage_activated", data: new Dictionary<string, object> { ["stage"] = attempt.Stage.Value });
+                events.Add("stage_activated", context.PlanId, new Dictionary<string, object> { ["stage"] = attempt.Stage.Value });
             }
 
             public StepResult Judge(StepContext context) => StepResult.Done;

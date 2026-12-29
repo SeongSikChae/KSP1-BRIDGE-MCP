@@ -23,7 +23,7 @@ namespace KspBridge.Mod.Modules.Monitor
 
         public bool OnRails { get; }
 
-        /// <summary>The parts of the active vessel. The reader may reuse the list for the next frame, so it is only valid while the frame is judged.</summary>
+        /// <summary>The parts of the plan's vessel. The reader may reuse the list for the next frame, so it is only valid while the frame is judged.</summary>
         public IReadOnlyList<PartTemperatures> Parts { get; }
 
         public double AngularRateDps { get; }

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace KspBridge.Mod.Modules.Flight
 {
-    /// <summary>The active vessel's communication state read from the game (<see cref="CommSnapshot"/>), with no game types in it.</summary>
+    /// <summary>A vessel's communication state read from the game (<see cref="CommSnapshot"/>), with no game types in it.</summary>
     public sealed class CommFacts
     {
         public CommFacts(bool enabled, CommConnectionFacts connection)

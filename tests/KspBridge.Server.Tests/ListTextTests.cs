@@ -1,0 +1,215 @@
+using KspBridge.Server.Modules.Core;
+using KspBridge.Server.Modules.Flight;
+using ModelContextProtocol.Protocol;
+using System.Text.Json.Nodes;
+
+namespace KspBridge.Server.Tests;
+
+[TestClass]
+public sealed class ListTextTests
+{
+    private const string PlanTool = "list_plan_fields";
+    private const string EventTool = "list_event_types";
+    private const string FlightTool = "list_flight_fields";
+
+    private const string PlanField =
+        "Plan field (every plan summary: get_plan's current, last and plans, and the submit_plan, submit_wait and abort_plan " +
+        "answers): ";
+
+    private const string Progress =
+        "Progress value of a plan that has not ended (get_plan's current and plans, and the submit_plan and submit_wait answers): ";
+
+    private const string BeforeStep =
+        "null until the current step begins (right after submit, between steps and while the plan is waiting).";
+
+    private static Dictionary<string, string> Items(CallToolResult listed)
+        => JsonNode.Parse(((TextContentBlock)listed.Content[0]).Text)!["data"]!.AsArray()
+            .ToDictionary(item => item!["name"]!.GetValue<string>(), item => item!["description"]!.GetValue<string>());
+
+    // The host and the bridge are not used by the list tools.
+    private static Dictionary<string, string> PlanFields() => Items(new CoreTools(null!, null!).ListPlanFields());
+
+    private static Dictionary<string, string> EventTypes() => Items(new CoreTools(null!, null!).ListEventTypes());
+
+    private static Dictionary<string, string> FlightFields() => Items(new FlightTools(null!).ListFlightFields());
+
+    private static void AssertContains(Dictionary<string, string> items, string text, params string[] names)
+    {
+        foreach (string name in names)
+            Assert.Contains(text, items[name], name);
+    }
+
+    [TestMethod]
+    public void PlanFields_AreThe39Names_AndStateHasWaiting()
+    {
+        string[] expected =
+        [
+            "completed", "planner_abort", "step_failed", "timeout", "reload", "vessel_change", "scene_change", "new_flight",
+            "vessel_destroyed", "part_loss", "no_thrust", "overheat", "tumble", "flip", "docked", "steps", "state", "end_reason",
+            "end_detail", "abort_on", "elapsed_s", "step_elapsed_s", "step_timeout_remaining_s", "timeout_s", "step_progress",
+            "target_s", "remaining_s", "step_progress_error", "hold", "type", "target", "hold_error",
+            "start_failed", "out_of_range", "part_id", "start", "separated_from", "vessel", "vessel_id",
+        ];
+
+        Dictionary<string, string> items = PlanFields();
+
+        Assert.HasCount(39, items);
+        CollectionAssert.AreEquivalent(expected, items.Keys.ToArray());
+        Assert.IsFalse(items.Values.Any(string.IsNullOrWhiteSpace));
+        Assert.Contains("waiting", items["state"]);
+    }
+
+    [TestMethod]
+    public void OnlyLogicStartedSaysItHasNoPlanId()
+    {
+        string[] names = EventTypes()
+            .Where(item => item.Value.Contains("no plan_id", StringComparison.OrdinalIgnoreCase)
+                || item.Value.Contains("without a plan_id", StringComparison.OrdinalIgnoreCase))
+            .Select(item => item.Key)
+            .ToArray();
+
+        CollectionAssert.AreEqual(new[] { "logic_started" }, names);
+    }
+
+    [TestMethod]
+    public void ListItems_HoldTheAgreedTexts()
+    {
+        Dictionary<string, string> plan = PlanFields();
+
+        AssertContains(plan, PlanField, "steps", "end_reason", "end_detail", "abort_on", "part_id", "start", "vessel",
+            "vessel_id");
+        AssertContains(plan, Progress, "elapsed_s", "step_elapsed_s", "step_timeout_remaining_s", "step_progress",
+            "step_progress_error", "hold", "hold_error");
+        AssertContains(plan, BeforeStep, "step_elapsed_s", "step_timeout_remaining_s", "step_progress", "step_progress_error");
+        AssertContains(plan,
+            "Appears in two places. State of a plan (every plan summary): waiting (the start condition is not met yet, so no step " +
+            "has started), pending, running, completed or aborted. State of each step in steps: pending, running, done, failed " +
+            "or aborted.", "state");
+        AssertContains(plan,
+            "End reason: the planner ended the plan, with abort_plan or by submitting a new plan with replace=true that replaced " +
+            "it.", "planner_abort");
+        AssertContains(plan,
+            "End reason: the mod logic that held the plan, running or waiting, was stopped, as when the mod is reloaded.",
+            "reload");
+        AssertContains(plan,
+            "End reason: the game's active vessel changed, for whatever reason (including a switch the game makes by itself after " +
+            "a separation); every running and waiting plan ends with it. After a docking, a plan running on a joined vessel ends " +
+            "with docked instead.", "vessel_change");
+        AssertContains(plan,
+            "End reason: a docking port of the plan's vessel docked to another vessel while the plan was running, whether or not " +
+            "that changed the active vessel; when both vessels run a plan, both end with it. The event docked, recorded before " +
+            "the plan ended, tells which ports and vessels joined.", "docked");
+        AssertContains(plan, "End reason: the game was asked to load another scene while the plan was running or waiting.",
+            "scene_change");
+        AssertContains(plan, "a part of the plan's vessel entered the overheat critical state", "overheat");
+        AssertContains(plan,
+            PlanField + "the part_id the plan was submitted with, null when none. As a member of the plan object: the id " +
+            "(get_parts id) of a part of the vessel the plan is for; the plan's vessel stays the one that part belongs to when " +
+            "vessels split or join. Without it the plan is for the vessel active at submit.", "part_id");
+        AssertContains(plan,
+            PlanField + "the start condition the plan was submitted with ({separated_from}), null when none. As a member of the " +
+            "plan object, given only with part_id: the plan stays in state waiting until the part_id part and the separated_from " +
+            "part are in different vessels and the plan's vessel is controllable.", "start");
+        AssertContains(plan,
+            "Member of start: the id of the reference part; the plan starts after the part_id part and this part are in different " +
+            "vessels. It cannot be the part_id part.", "separated_from");
+        AssertContains(plan, PlanField + "the name of the plan's vessel; in an ended plan, the name when it ended.", "vessel");
+        AssertContains(plan,
+            PlanField + "the game's id of the plan's vessel (0..4294967295); in an ended plan, the id when it ended.",
+            "vessel_id");
+        AssertContains(plan,
+            "End reason: a waiting plan ended without starting: the separated_from part was destroyed before the separation, the " +
+            "part_id part was destroyed, or its vessel already ran a plan when it was to start; end_detail says which, with the " +
+            "part id or that plan's number. It does not set the throttle to 0.", "start_failed");
+        AssertContains(plan,
+            "End reason: the plan's vessel left the physics range: it is so far from the active vessel that the game unloaded it " +
+            "or put it on rails (being on rails together with the active vessel during rails warp or a vessel switch does not " +
+            "count). end_detail gives the distance from the active vessel. It does not set the throttle to 0.", "out_of_range");
+
+        Dictionary<string, string> flight = FlightFields();
+
+        AssertContains(flight,
+            "The name of the vessel the values are of: the active vessel, or with part_id the vessel that part belongs to.",
+            "vessel");
+        AssertContains(flight, "for watching the vessel for trouble", "condition");
+        AssertContains(flight, "among the vessel's parts", "max_temp_ratio");
+        AssertContains(flight, "the vessel's communication (CommNet) state", "comm");
+        AssertContains(flight,
+            "Whether delta-v values are given. False when the vessel is not the active vessel (the game computes delta-v only for " +
+            "the active vessel, so values left from when it was active are not given) and while the game's delta-v calculator " +
+            "has no values yet; then delta_v_not_ready_reason says why and the delta-v values are null.", "delta_v_ready");
+        AssertContains(flight,
+            "Why no delta-v values are given (the vessel is not the active vessel, or the game's delta-v calculator has no values " +
+            "yet); null while delta_v_ready is true.", "delta_v_not_ready_reason");
+
+        Dictionary<string, string> events = EventTypes();
+
+        AssertContains(events, "a step of a running plan ", "step_started", "step_completed");
+        AssertContains(events,
+            "from control steps. The throttle of the plan's vessel was set to 0 because a plan that had set up the throttle (with " +
+            "a throttle step, approach, ascend, circularize or execute_node) ended by planner_abort, step_failed, timeout, " +
+            "reload, part_loss, no_thrust, overheat, tumble or flip, whether or not that vessel was the active one. It has the " +
+            "plan_id of that plan. Its field from is the throttle value just before the throttle was set to 0; that throttle is " +
+            "the same one the field throttle of get_flight shows for that vessel.", "throttle_cut");
+        AssertContains(events, "It has the plan_id of that plan.", "stage_activated", "action_group_changed");
+        AssertContains(events,
+            "a docking port of a running plan's vessel docked to another vessel, whatever its step, so that plan ends with the " +
+            "end reason docked. It has the plan_id of that plan and comes before its plan_aborted; when both joined vessels run " +
+            "a plan, each plan gets its own docked event. Fields: part_id, other_part_id, other_vessel_id, other_vessel, " +
+            "relative_speed_mps, active_vessel_changed.", "docked");
+        AssertContains(events, "the plan's vessel lost parts; recorded whenever that happens while that plan runs.", "parts_lost");
+        AssertContains(events, "a part of the plan's vessel entered or left", "overheat_warning", "overheat_critical");
+        AssertContains(events, "recorded only while that plan runs and not while its vessel is on rails.", "overheat_warning");
+        AssertContains(events,
+            "recorded only while that plan runs and not while its vessel is on rails, whatever abort_on.overheat is.",
+            "overheat_critical");
+        AssertContains(events, "when the plan ends, its vessel goes on rails or the part leaves that vessel,",
+            "overheat_warning", "overheat_critical");
+        AssertContains(events, "when the plan ends or its vessel goes on rails,", "tumble_warning", "flip_warning");
+        AssertContains(events, "the plan's vessel entered or left", "tumble_warning", "flip_warning");
+        AssertContains(events, "recorded only while that plan runs", "tumble_warning", "flip_warning", "touchdown");
+        AssertContains(events, "the plan's vessel touched down", "touchdown");
+        AssertContains(events, "The event has the plan_id of that plan.", "touchdown");
+        AssertContains(events, "read on that frame from the plan's vessel", "touchdown");
+        AssertContains(events, "the part id of the one that was on the vessel of the event's plan before the docking.", "part_id");
+        AssertContains(events,
+            "the part id of the one that was on the other vessel, the one the plan's vessel docked to, before the docking.",
+            "other_part_id");
+        AssertContains(events, "the vessel id the other vessel (the one the plan's vessel docked to) had before the docking.",
+            "other_vessel_id");
+        AssertContains(events, "the name the other vessel (the one the plan's vessel docked to) had before the docking.",
+            "other_vessel");
+        AssertContains(events, "the same value as situation of get_flight for that vessel", "situation");
+        AssertContains(events, "the same value as body of get_flight for that vessel", "body");
+        AssertContains(events, "the same value as position.latitude_deg of get_flight for that vessel", "latitude_deg");
+        AssertContains(events, "the same value as position.longitude_deg of get_flight for that vessel", "longitude_deg");
+    }
+
+    [TestMethod]
+    public void NoListItemKeepsTheSingleActivePlanWording()
+    {
+        (string Tool, string Name, string Description)[] items =
+        [
+            .. PlanFields().Select(i => (PlanTool, i.Key, i.Value)),
+            .. EventTypes().Select(i => (EventTool, i.Key, i.Value)),
+            .. FlightFields().Select(i => (FlightTool, i.Key, i.Value)),
+        ];
+
+        string[] speakOfTheActiveVessel = items
+            .Where(i => i.Description.Contains("active vessel", StringComparison.OrdinalIgnoreCase))
+            .Select(i => i.Tool + " " + i.Name)
+            .ToArray();
+        string[] oldWording = ["the running plan", "while a plan runs", "while a plan was running"];
+
+        CollectionAssert.AreEquivalent(new[]
+        {
+            PlanTool + " vessel_change", PlanTool + " docked", PlanTool + " out_of_range",
+            EventTool + " active_vessel_changed",
+            FlightTool + " vessel", FlightTool + " delta_v_ready", FlightTool + " delta_v_not_ready_reason",
+        }, speakOfTheActiveVessel);
+        Assert.IsEmpty(items
+            .Where(i => oldWording.Any(w => i.Description.Contains(w, StringComparison.OrdinalIgnoreCase)))
+            .Select(i => i.Tool + " " + i.Name)
+            .ToArray());
+    }
+}

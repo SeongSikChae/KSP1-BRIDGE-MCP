@@ -12,7 +12,7 @@ namespace KspBridge.Mod.Core.Tests
         {
             StepRegistry steps = new StepRegistry();
             EventLog events = new EventLog(() => 0);
-            Coordinator coordinator = new Coordinator(steps, events, () => 0, () => null, () => null, () => 1);
+            Coordinator coordinator = new Coordinator(steps, events, () => 0, new FakePlanWorld(), () => null, () => 1);
             ModuleContext context = new ModuleContext("wait", new Router(null), steps, new Subscriptions(null), coordinator, events,
                 _ => { }, new FlightSession());
             new WaitModule().Register(context);

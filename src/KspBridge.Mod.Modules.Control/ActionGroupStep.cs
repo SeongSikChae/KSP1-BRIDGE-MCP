@@ -22,7 +22,7 @@ namespace KspBridge.Mod.Modules.Control
             => "Set or toggle an action group. params.group (required): \"1\"..\"10\" (or a number), gear, light, brakes, abort, sas, rcs. " +
                "params.state (required): on, off, toggle. Completes on the same frame (event action_group_changed with the state after " +
                "the change). Turning sas on releases a held attitude first. Fails the plan (step_failed) when sas is to be turned on but " +
-               "the vessel has no usable SAS, or when there is no active vessel.";
+               "the vessel has no usable SAS, or when the plan's vessel no longer exists.";
 
         public IStepRun Create(Dictionary<string, object> parameters) => new GroupRun(events, ControlArgs.ActionGroup(parameters));
 
@@ -55,7 +55,7 @@ namespace KspBridge.Mod.Modules.Control
                 else
                     groups.SetGroup(args.Group, args.Change == GroupChange.On);
 
-                events.Add("action_group_changed", data: new Dictionary<string, object>
+                events.Add("action_group_changed", context.PlanId, new Dictionary<string, object>
                 {
                     ["group"] = args.Name,
                     ["state"] = groups[args.Group],
