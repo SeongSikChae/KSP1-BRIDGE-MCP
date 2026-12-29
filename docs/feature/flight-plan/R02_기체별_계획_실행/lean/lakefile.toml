@@ -1,0 +1,8 @@
+name = "vesselPlans"
+defaultTargets = ["PlanModel", "PlanRequirements"]
+
+[[lean_lib]]
+name = "PlanModel"
+
+[[lean_lib]]
+name = "PlanRequirements"
