@@ -1,0 +1,14 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "vesselPlans",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../../R02_기체별_계획_실행/lean",
+   "copy": false,
+   "configFile": "lakefile.toml"}],
+ "name": "switchModel",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
