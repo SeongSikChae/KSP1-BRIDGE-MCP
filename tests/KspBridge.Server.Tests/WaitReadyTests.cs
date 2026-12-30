@@ -314,7 +314,7 @@ public sealed class WaitReadyTests
     {
         JsonElement timeout = JsonSerializer.SerializeToElement(timeoutSeconds);
         long calledAt = Stopwatch.GetTimestamp();
-        string text = await new WaitReadyTools(bridge).WaitReady(timeout, cancellationToken);
+        string text = await new WaitReadyTools(bridge).WaitReady(timeout, cancellationToken: cancellationToken);
         long answeredAt = Stopwatch.GetTimestamp();
         return new Answer(JsonNode.Parse(text)!.AsObject(), calledAt, answeredAt);
     }

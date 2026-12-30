@@ -1,4 +1,5 @@
 using KspBridge.Server.Contracts;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -30,12 +31,13 @@ namespace KspBridge.Server.Modules.Core
         public async Task<string> WaitReady(
             [Description("Seconds to wait, as a number greater than 0 and at most 300, e.g. 120. Default 60.")]
             JsonElement? timeout_s = null,
+            IProgress<ProgressNotificationValue>? progress = null,
             CancellationToken cancellationToken = default)
         {
             long started = Stopwatch.GetTimestamp();
             TimeSpan? timeout = ReadTimeout(timeout_s);
             BridgeResult result = timeout is TimeSpan limit
-                ? await PollUntilReadyAsync(started, limit, cancellationToken)
+                ? await PollUntilReadyAsync(started, limit, progress, cancellationToken)
                 : BridgeResult.Failure("bad_request", "timeout_s must be a number greater than 0 and at most 300");
             return result.ToJson();
         }
@@ -51,12 +53,15 @@ namespace KspBridge.Server.Modules.Core
                 : null;
         }
 
-        private async Task<BridgeResult> PollUntilReadyAsync(long started, TimeSpan timeout, CancellationToken cancellationToken)
+        private async Task<BridgeResult> PollUntilReadyAsync(long started, TimeSpan timeout,
+            IProgress<ProgressNotificationValue>? progress, CancellationToken cancellationToken)
         {
+            WaitProgress waitProgress = new(progress, timeout);
             string? scene = null;
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                waitProgress.ReportIfDue(Stopwatch.GetElapsedTime(started));
                 // A query already in flight is not cut off at the deadline: its answer still decides the result.
                 BridgeResult status = await bridge.CallAsync("core", "status", null, cancellationToken);
                 TimeSpan answered = Stopwatch.GetElapsedTime(started);

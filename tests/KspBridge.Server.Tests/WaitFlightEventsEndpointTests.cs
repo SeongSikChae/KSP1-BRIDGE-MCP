@@ -3,6 +3,7 @@ using KspBridge.Server.Modules.Core;
 using KspBridge.Shared;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using System.Net;
@@ -73,6 +74,39 @@ public sealed class WaitFlightEventsEndpointTests
         AssertFailureWithoutIsError(badRequest, badRequestJson, "bad_request");
         AssertFailureWithoutIsError(timeout, timeoutJson, "timeout");
         AssertFailureWithoutIsError(unreachableResult, unreachableJson, "mod_unreachable");
+    }
+
+    [TestMethod]
+    public async Task LongWait_ReportsProgressAtStartAndEveryTwentySeconds()
+    {
+        using FakeMod mod = new();
+        await using WebApplication app = await StartWithCoreModuleAsync(mod.Url, "server");
+        await using McpClient client = await ConnectAsync(app);
+        ProgressRecorder recorder = new();
+
+        CallToolResult result = await client.CallToolAsync("wait_flight_events",
+            new Dictionary<string, object?> { ["since"] = 0, ["timeout_s"] = 22 }, recorder);
+
+        JsonObject json = JsonNode.Parse(((TextContentBlock)result.Content[0]).Text)!.AsObject();
+        Assert.AreEqual("timeout", json["error"]!["code"]!.GetValue<string>());
+        ProgressNotificationValue[] reports = recorder.Reports;
+        Assert.HasCount(2, reports);
+        Assert.IsLessThan(1f, reports[0].Progress);
+        Assert.IsInRange(20f, 21f, reports[1].Progress);
+        Assert.IsTrue(reports.All(report => report.Total == 22f));
+    }
+
+    [TestMethod]
+    public async Task ToolList_ProgressIsNotAnInput()
+    {
+        using FakeMod mod = new();
+        await using WebApplication app = await StartWithCoreModuleAsync(mod.Url, "server");
+        await using McpClient client = await ConnectAsync(app);
+
+        McpClientTool tool = (await client.ListToolsAsync()).Single(t => t.Name == "wait_flight_events");
+
+        string[] inputs = [.. tool.JsonSchema.GetProperty("properties").EnumerateObject().Select(property => property.Name)];
+        CollectionAssert.AreEquivalent((string[])["since", "types", "timeout_s", "limit", "plan_id"], inputs);
     }
 
     private static void AssertFailureWithoutIsError(CallToolResult result, JsonObject json, string code)

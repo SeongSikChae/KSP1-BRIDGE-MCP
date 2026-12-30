@@ -701,7 +701,7 @@ public sealed class WaitFlightEventsTests
     {
         long calledAt = Stopwatch.GetTimestamp();
         string text = await new WaitFlightEventsTools(bridge).WaitFlightEvents(Raw(since), Raw(types), Raw(timeout), Raw(limit),
-            Raw(planId), cancellationToken);
+            Raw(planId), cancellationToken: cancellationToken);
         long answeredAt = Stopwatch.GetTimestamp();
         return new Answer(JsonNode.Parse(text)!.AsObject(), calledAt, answeredAt);
     }

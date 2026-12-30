@@ -1,4 +1,5 @@
 using KspBridge.Server.Contracts;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -50,11 +51,12 @@ namespace KspBridge.Server.Modules.Core
             [Description("Only an event of this plan number matches, as an integer of 1 or more. Omit it, or pass null, to wait " +
                          "for an event of any plan.")]
             JsonElement? plan_id = null,
+            IProgress<ProgressNotificationValue>? progress = null,
             CancellationToken cancellationToken = default)
         {
             long started = Stopwatch.GetTimestamp();
             BridgeResult result = TryReadRequest(since, types, timeout_s, limit, plan_id, out Request? request, out string? rejection)
-                ? await WaitForEventsAsync(started, request, cancellationToken)
+                ? await WaitForEventsAsync(started, request, progress, cancellationToken)
                 : BridgeResult.Failure("bad_request", rejection);
             return result.ToJson();
         }
@@ -143,15 +145,18 @@ namespace KspBridge.Server.Modules.Core
             return true;
         }
 
-        private async Task<BridgeResult> WaitForEventsAsync(long started, Request request, CancellationToken cancellationToken)
+        private async Task<BridgeResult> WaitForEventsAsync(long started, Request request,
+            IProgress<ProgressNotificationValue>? progress, CancellationToken cancellationToken)
         {
             TimeSpan timeout = TimeSpan.FromSeconds(request.TimeoutSeconds);
+            WaitProgress waitProgress = new(progress, timeout);
             List<JsonNode> received = [];
             int scanned = 0;
             bool lastQueryBusy = false;
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                waitProgress.ReportIfDue(Stopwatch.GetElapsedTime(started));
                 long cursor = received.Count == 0 ? request.Since : SeqOf(received[^1]);
                 JsonObject arguments = new() { ["since"] = cursor, ["limit"] = request.Limit - received.Count };
                 // A query already in flight is not cut off at the deadline: its answer still decides the result.

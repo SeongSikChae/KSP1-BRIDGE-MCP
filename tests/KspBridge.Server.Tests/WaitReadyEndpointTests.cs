@@ -3,6 +3,7 @@ using KspBridge.Server.Modules.Core;
 using KspBridge.Shared;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using System.Diagnostics;
@@ -83,6 +84,39 @@ public sealed class WaitReadyEndpointTests
         McpClientTool tool = (await client.ListToolsAsync()).Single(t => t.Name == "wait_ready");
 
         Assert.IsTrue(tool.ProtocolTool.Annotations?.ReadOnlyHint);
+    }
+
+    [TestMethod]
+    public async Task LongWait_ReportsProgressAtStartAndEveryTwentySeconds()
+    {
+        using FakeMod mod = new(ready: false);
+        await using WebApplication app = await StartWithCoreModuleAsync(mod);
+        await using McpClient client = await ConnectAsync(app);
+        ProgressRecorder recorder = new();
+
+        CallToolResult result = await client.CallToolAsync("wait_ready",
+            new Dictionary<string, object?> { ["timeout_s"] = 22 }, recorder);
+
+        JsonObject json = JsonNode.Parse(((TextContentBlock)result.Content[0]).Text)!.AsObject();
+        Assert.AreEqual("not_ready", json["error"]!["code"]!.GetValue<string>());
+        ProgressNotificationValue[] reports = recorder.Reports;
+        Assert.HasCount(2, reports);
+        Assert.IsLessThan(1f, reports[0].Progress);
+        Assert.IsInRange(20f, 21f, reports[1].Progress);
+        Assert.IsTrue(reports.All(report => report.Total == 22f));
+    }
+
+    [TestMethod]
+    public async Task ToolList_ProgressIsNotAnInput()
+    {
+        using FakeMod mod = new(ready: true);
+        await using WebApplication app = await StartWithCoreModuleAsync(mod);
+        await using McpClient client = await ConnectAsync(app);
+
+        McpClientTool tool = (await client.ListToolsAsync()).Single(t => t.Name == "wait_ready");
+
+        string[] inputs = [.. tool.JsonSchema.GetProperty("properties").EnumerateObject().Select(property => property.Name)];
+        CollectionAssert.AreEquivalent((string[])["timeout_s"], inputs);
     }
 
     /// <summary>core 모듈을 모듈 폴더에 둔 서버를 띄우고 첫 세대가 올라온 뒤 돌려준다.</summary>
