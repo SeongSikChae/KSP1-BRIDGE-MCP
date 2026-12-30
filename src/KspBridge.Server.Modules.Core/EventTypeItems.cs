@@ -10,6 +10,7 @@ namespace KspBridge.Server.Modules.Core
         private const string Approach = "Field of approach_completed: ";
         private const string Docked = "Field of docked: ";
         private const string PartsLost = "Field of parts_lost: ";
+        private const string PhysicsLost = "Field of physics_lost: ";
         private const string EachPart = "Field of each entry of parts in parts_lost: ";
         private const string NoAoaFrame = "null when no frame counted the angle of attack.";
         private const string NoExcessFrame = "null when no frame had both the angle of attack and the angle of attack limit.";
@@ -78,6 +79,11 @@ namespace KspBridge.Server.Modules.Core
                 "other_vessel_id, other_vessel, relative_speed_mps, active_vessel_changed."),
             new("parts_lost",
                 Event + "the plan's vessel lost parts; recorded whenever that happens while that plan runs."),
+            new("physics_lost",
+                Event + "a vessel that has had a plan in this flight (running or waiting, also after that plan ended) went on " +
+                "rails because it is far from the active vessel, was unloaded, or was removed by the game while out of physics " +
+                "range. Being on rails together with the active vessel during rails warp or a vessel switch is not recorded, nor " +
+                "is anything about a vessel that never had a plan. Fields: change, vessel_id, vessel, distance_m."),
             new("overheat_warning",
                 Event + "from the plan monitor, a part of the plan's vessel entered or left the overheat warning state; one event " +
                 "per part, recorded only while that plan runs and not while its vessel is on rails. The part's temperature " +
@@ -215,6 +221,16 @@ namespace KspBridge.Server.Modules.Core
                 Node + "the planned orbit after the node, taken when the step started, with apoapsis_m, periapsis_m and " +
                 "inclination_deg."),
 
+            new("change",
+                PhysicsLost + "what happened to the vessel. on_rails: it went on rails, still loaded, because it is far from " +
+                "the active vessel. unloaded: the game unloaded it because it is far from the active vessel, also a landed " +
+                "vessel left behind by a switch of the active vessel. removed: the game removed it while it was out of physics " +
+                "range, in an atmosphere or below the terrain; breaking up in physics from a crash or overheating is not " +
+                "recorded."),
+            new("vessel_id",
+                PhysicsLost + "the game's id of the vessel (0..4294967295), the same number as vessel_id of a plan summary."),
+            new("vessel", PhysicsLost + "the name of the vessel."),
+
             new("count", PartsLost + "how many parts were lost."),
             new("parts", PartsLost + "the lost parts, each with name, kind and cause; at most the first 10 are listed."),
             new("name", EachPart + "the lost part's internal part name; null when the game gives none."),
@@ -242,7 +258,9 @@ namespace KspBridge.Server.Modules.Core
             new("thrust_kn", "Field of flip_warning: the vessel's thrust (kN) on the frame of the event."),
 
             new("distance_m",
-                Approach + "the distance (m) from the vessel to its target on the physics frame the step completed."),
+                "Appears in two places. In approach_completed: the distance (m) from the vessel to its target on the physics " +
+                "frame the step completed. In physics_lost: the distance (m) between that vessel and the active vessel when it " +
+                "happened; null when it is not known."),
             new("min_distance_m",
                 Approach + "the smallest distance (m) from the vessel to its target over the physics frames of the step."),
             new("relative_speed_mps",

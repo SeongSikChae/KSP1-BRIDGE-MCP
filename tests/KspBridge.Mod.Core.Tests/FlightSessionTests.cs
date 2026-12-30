@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace KspBridge.Mod.Core.Tests
 {
@@ -15,6 +16,8 @@ namespace KspBridge.Mod.Core.Tests
         private const string SpaceCenterLoadingReason = "scene SPACECENTER is loading; call wait_ready";
 
         private readonly Subscriptions subscriptions = new Subscriptions(null);
+        private readonly FakePlanWorld world = new FakePlanWorld();
+        private readonly List<Vessel> resumed = new List<Vessel>();
         private GameScenes sceneBeforeTest;
         private int frame;
         private bool stockSceneReady = true;
@@ -268,18 +271,86 @@ namespace KspBridge.Mod.Core.Tests
         }
 
         [TestMethod]
-        [DataRow(true)]
-        [DataRow(false)]
-        public void VesselChange_EndsRunningAndWaitingPlans(bool withRunningPlans)
+        public void VesselChange_ResumesTheNewVesselsControlState()
         {
-            FlightSession session = StartSessionWithPlans(out Coordinator coordinator, out EventLog events, withRunningPlans);
+            StartSession(out _, out _);
+            HighLogic.LoadedScene = GameScenes.FLIGHT;
+            Vessel vessel = new Vessel();
+
+            GameEvents.onVesselChange.Fire(vessel);
+
+            Assert.AreSame(vessel, resumed.Single());
+
+            resumed.Clear();
+            GameEvents.onGameSceneLoadRequested.Fire(GameScenes.FLIGHT);
+            GameEvents.onVesselChange.Fire(vessel);
+
+            Assert.AreEqual(0, resumed.Count, "while a scene is loading");
+        }
+
+        [TestMethod]
+        public void VesselChange_KeepsRunningAndWaitingPlans()
+        {
+            FlightSession session = StartSessionWithPlans(out Coordinator coordinator, out EventLog events, withRunningPlans: true);
             int sessionId = session.Id;
-            int open = coordinator.PlanListWithProgress().Count;
+            HighLogic.LoadedScene = GameScenes.FLIGHT;
+            coordinator.FixedUpdate();
+            CollectionAssert.AreEqual(new[] { "1 running", "2 running", "3 waiting" }, States(coordinator));
 
-            GameEvents.onVesselChange.Fire(null);
+            world.Active = world.AddVessel("new active");
+            GameEvents.onVesselChange.Fire(GameVessel(world.Active));
+            coordinator.FixedUpdate();
 
-            AssertAllEnded(coordinator, events, open, EndReasons.VesselChange);
-            Assert.AreEqual(sessionId + 1, session.Id);
+            CollectionAssert.AreEqual(new[] { "1 running", "2 running", "3 waiting" }, States(coordinator));
+            Assert.AreEqual(0, events.Since(0, 1000).Count(e => (string)e["type"] == "plan_aborted"));
+            Assert.AreEqual(sessionId, session.Id);
+        }
+
+        [TestMethod]
+        public void VesselChange_AfterADocking_KeepsTheOtherPlans()
+        {
+            StartSessionWithPlans(out Coordinator coordinator, out EventLog events, withRunningPlans: true);
+            world.AddVessel("third", 20);
+            coordinator.Submit(ProbeStepType.Plan(20, null, ProbeStepType.Step("d")), replace: false);
+            HighLogic.LoadedScene = GameScenes.FLIGHT;
+            coordinator.FixedUpdate();
+            IPlanVessel merged = world.FindByPart(10);
+
+            coordinator.End(1, EndReasons.Docked, "docked");
+            coordinator.End(2, EndReasons.Docked, "docked");
+            world.Active = (FakePlanVessel)merged;
+            GameEvents.onVesselChange.Fire(GameVessel(merged));
+            coordinator.FixedUpdate();
+
+            CollectionAssert.AreEqual(new[] { "3 waiting", "4 running" }, States(coordinator));
+            CollectionAssert.AreEqual(new[] { "1 docked", "2 docked" },
+                events.Since(0, 1000).Where(e => (string)e["type"] == "plan_aborted")
+                    .Select(e => e["plan_id"] + " " + ((Dictionary<string, object>)e["data"])["end_reason"]).ToArray());
+        }
+
+        [TestMethod]
+        public void VesselChange_StatusKeepsTheFlightsPlans()
+        {
+            FlightSession session = StartSession(out Coordinator coordinator, out _);
+            FakePlanVessel other = world.AddVessel("other", 10);
+            HighLogic.LoadedScene = GameScenes.FLIGHT;
+            Assert.IsNull(coordinator.StatusSummary(session.Id));
+            int first = (int)coordinator.Submit(ProbeStepType.Plan(null, null, ProbeStepType.Step("a")), replace: false)["id"];
+            coordinator.AbortPlan(first, EndReasons.PlannerAbort, null);
+
+            world.Active = other;
+            GameEvents.onVesselChange.Fire(GameVessel(other));
+
+            Assert.AreEqual(first, coordinator.StatusSummary(session.Id)["id"]);
+
+            int second = (int)coordinator.Submit(ProbeStepType.Plan(null, null, ProbeStepType.Step("b")), replace: false)["id"];
+            coordinator.FixedUpdate();
+
+            Assert.AreEqual(second, coordinator.StatusSummary(session.Id)["id"]);
+            Assert.AreEqual("running", coordinator.StatusSummary(session.Id)["state"]);
+
+            GameEvents.onGameSceneLoadRequested.Fire(GameScenes.FLIGHT);
+
             Assert.IsNull(coordinator.StatusSummary(session.Id));
         }
 
@@ -306,15 +377,9 @@ namespace KspBridge.Mod.Core.Tests
         /// </summary>
         private FlightSession StartSessionWithPlans(out Coordinator coordinator, out EventLog events, bool withRunningPlans)
         {
-            FlightSession session = new FlightSession(() => frame, readStockSceneReady: () => stockSceneReady);
-            FakePlanWorld world = new FakePlanWorld();
+            FlightSession session = StartSession(out coordinator, out events);
             world.MoveParts(world.Active, 1, 2);
             world.AddVessel("other", 10);
-            StepRegistry registry = new StepRegistry();
-            registry.Add(new ProbeStepType());
-            events = new EventLog(() => 0);
-            coordinator = new Coordinator(registry, events, () => 0, world, () => null, () => session.Id);
-            session.Hook(subscriptions, coordinator);
             if (withRunningPlans)
             {
                 coordinator.Submit(ProbeStepType.Plan(null, null, ProbeStepType.Step("a")), replace: false);
@@ -323,6 +388,26 @@ namespace KspBridge.Mod.Core.Tests
             coordinator.Submit(ProbeStepType.Plan(1, 2, ProbeStepType.Step("c")), replace: false);
             return session;
         }
+
+        /// <summary>A hooked session and its coordinator with no plans; its calls into the game are fakes.</summary>
+        private FlightSession StartSession(out Coordinator coordinator, out EventLog events)
+        {
+            FlightSession session = new FlightSession(() => frame, readStockSceneReady: () => stockSceneReady,
+                resumeControlState: resumed.Add);
+            StepRegistry registry = new StepRegistry();
+            registry.Add(new ProbeStepType());
+            events = new EventLog(() => 0);
+            coordinator = new Coordinator(registry, events, () => 0, world, () => null, () => session.Id);
+            session.Hook(subscriptions, coordinator);
+            return session;
+        }
+
+        private static Vessel GameVessel(IPlanVessel vessel) => new Vessel { persistentId = vessel.Id };
+
+        /// <summary>"id state" of every running or waiting plan.</summary>
+        private static string[] States(Coordinator coordinator)
+            => coordinator.PlanListWithProgress().Cast<Dictionary<string, object>>()
+                .Select(p => p["id"] + " " + p["state"]).ToArray();
 
         private static void AssertAllEnded(Coordinator coordinator, EventLog events, int plans, string reason)
         {

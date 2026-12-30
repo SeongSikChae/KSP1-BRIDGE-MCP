@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_03 멀어진 기체의 범위 유지와 이음 붙들기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_03 멀어진 기체의 범위 유지와 이음 붙들기</h1>
+
+<div class="summary">
+  <p><strong>계획을 가진 기체의 기록, 800 km 범위 값, 이음 붙들기의 판정이 판정 표의 시험 10개에서 모두 통과했다. 게임에서의 동작은 T03_08이 본다.</strong></p>
+  <p class="counts"><span class="pass">통과 6</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-30</td></tr>
+  <tr><th>확인한 커밋</th><td>7fd5270 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A1</td><td>계획을 가진 활성이 아닌 기체가 800 km 이내에서 물리 상태로 남는다(이 태스크 몫: 기록과 범위 값).</td><td class="pass">통과</td><td>지정한 시험 2건 통과. 실행·대기·나뉜 새 기체가 그 물리 프레임에 기록되고 범위가 써지며, 나는 네 상황의 <code>pack</code>·<code>unpack</code>이 800,000이다.</td></tr>
+  <tr><td>R03-A2</td><td>800 km를 넘으면 물리 범위를 벗어난 것이 된다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 늘린 <code>unpack</code> 값으로 799,999 m는 거짓, 800,001 m는 참이다.</td></tr>
+  <tr><td>R03-A3</td><td>계획이 없는 기체와 착지·착수·발사 전 상황의 범위는 게임 기본값이다.</td><td class="pass">통과</td><td>지정한 시험 2건 통과. 원본과 착지·착수·발사 전 값이 처음 그대로이고 계획 없는 기체는 기록되지 않는다.</td></tr>
+  <tr><td>R03-A4</td><td>계획이 완료되거나 중단돼도 그 비행 동안 기록이 남는다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 완료한 기체와 중단한 기체가 모두 남는다.</td></tr>
+  <tr><td>R03-A5</td><td>비행이 끝나면 앞 비행의 기록이 없어진다.</td><td class="pass">통과</td><td>지정한 시험 2건을 2차에서 다시 돌려 통과. 장면 로드 요청에서 기록이 비고, 다시 읽기에는 같은 <code>persistentId</code>가 넘어간다.</td></tr>
+  <tr><td>R03-A7</td><td>기본 언로드 거리 안으로 들어오거나 활성이 되면 이음 한계가 게임 값으로 돌아온다.</td><td class="pass">통과</td><td>지정한 시험 2건 통과. 멀 때 무한대, 두 번의 풀기 뒤 게임 값(도중에 바뀐 값 포함)이고, 붙드는 조건은 거리가 기본 <code>unload</code>보다 클 때만 참이다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A1</b> 같은 프레임에 나뉘는 경우</summary>
+  <p><code>PlannedVesselsTests#Records_RunningWaitingAndSplitVessels</code>는 마지막 단계가 나누면서 끝나는 계획, 제 대상 부품을 옮기고 단계가 남는 계획, 대기 계획의 대상 부품을 옮기는 계획을 <code>FixedUpdate</code> 한 번으로 본다. 각 새 기체에 대해 기록과 범위 쓰기 호출을 함께 단언한다.</p>
+</details>
+<details>
+  <summary><b>R03-A5</b> 2차에서 다시 확인한 까닭</summary>
+  <p><code>PlannedVesselsTests#ForgetsAll_OnASceneLoadRequest</code>는 <code>FlightSession</code>의 장면 로드 처리를 지나며, 1차 뒤에 <code>FlightSession.cs</code>가 바뀌었다. 나머지 다섯 기준의 판정은 바뀐 동작에 기대지 않아 1차의 판정을 그대로 두며, 그 시험들은 이번 <code>KspBridge.Mod.Core.Tests</code> 전체 실행에서도 통과했다.</p>
+</details>
+<details>
+  <summary><b>R03-A7</b> 시험의 범위</summary>
+  <p><code>JointHoldTests</code>는 가짜 이음으로 <code>JointHold</code>의 판정과 값 보관을 본다. 부품에서 이음을 모으는 <code>GamePlanRanges</code>는 시험이 닿지 않는다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code></td><td>7초</td><td>종료 0, 경고 0, 오류 0</td></tr>
+  <tr><td>Mod 시험 프로젝트 15개(<code>--no-build</code>, 한 호출에서 동시에)</td><td>28초</td><td>모두 종료 0, 통과 2050, 실패 0, 건너뜀 0</td></tr>
+  <tr><td>서버 시험(1차의 결과, 다시 돌리지 않음)</td><td>재지 않음</td><td>통과 157, 실패 0</td></tr>
+  <tr><td><code>R03-A5</code>의 시험 2건(1차의 판정 표 명령 10개 가운데)</td><td>재지 않음</td><td>종료 0, 2건 통과</td></tr>
+</table>
+<p>Mod 시험은 이번에 다시 돌렸다(1차의 2049건에 새 시험 1건이 늘었다). 서버 코드는 1차 뒤에 바뀌지 않아 <code>KspBridge.Server.Core.Tests</code>(1건)와 <code>KspBridge.Server.Tests</code>(156건)는 1차의 결과다. <code>Conformance</code> 프로젝트 5개에는 시험이 없다.</p>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>게임에 값을 쓰는 <code>GamePlanRanges</code>는 단위 시험이 닿지 않으며 실행하지 않았다. <code>T03_08</code>의 비행이 처음 실행한다.</li>
+  <li><code>R03-A6</code>(700 km 넘는 원궤도 연소에서 부품을 잃지 않음)과 <code>R03-A8</code>(이음을 붙든 동안에도 분리기가 나눔)은 이 태스크의 판정 표에 없고 <code>T03_08</code>의 2a가 판정한다.</li>
+  <li><code>R03-A1</code>~<code>R03-A5</code>의 실제 로드 상태와 <code>R03-A7</code>의 KSP.log 되돌림 줄도 <code>T03_08</code>이 본다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows에서 .NET SDK로 돌렸다. 게임은 켜지 않았고 게시·배포하지 않았으며 <code>kspbridge</code> 도구를 쓰지 않았다.</li>
+    <li>코드, 시험, <code>ReadMe.md</code>는 고치지 않았다. 로그와 결과 파일은 저장소 밖 임시 폴더에 두었고 저장소에는 추적하지 않는 빌드 산출물만 늘었다.</li>
+    <li>표의 명령에는 걸린 시험의 이름을 보려고 로거 옵션만 더했다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-30): 통과 6, 미달 0, 미확인 0. 그 뒤 <code>FlightSession.cs</code>에 스로틀 다시 읽기가 더해져 <code>R03-A5</code>를 다시 확인했다.</li>
+</ul>
+
+</body>
+</html>

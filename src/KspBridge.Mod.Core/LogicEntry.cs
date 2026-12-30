@@ -16,7 +16,10 @@ namespace KspBridge.Mod.Core
     /// </summary>
     public sealed class LogicEntry : ILogic
     {
+        private readonly List<Action> physicsUpdates = new List<Action>();
         private CoreModule core;
+        private GamePlanRanges ranges;
+        private GamePhysicsLost physicsLost;
 
         internal ILoaderHost Host { get; private set; }
         internal Router Router { get; private set; }
@@ -28,6 +31,7 @@ namespace KspBridge.Mod.Core
         internal Controller Controller { get; private set; }
         internal FlightSession Session { get; private set; }
         internal TranslationStatus Translation { get; private set; }
+        internal PlannedVessels PlannedVessels { get; private set; }
 
         public void Start(ILoaderHost host, string carry)
         {
@@ -39,12 +43,18 @@ namespace KspBridge.Mod.Core
             Events = new EventLog(Clock);
             Session = new FlightSession();
             Translation = new TranslationStatus();
-            Coordinator = new Coordinator(Steps, Events, Clock, new GamePlanWorld(), Session.PlanBlockReason, () => Session.Id, Guards, Translation);
+            ranges = new GamePlanRanges(host.Log);
+            PlannedVessels = new PlannedVessels(ranges);
+            Coordinator = new Coordinator(Steps, Events, Clock, new GamePlanWorld(), Session.PlanBlockReason, () => Session.Id, Guards,
+                Translation, PlannedVessels);
             Controller = new Controller(Coordinator);
             Subscriptions.Add(() => Controller.Detach());
+            Subscriptions.Add(ranges.ReleaseJoints);
 
             Restore(carry);
-            Session.Hook(Subscriptions, Coordinator);
+            Session.Hook(Subscriptions, Coordinator, PlannedVessels);
+            physicsLost = new GamePhysicsLost(PlannedVessels, new PhysicsLost(PlannedVessels, Events));
+            physicsLost.Hook(Subscriptions);
 
             core = new CoreModule(this);
             core.Register(Router);
@@ -64,6 +74,7 @@ namespace KspBridge.Mod.Core
                 ["last_plan_session"] = Coordinator?.LastSession ?? -1,
                 ["session"] = Session?.Snapshot(),
                 ["events"] = Events?.Snapshot(),
+                ["planned_vessels"] = PlannedVessels?.Snapshot(),
             });
         }
 
@@ -76,6 +87,12 @@ namespace KspBridge.Mod.Core
             Coordinator.FixedUpdate();
             // A part can move to another vessel object without a plan starting or ending.
             Controller.Sync();
+            // After the plans, so a vessel a step has just split off is held on the same frame.
+            ranges.FixedUpdate(PlannedVessels);
+            // After the ranges, so a vessel recorded on this frame is judged by its extended range.
+            physicsLost.FixedUpdate();
+            foreach (Action update in physicsUpdates)
+                update();
         }
 
         public string Handle(string route, string body) => Router.Handle(route, body);
@@ -87,7 +104,7 @@ namespace KspBridge.Mod.Core
                 foreach (Type type in SafeTypes(assembly).Where(t => typeof(IBridgeModule).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface))
                 {
                     IBridgeModule module = (IBridgeModule)Activator.CreateInstance(type);
-                    module.Register(new ModuleContext(module.Name, Router, Steps, Subscriptions, Coordinator, Events, Host.Log, Session, Guards, Translation));
+                    module.Register(new ModuleContext(module.Name, Router, Steps, Subscriptions, Coordinator, Events, Host.Log, Session, Guards, Translation, physicsUpdates));
                     Host.Log("module " + module.Name + " registered (" + assembly.GetName().Name + ")");
                 }
             }
@@ -124,6 +141,7 @@ namespace KspBridge.Mod.Core
                 Coordinator.LastSession = (int)lastSession;
             Session.Restore(state.Obj("session"));
             Events.Restore(state.Obj("events"));
+            PlannedVessels.Restore(state.Arr("planned_vessels"));
         }
 
         private static double Clock() => Planetarium.fetch != null ? Planetarium.GetUniversalTime() : 0;

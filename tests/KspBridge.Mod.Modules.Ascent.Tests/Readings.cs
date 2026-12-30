@@ -19,6 +19,7 @@ namespace KspBridge.Mod.Modules.Ascent.Tests
         public static AscentReading Kerbin(double altitude = 100, double apoapsis = 100, double ut = 0)
             => new AscentReading
             {
+                OnActiveVessel = true,
                 UT = ut,
                 Altitude = altitude,
                 AtmosphereTop = KerbinAtmosphere,
@@ -69,5 +70,14 @@ namespace KspBridge.Mod.Modules.Ascent.Tests
 
         public static EngineInfo Idle(int stage, int separation)
             => new EngineInfo { Stage = stage, Separation = separation, Propellant = true, StagingOn = true };
+
+        public static EngineInfo Idle(int stage, int separation, double thrustVac, double exhaustVelocityVac, double massAfterStage)
+        {
+            EngineInfo engine = Idle(stage, separation);
+            engine.ThrustVac = thrustVac;
+            engine.ExhaustVelocityVac = exhaustVelocityVac;
+            engine.MassAfterStage = massAfterStage;
+            return engine;
+        }
     }
 }

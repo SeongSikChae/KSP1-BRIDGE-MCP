@@ -119,7 +119,7 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `debug_launch`, `debug_revert`, `debug_space_center` | debug | 검증용 발사·되돌리기·우주센터 이동(에디터 장면의 `debug_launch`는 에디터 승무원 배치를 이어받고, 그 밖의 장면에서는 게임 기본 채우기로 태움) |
 | `debug_set_orbit` | debug | 검증용: 활성 기체를 지정 Ap·Pe·경사각 궤도로 옮김(게임의 궤도 설정 치트) |
 | `debug_list_vessels` | debug | 검증용: 우주센터·비행 장면의 기체 목록(id·이름·종류·상황·천체·로드·소유·활성·거리. 우주센터에서는 활성이 늘 거짓, 거리는 `null`) |
-| `debug_switch_vessel` | debug | 검증용: 로드된 소유 기체로 활성 기체 전환(장면 재로드 없음, `force`로 게임의 전환 금지 상태 무시) |
+| `debug_switch_vessel` | debug | 검증용: 로드된 소유 기체로 활성 기체 전환(장면 재로드 없음, `force`로 게임의 전환 금지 상태 무시, 실행 중·대기 중 계획은 이어짐) |
 | `debug_fly_vessel` | debug | 검증용: 우주센터·비행 장면에서 먼 기체를 포함한 소유 기체로 비행 장면을 다시 열기(`persistent` 저장 뒤 열고 `wait_ready`로 기다림, `force`로 비행 장면의 저장 가능 검사 무시) |
 | `debug_save` | debug | 검증용: 이름 있는 저장(생략하면 `quicksave`, `persistent`는 쓰지 않음) |
 | `debug_load` | debug | 검증용: 비행 중 저장한 파일을 불러와 저장 때의 활성 기체로 비행 시작 |
@@ -164,8 +164,13 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `attitude_off` | 유지 중인 자세를 푼다 |
 | `stage` | 다음 스테이지를 작동한다. 활성 기체에서는 게임이 거절하면(작동 직후 약 0.6초) 단계가 실패하므로 두 번 잇는 사이에 `wait`를 둔다. 활성이 아닌 기체에는 이 재사용 대기가 없다 |
 | `action_group` | 사용자 그룹 1~10, 기어·조명·브레이크·어보트, SAS·RCS를 켜고 끈다. SAS를 켜면 유지 중인 자세가 풀린다 |
+| `switch_vessel` | `params.part_id`의 부품이 속한 기체를 장면을 다시 열지 않고 활성 기체로 만들고 바로 완료한다(이미 활성이면 아무것도 바꾸지 않는다). 로드된 기체에 그 부품이 없거나 플레이어의 기체가 아니면 단계가 실패한다. 착지한 기체를 두고 바꾸면 그 기체는 곧 언로드되므로 그 기체의 계획에서는 마지막 단계로 둔다. 아직 날고 있는 기체를 두고 바꾸면 그 기체 둘레에 지형이 없을 수 있다 |
 
-단계는 계획의 기체에서 한다. `ascend`·`circularize`·`execute_node`·`approach`·`dock`·`warp`·`measure_start`·`measure_stop`은 활성 기체 전용이라, 계획의 기체가 활성 기체가 아니면 단계가 실패한다.
+단계는 계획의 기체에서 한다. `execute_node`·`approach`·`dock`·`warp`·`measure_start`·`measure_stop`은 활성 기체 전용이라, 계획의 기체가 활성 기체가 아니면 단계가 실패한다.
+
+활성 기체가 바뀌어도(`switch_vessel`, `debug_switch_vessel`, 분리나 파괴 뒤 게임이 바꾸는 것) 실행 중이거나 대기 중인 계획은 끝나지 않고 이어지며, 앞 활성 기체의 스로틀은 새 활성 기체로 넘어가지 않는다(분리기로 나뉜 새 기체에 게임이 복사하는 스로틀은 뺀다). 결합 때문에 바뀐 것이면 결합한 기체에서 실행 중이던 계획만 `docked`로 끝난다.
+
+계획을 가진 적이 있는 기체는 활성 기체가 아니어도 날고 있는 동안(비행·준궤도·궤도·탈출) 활성 기체에서 800 km까지 물리 상태로 남으며, 계획이 끝난 뒤에도 비행이 끝날 때까지 그렇다. 착지·착수·발사 전인 기체와 계획을 가진 적이 없는 기체는 게임 기본 범위를 따른다.
 
 상태 조건까지 기다리는 단계는 `wait_until`이다. `params.all`(모두) 또는 `params.any`(하나라도)에 조건을 적고, 조건이 맞은 물리 프레임에 완료된다. 값은 계획의 기체의 것이다. 값 이름은 `get_flight`와 같고(고도·속도·Ap/Pe·자세·질량·추력·상황 등) `elapsed_s`(단계 경과 시간)와 `no_thrust`(켰던 엔진이 모두 꺼짐)를 더 쓸 수 있다. 조종 입력은 넣지 않으므로 앞 단계의 스로틀과 자세가 그대로 이어진다.
 
@@ -175,13 +180,15 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 
 시간 가속 단계는 `warp`이다. `params.seconds`(단계 시작부터 게임 시간), `params.ut`(게임 시각), `params.to`(`apoapsis`·`periapsis`·`node`, 몇 초 전은 `lead_s`. `node`는 맨 앞 기동 노드의 연소 시작 시각) 가운데 하나를 목표로 받아, 게임이 허용하는 만큼 레일 가속으로 가고 목표 전에 1배로 내려 완료한다. 대기권·추력 중처럼 레일 가속이 막힌 구간은 1배로 진행하며, `physics_rate`(2~4)를 적었을 때만 그 구간에서 물리 가속을 쓴다. 레일 배율의 상한은 `max_rate`이다. 실행되는 동안 배율은 단계가 정하고, 계획이 어떻게 끝나도 1배로 돌아온다. 레일 위에서는 스로틀이 0으로 보이고 단계가 완료될 때 되돌아온다. `warp`는 활성 기체 전용이다. 다른 기체의 계획이 실행 중이면 레일 가속을 쓰지 않고(걸려 있던 레일 가속은 1배로 내리며 `physics_rate`는 그대로 쓴다), 실행 중인 다른 계획이 없어지면 다시 레일 가속을 한다. `warp`가 레일 가속 중이면 다른 기체의 바로 시작하는 계획은 `replace=true`여도 거절한다.
 
+계획을 가진 적이 있는 활성이 아닌 기체가 물리 범위 안에서 날면서 연소 중이거나 대기 속인 동안에는, `set_time_warp`와 `warp` 단계의 레일 가속을 막고, 걸려 있는 레일 가속은 1배로 내린다. `warp` 단계는 1배로 진행하고(`blocked`: `other_vessel_flight`), `set_time_warp`의 레일 가속은 1배만 된다.
+
 ```json
 { "type": "warp", "params": { "to": "apoapsis", "lead_s": 30 } }
 ```
 
 도착 오차, 쓴 배율, 레일이 막혔던 이유는 이벤트 `warp_completed`에, 중간에 끝나 배율을 되돌린 것은 `warp_released`에 남는다. 지금 배율은 `get_flight`의 `time_warp`에 나온다.
 
-궤도 진입 단계는 `ascend`(상승)와 `circularize`(원궤도화)이다. `ascend`는 발사대에서 `params.apoapsis_m`(대기권보다 높게)까지 중력 선회로 올라가 대기권 밖에서 끝나고, `circularize`는 다음 Ap에서 연소해 원궤도로 만든다. 그 사이의 시간 가속은 `warp`가 한다.
+궤도 진입 단계는 `ascend`(상승)와 `circularize`(원궤도화)이다. `ascend`는 발사대에서 `params.apoapsis_m`(대기권보다 높게)까지 중력 선회로 올라가 대기권 밖에서 끝나고, `circularize`는 다음 Ap에서 연소해 원궤도로 만든다. 두 단계는 계획의 기체가 활성 기체가 아니어도 실행된다. 그 사이의 시간 가속은 계획의 기체가 활성 기체일 때만 `warp`로 한다(아래 예). 활성 기체가 아니면 `warp`를 넣지 않으며, `circularize`가 1배로 Ap를 기다린다.
 
 ```json
 { "steps": [
@@ -232,13 +239,14 @@ create_node { "at": "apoapsis", "goal": { "circular": true } }
 | `tumble` | 각속도 크기가 90°/s 이상인 상태가 0.5초 이어짐 | `tumble`, 기본 꺼짐 |
 | `flip` | 추력이 있고 동압이 2 kPa 이상인 프레임에서 받음각이 30° 이상인 상태가 1초 이어짐 | `flip`, 기본 꺼짐 |
 | `docked` | 계획이 실행되는 동안 계획의 기체의 도킹 포트가 다른 기체와 결합함 | 늘 켜짐 |
-| `vessel_change` | 게임의 활성 기체가 바뀜(누가 바꾸었든). 실행 중이거나 대기 중인 계획이 모두 끝난다. 결합 때문에 바뀐 것이면 결합한 기체에서 실행 중이던 계획은 `docked`로 끝난다 | 늘 켜짐 |
 | `start_failed` | 대기 계획이 시작하지 못함: 분리되기 전에 `start.separated_from` 부품이 파괴됨, `part_id` 부품이 파괴됨, 시작하려는 때 그 기체에 이미 계획이 실행 중 | 늘 켜짐 |
-| `out_of_range` | 계획의 기체가 물리 범위를 벗어남: 활성 기체에서 멀어 게임이 내렸거나 레일에 둠 | 늘 켜짐 |
+| `out_of_range` | 계획의 기체가 물리 범위를 벗어남: 활성 기체에서 멀어 게임이 내렸거나 레일에 둠. 날고 있는 기체는 800 km까지 이어지고, 착지·착수·발사 전은 게임 기본 범위다 | 늘 켜짐 |
 
 표에 없는 종료 사유도 있으며, `list_plan_fields`에서 본다.
 
 손실된 부품과 원인은 이벤트 `parts_lost`에, 조건이 맞은 값은 이벤트 `condition_met`에 남는다. 파괴된 활성 기체에는 계획을 제출할 수 없다(`not_ready`).
+
+계획을 가진 적이 있는 기체가 활성 기체에서 멀어 레일에 오르거나 언로드되거나, 물리 범위를 벗어난 뒤 게임에 지워지면, 계획이 끝났는지와 상관없이 이벤트 `physics_lost`가 남는다. `change`는 `on_rails`·`unloaded`·`removed` 가운데 하나이고, 그 기체의 `vessel_id`·`vessel`과 그때 활성 기체와의 거리 `distance_m`이 함께 담긴다. 시간 가속이나 활성 전환 때문에 활성 기체와 함께 레일에 오른 것은 남기지 않는다.
 
 유지 중인 자세는 `get_plan`의 `current`와 `plans`의 `hold`에 나오고, 풀리면 이벤트 `hold_released`에 사유가 남는다. 계획이 끝나면 늘 풀린다.
 

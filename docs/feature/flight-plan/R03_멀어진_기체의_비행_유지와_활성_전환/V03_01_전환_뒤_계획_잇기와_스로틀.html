@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_01 전환 뒤 계획 잇기와 스로틀</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_01 전환 뒤 계획 잇기와 스로틀</h1>
+
+<div class="summary">
+  <p><strong>활성 기체가 바뀌어도 계획이 이어지고 스로틀이 넘어가지 않는 것을 판정 표의 시험 9개 명령과 새 시험 1개로 다시 확인해 수용 기준 6개가 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 6</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-30</td></tr>
+  <tr><th>확인한 커밋</th><td>7fd5270 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A12</td><td>활성 기체를 바꾸면 새 활성 기체의 스로틀이 제 값이고 앞 기체의 값이 넘어가지 않는다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 비행 장면의 전환에서는 새 활성 기체의 조종 상태를 한 번 되살리고, 장면 로드 중에는 되살리지 않는다.</td></tr>
+  <tr><td>R03-A15</td><td>결합이 아닌 까닭으로 활성 기체가 바뀌어도 실행 중·대기 중 계획이 끝나지 않는다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. <code>part_id</code>가 없고 있는 실행 중 계획과 대기 계획의 상태가 그대로이고 <code>plan_aborted</code>가 0건이며 비행 번호도 그대로다.</td></tr>
+  <tr><td>R03-A16</td><td>결합 때문에 바뀌면 결합한 두 기체의 실행 중 계획만 <code>docked</code>로 끝난다.</td><td class="pass">통과</td><td>지정한 시험 1건과 <code>Docked</code> 필터 14건 통과. 두 계획만 <code>docked</code>이고 다른 기체의 실행 중 계획과 대기 계획은 남는다.</td></tr>
+  <tr><td>R03-A17</td><td>활성 기체가 바뀌어도 실행 중 단계, 자세 유지, 스로틀이 처음부터 다시 하지 않고 이어진다.</td><td class="pass">통과</td><td>지정한 시험 3건과 새 시험 1건 통과. 두 방향 전환 뒤 단계 시작 횟수 1, <code>step_elapsed_s</code> 증가, 유지 입력 호출을 보고, 스로틀은 계획이 있으면 0.6, 없으면 0이며, 계획 진행 중 전환 뒤 다른 단계가 쓴 0은 다음 프레임에도 남는다.</td></tr>
+  <tr><td>R03-A18</td><td><code>get_status</code>의 <code>plan</code>이 새 활성 기체의 계획이거나 이번 비행의 가장 늦게 끝난 계획이다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 차례로 앞 기체의 끝난 계획, 새 기체의 실행 중 계획, 새 비행 로드 뒤 <code>null</code>이다.</td></tr>
+  <tr><td>R03-A19</td><td>활성 전용 단계는 계획의 기체가 활성이 아니면 시작하거나 실행되는 동안 실패한다.</td><td class="pass">통과</td><td>지정한 시험 1건(실행 중 전환)과 <code>ActiveVesselTests</code> 필터 9건 통과. 활성 전용 단계 여섯이 모두 비활성 기체에서 <code>Begin</code> 없이 실패한다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A19</b> 솔루션 필터에 걸린 시험</summary>
+  <p><code>dotnet test KspBridge.slnx --filter "FullyQualifiedName~ActiveVesselTests"</code>를 표대로 돌렸다. 걸린 것은 <code>ManeuverActiveVesselTests</code> 1건, <code>DockingActiveVesselTests</code> 2건, <code>MeasureActiveVesselTests</code> 2건, <code>WarpActiveVesselTests</code> 2건, <code>AscentActiveVesselTests</code> 2건이다. 표의 대상 칸이 든 <code>Core</code>의 클래스는 <code>ActiveVesselStepTests</code>라 이 필터에 걸리지 않고, <code>Ascent</code>의 2건은 반대로 <code>ascend</code>·<code>circularize</code>가 거절되지 않는 것을 본다.</p>
+  <p>기대 결과는 실제로 시험된다. <code>src</code>에서 <code>IActiveVesselStep</code>을 구현한 단계는 <code>execute_node</code>, <code>approach</code>, <code>dock</code>, <code>measure_start</code>, <code>measure_stop</code>, <code>warp</code> 여섯뿐이고, 위의 <code>Maneuver</code>·<code>Docking</code>·<code>Measure</code>·<code>Warp</code> 시험이 여섯 모두에 대해 공용 확인 <code>ActiveOnlyStepCheck</code>를 부른다. 이 확인은 활성 전용 표시, <code>step_failed</code>, <code>end_detail</code>의 <code>not the active vessel</code>을 단언한다. <code>Core</code>의 몫인 실행 중 전환은 표의 앞줄 <code>ActiveVesselStepTests#ActiveOnlyStep_FailsWhenTheActiveVesselChanges</code>가 본다. 태스크 문서의 표는 고치지 않았다.</p>
+</details>
+<details>
+  <summary><b>R03-A17</b> 전환과 같은 물리 프레임에 쓴 스로틀</summary>
+  <p><code>FlightSessionTests#VesselChange_WhileThePlansAdvance_KeepsTheThrottleALaterStepWrites</code>는 한 단계가 활성 기체를 바꾸고 다른 계획의 단계가 같은 프레임에 그 기체의 스로틀을 0으로 쓰게 한다. 되살리기는 그 기체에 한 번 쓰이고 값은 0이다.</p>
+  <p>시험은 <code>LogicEntry.FixedUpdate</code>의 순서를 스스로 부른다. <code>LogicEntry.cs</code>에서 <code>Coordinator.FixedUpdate()</code> 바로 뒤에 <code>RefreshThrottleToRestore()</code>를 부르는 것은 코드를 읽어 확인했다. 다시 읽는 값은 <code>ctrlState.mainThrottle</code>이며, <code>ThrottleControl</code>과 <code>GameWarp</code>의 스로틀 쓰기가 그 값을 함께 쓰는 것도 코드를 읽어 확인했다.</p>
+</details>
+<details>
+  <summary><b>단계 1의 확인</b> 없앤 종료 사유</summary>
+  <p>빌드는 경고와 오류가 0이다. <code>git grep -nw "EndReasons.VesselChange" -- src tests</code>는 0건이며, 남은 <code>MeasureEndReasons.VesselChange</code>는 태스크가 그대로 두기로 한 계측의 것이다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code></td><td>7초</td><td>종료 0, 경고 0, 오류 0</td></tr>
+  <tr><td>Mod 시험 프로젝트 15개(<code>--no-build</code>, 한 호출에서 동시에)</td><td>28초</td><td>모두 종료 0, 통과 2050, 실패 0, 건너뜀 0</td></tr>
+  <tr><td>서버 시험(1차의 결과, 다시 돌리지 않음)</td><td>재지 않음</td><td>통과 157, 실패 0</td></tr>
+  <tr><td>판정 표의 명령 9개와 새 시험</td><td>재지 않음</td><td>모두 종료 0, 실패 0</td></tr>
+</table>
+<p>Mod 시험은 이번에 다시 돌렸다(1차의 2049건에 새 시험 1건이 늘었다). 서버 코드는 1차 뒤에 바뀌지 않아 <code>KspBridge.Server.Core.Tests</code>(1건)와 <code>KspBridge.Server.Tests</code>(156건)는 1차의 결과다. <code>Conformance</code> 프로젝트 5개에는 시험이 없다.</p>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li><code>R03-A12</code>, <code>R03-A15</code>, <code>R03-A17</code>~<code>R03-A19</code>의 게임에서의 확인은 <code>T03_08</code>이 한다. 그때까지 이 기준들의 "최신 검증"은 적지 않는다.</li>
+  <li>지도 화면 전환이 조종 상태를 0으로 만드는 경우의 되살리기는 단위 시험만 거친다. <code>T03_08</code>은 지도 화면 전환을 쓰지 않는다.</li>
+  <li><code>LogicEntry.FixedUpdate</code>의 호출 순서는 단위 시험이 닿지 않으며 게임에서 실행하지 않았다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows에서 .NET SDK로 돌렸다. 게임은 켜지 않았고 게시·배포하지 않았으며 <code>kspbridge</code> 도구를 쓰지 않았다.</li>
+    <li>코드, 시험, <code>ReadMe.md</code>는 고치지 않았다. 로그와 결과 파일은 저장소 밖 임시 폴더에 두었고 저장소에는 추적하지 않는 빌드 산출물만 늘었다.</li>
+    <li>표의 명령에는 걸린 시험의 이름을 보려고 로거 옵션만 더했다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-30): 통과 6, 미달 0, 미확인 0. 그 뒤 구현 후 검토의 고침(계획 진행 중 전환의 스로틀 다시 읽기, 새 시험, <code>DebugModule</code> 클래스 주석)이 들어와 다시 확인했다.</li>
+</ul>
+
+</body>
+</html>

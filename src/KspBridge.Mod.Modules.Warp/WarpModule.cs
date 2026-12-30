@@ -14,14 +14,16 @@ namespace KspBridge.Mod.Modules.Warp
 
         public void Register(ModuleContext context)
         {
-            context.AddStepType(new WarpStepType(context.Events));
+            PlanRailsBlock planRails = new PlanRailsBlock(context.Coordinator, new GameWarp());
+            context.AddStepType(new WarpStepType(context.Events, () => planRails.Blocking));
+            context.AddPhysicsUpdate(planRails.Update);
 
             GameWarp game = new GameWarp();
             FreeControlEntry entry = new FreeControlEntry(
                 () => ActiveVesselGate.Require(context, "set_time_warp"),
                 () => context.Coordinator.Running);
             freeWarp = new FreeWarpService(entry, game, vessel => game.Vessel = vessel, context.Translation,
-                () => Planetarium.GetUniversalTime());
+                () => Planetarium.GetUniversalTime(), () => planRails.Blocking);
             context.AddHandler("set_time_warp", SetTimeWarp);
 
             context.AddGuard(new FreeWarpPlanStartGuard(freeWarp.DropPending));

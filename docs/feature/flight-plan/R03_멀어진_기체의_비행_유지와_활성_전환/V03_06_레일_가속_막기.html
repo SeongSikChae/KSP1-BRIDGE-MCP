@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_06 레일 가속 막기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_06 레일 가속 막기</h1>
+
+<div class="summary">
+  <p><strong>계획을 가진 다른 기체가 연소 중이거나 대기 속일 때의 잠금과 1배 내림, 연소할 때의 해제가 판정 표의 시험 7개에서 통과했다. 플레이어 조작과 자동 가속은 T03_08이 본다.</strong></p>
+  <p class="counts"><span class="pass">통과 4</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_06</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-30</td></tr>
+  <tr><th>확인한 커밋</th><td>7fd5270 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A24</td><td>계획을 가진 다른 기체가 연소 중이거나 대기 속이면 누가 걸든 레일 가속이 걸려 있지 않다.</td><td class="pass">통과</td><td>지정한 시험 2건 통과. 가짜 게임에서 잠금, 자동 가속 중지, 배율 0을 보고, <code>set_time_warp</code>는 <code>rate</code> 1·<code>none</code>, <code>warp</code>는 레일을 걸지 않고 <code>blocked</code>에 <code>other_vessel_flight</code>를 낸다.</td></tr>
+  <tr><td>R03-A25</td><td>레일 가속 중에 그 기체가 대기 속으로 들어가면 1배로 돌아온다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 대기 밖에서는 손대지 않고, 대기 속이 되면 배율 0과 잠금이다.</td></tr>
+  <tr><td>R03-A26</td><td>까닭이 없으면 레일 가속이 그대로 걸리고, 까닭이 없어지면 풀린다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 관성·착지·범위 밖·활성 기체에서 잠금이 없고, 연소 종료·기체 소멸·해제 뒤에 잠금이 풀린다.</td></tr>
+  <tr><td>R03-A29</td><td>레일 가속 중에 <code>circularize</code>가 연소할 때가 되면 1배로 돌아오고, 켤 단이 있으면 내려온 뒤 켠다.</td><td class="pass">통과</td><td>지정한 시험 3건 통과. 원함이 참이면 배율 0, 원함은 시작 시각 뒤에만 참, 레일 위의 비활성 기체는 작동 시도 0번이고 내려오면 1번이다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A24</b> 시험의 범위</summary>
+  <p><code>PlanRailsBlockTests</code>는 가짜 게임으로 판정과 잠금 호출을 본다. 게임의 잠금(<code>InputLockManager</code>)과 기체 읽기를 하는 <code>GameWarp</code>는 시험이 닿지 않는다.</p>
+</details>
+<details>
+  <summary><b>R03-A29</b> 레일 위의 단계 판정</summary>
+  <p>코드를 읽어 보면 <code>CircularizeStep.Judge</code>는 레일 위에서도 일찍 돌아가지 않고, 원함은 노즈 방향 오차와 상관없이 연소 단계면 참이다(<code>BurnControl</code>). 판정 근거는 아니며 실제 동작은 <code>T03_08</code>의 1d가 본다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code></td><td>7초</td><td>종료 0, 경고 0, 오류 0</td></tr>
+  <tr><td>전체 시험(<code>--no-build</code>로 나눠 동시에)</td><td>111초</td><td>모두 종료 0, 통과 2206, 실패 0, 건너뜀 0</td></tr>
+  <tr><td>판정 표의 명령 7개</td><td>재지 않음</td><td>모두 종료 0, 7건 통과</td></tr>
+</table>
+<p>전체 시험은 <code>dotnet test KspBridge.slnx</code> 대신 같은 시험을 나눠 돌렸다. Mod 시험 프로젝트 15개는 프로젝트마다(2049건), <code>KspBridge.Server.Core.Tests</code>는 프로젝트째(1건), <code>KspBridge.Server.Tests</code>는 시험 클래스 15개마다 <code>--filter</code>로(156건) 돌려 합이 2206건이다. <code>--list-tests</code>의 수는 2197이며, 차이 9는 <code>Target</code> 프로젝트의 이론 시험 하나(<code>Find_IsWithinTheAllowanceOfDenseSamples</code>)가 목록에는 한 줄이고 실행에는 10건이기 때문이다. 다른 프로젝트와 서버 시험은 목록과 실행 수가 같아 빠진 시험이 없다. <code>Conformance</code> 프로젝트 5개에는 시험이 없다.</p>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>플레이어의 키 조작과 게임의 자동 가속이 실제로 막히는지는 게임에서만 볼 수 있다(<code>T03_08</code>의 1e, <code>R03-A24</code>).</li>
+  <li><code>T03_08</code>에서 볼 것: 대기에 든 뒤의 배율(<code>R03-A25</code>), 연소가 끝난 뒤 레일이 걸리는 것(<code>R03-A26</code>), <code>.</code> 키로 건 가속이 풀리고 다음 단을 켜 연소하는 것(<code>R03-A29</code>).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows에서 .NET SDK로 돌렸다. 게임은 켜지 않았고 게시·배포하지 않았으며 <code>kspbridge</code> 도구를 쓰지 않았다.</li>
+    <li>코드, 시험, <code>ReadMe.md</code>는 고치지 않았다. 로그와 결과 파일은 저장소 밖 임시 폴더에 두었고 저장소에는 추적하지 않는 빌드 산출물만 늘었다.</li>
+    <li>표의 명령에는 걸린 시험의 이름을 보려고 로거 옵션만 더했다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

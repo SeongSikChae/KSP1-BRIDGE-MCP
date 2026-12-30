@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_02 switch_vessel 단계</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_02 switch_vessel 단계</h1>
+
+<div class="summary">
+  <p><strong><code>switch_vessel</code>의 전환, 실패, 착지한 앞 기체의 처리와 설명이 판정 표의 시험에서 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 5</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-30</td></tr>
+  <tr><th>확인한 커밋</th><td>7fd5270 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A9</td><td>가리킨 부품의 기체가 장면을 다시 열지 않고 활성 기체가 되고 단계가 완료된다.</td><td class="pass">통과</td><td>지정한 시험 3건(계획 기체의 활성 여부와 대상의 조합) 통과. 물리 프레임 한 번에 대상으로 전환을 한 번 부르고 <code>completed</code>다.</td></tr>
+  <tr><td>R03-A10</td><td>가리킨 기체가 이미 활성이면 아무것도 바꾸지 않고 완료된다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 착지한 상태에서도 전환과 레일 호출이 0번이고 <code>completed</code>다.</td></tr>
+  <tr><td>R03-A11</td><td>없는 부품, 언로드 기체의 부품, 남의 기체의 부품은 그 계획만 <code>step_failed</code>로 끝난다.</td><td class="pass">통과</td><td>지정한 시험 3건과 틀린 <code>part_id</code>의 거절 6건 통과. <code>end_detail</code>에 부품 번호와 까닭이 갈려 있고 바꾸는 호출 0번, 다른 계획은 실행 중이다.</td></tr>
+  <tr><td>R03-A13</td><td>착지한 기체의 마지막 단계로 먼 기체로 바꾸면 계획이 <code>completed</code>로 끝나고 앞 기체가 온전하다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 호출 순서가 레일, 전환이고 앞 기체가 물리 범위 밖이 돼도 <code>out_of_range</code>가 아니라 <code>completed</code>다.</td></tr>
+  <tr><td>R03-A27</td><td><code>switch_vessel</code> 설명에서 입력, 실패하는 때, 마지막 단계, 지형이 없을 수 있다는 것을 읽을 수 있다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. <code>params.part_id</code>, 실패 두 가지, 두 문장을 단언한다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A9</b> 시험이 보는 것</summary>
+  <p>게임 접점은 호출을 순서대로 적는 가짜다. 가짜에는 언로드 기체로의 전환이 없어 장면 로드는 생기지 않는다. 앞 기체가 대기 속이거나 가속 중인 경우는 표의 시험에 없으며 <code>T03_08</code>의 2a가 본다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code></td><td>7초</td><td>종료 0, 경고 0, 오류 0</td></tr>
+  <tr><td>전체 시험(<code>--no-build</code>로 나눠 동시에)</td><td>111초</td><td>모두 종료 0, 통과 2206, 실패 0, 건너뜀 0</td></tr>
+  <tr><td>판정 표의 명령 6개</td><td>재지 않음</td><td>모두 종료 0, 15건 통과</td></tr>
+</table>
+<p>전체 시험은 <code>dotnet test KspBridge.slnx</code> 대신 같은 시험을 나눠 돌렸다. Mod 시험 프로젝트 15개는 프로젝트마다(2049건), <code>KspBridge.Server.Core.Tests</code>는 프로젝트째(1건), <code>KspBridge.Server.Tests</code>는 시험 클래스 15개마다 <code>--filter</code>로(156건) 돌려 합이 2206건이다. <code>--list-tests</code>의 수는 2197이며, 차이 9는 <code>Target</code> 프로젝트의 이론 시험 하나(<code>Find_IsWithinTheAllowanceOfDenseSamples</code>)가 목록에는 한 줄이고 실행에는 10건이기 때문이다. 다른 프로젝트와 서버 시험은 목록과 실행 수가 같아 빠진 시험이 없다. <code>Conformance</code> 프로젝트 5개에는 시험이 없다.</p>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li><code>GameSwitchVesselWorld</code>는 단위 시험이 닿지 않으며 실행하지 않았다. <code>T03_08</code>의 비행이 처음 실행한다.</li>
+  <li><code>T03_08</code>에서 볼 것: 장면이 다시 열리지 않는 전환과 대기 속·가속 중인 앞 기체(<code>R03-A9</code>), 두 스로틀과 계측이 그대로인 것(<code>R03-A10</code>), 없는 부품과 언로드 기체의 부품(<code>R03-A11</code>), 착지한 부스터의 부품 수와 상태(<code>R03-A13</code>), 새 MCP 클라이언트에서 읽는 설명(<code>R03-A27</code>).</li>
+  <li>플레이어의 것이 아닌 로드된 기체는 게임에서 만들 방법을 찾지 않아 그 분기는 단위 시험만 거친다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows에서 .NET SDK로 돌렸다. 게임은 켜지 않았고 게시·배포하지 않았으며 <code>kspbridge</code> 도구를 쓰지 않았다.</li>
+    <li>코드, 시험, <code>ReadMe.md</code>는 고치지 않았다. 로그와 결과 파일은 저장소 밖 임시 폴더에 두었고 저장소에는 추적하지 않는 빌드 산출물만 늘었다.</li>
+    <li>표의 명령에는 걸린 시험의 이름을 보려고 로거 옵션만 더했다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

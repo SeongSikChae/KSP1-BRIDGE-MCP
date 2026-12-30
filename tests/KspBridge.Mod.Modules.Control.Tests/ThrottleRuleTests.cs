@@ -20,7 +20,6 @@ namespace KspBridge.Mod.Modules.Control.Tests
         [DataRow(EndReasons.Completed, false)]
         [DataRow(EndReasons.NewFlight, false)]
         [DataRow(EndReasons.SceneChange, false)]
-        [DataRow(EndReasons.VesselChange, false)]
         [DataRow(EndReasons.OutOfRange, false)]
         [DataRow(EndReasons.Docked, false)]
         [DataRow(EndReasons.StartFailed, false)]

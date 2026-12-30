@@ -393,7 +393,6 @@ namespace KspBridge.Mod.Core.Tests
         [TestMethod]
         [DataRow(EndReasons.PlannerAbort)]
         [DataRow(EndReasons.Reload)]
-        [DataRow(EndReasons.VesselChange)]
         [DataRow(EndReasons.SceneChange)]
         [DataRow(EndReasons.NewFlight)]
         public void Hold_EndsWithThePlan_AndIsNotCalledAgain(string reason)
@@ -550,11 +549,11 @@ namespace KspBridge.Mod.Core.Tests
         [TestMethod]
         public void PlanEndedInBegin_IsNotCompleted()
         {
-            ScopeStepType.OnBegin = c => coordinator.Abort(EndReasons.VesselChange, "staging changed the vessel");
+            ScopeStepType.OnBegin = c => coordinator.Abort(EndReasons.SceneChange, "the game left the flight scene");
             coordinator.Submit(Plan(ScopeStep()), replace: false);
             Run(1);
 
-            Assert.AreEqual(EndReasons.VesselChange, coordinator.LastSummary["end_reason"]);
+            Assert.AreEqual(EndReasons.SceneChange, coordinator.LastSummary["end_reason"]);
             CollectionAssert.AreEqual(new[] { "plan_submitted", "step_started", "plan_aborted" }, EventTypes());
         }
 

@@ -247,11 +247,13 @@ namespace KspBridge.Mod.Core
         private readonly Router router;
         private readonly StepRegistry steps;
         private readonly GuardRegistry guards;
+        private readonly ICollection<Action> physicsUpdates;
 
         internal ModuleContext(string moduleName, Router router, StepRegistry steps, Subscriptions subscriptions,
             ICoordinator coordinator, EventLog events, Action<string> log, FlightSession session, GuardRegistry guards = null,
-            TranslationStatus translation = null)
+            TranslationStatus translation = null, ICollection<Action> physicsUpdates = null)
         {
+            this.physicsUpdates = physicsUpdates ?? new List<Action>();
             Translation = translation ?? new TranslationStatus();
             ModuleName = moduleName;
             this.router = router;
@@ -278,6 +280,9 @@ namespace KspBridge.Mod.Core
         public TranslationStatus Translation { get; }
 
         public void AddStepType(IStepType stepType) => steps.Add(stepType);
+
+        /// <summary>Calls <paramref name="update"/> every physics frame, after the plans have run.</summary>
+        public void AddPhysicsUpdate(Action update) => physicsUpdates.Add(update);
 
         /// <summary>A guard that keeps nothing per plan: every running plan gets this object.</summary>
         public void AddGuard(IPlanGuard shared) => guards.Add(shared);

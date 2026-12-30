@@ -17,8 +17,10 @@ namespace KspBridge.Mod.Modules.Ascent
         public string Name => TypeName;
 
         public string Describe()
-            => "Burn at the next apoapsis to a circular orbit. " + ActiveVesselStepText.Requirement +
-               "Put a warp step before it (to apoapsis, lead_s a little more than half the burn plus time to turn, e.g. 60): this step waits at rate 1 and does not warp. Optional params.tolerance_mps (> 0 to " +
+            => "Burn at the next apoapsis to a circular orbit. Runs on the plan's vessel, also while it is not the active vessel. " +
+               "This step waits at rate 1 and does not warp: while the plan's vessel is the active one, put a warp step before it (to " +
+               "apoapsis, lead_s a little more than half the burn plus time to turn, e.g. 60; warp works on the active vessel only). " +
+               "Optional params.tolerance_mps (> 0 to " +
                "100, default 0.5), params.inclination_deg (0..180, default none: the current orbit plane) and params.auto_stage (default " +
                "true, same rule as ascend). Give inclination_deg the same value as the ascend step to reach that inclination (ascend " +
                "alone ends short of it): the circular velocity then points along that inclination's heading at the latitude (the one " +
@@ -29,8 +31,8 @@ namespace KspBridge.Mod.Modules.Ascent
                "below 10 m/s; no thrust while the nose is more than 5 deg off it; the throttle fades over the last 2 s of delta-v. " +
                "Completes when the delta-v left is at most tolerance_mps, or below 10 m/s it grows again while the engines thrust: " +
                "throttle 0, the attitude goes on along prograde (event circularize_completed). Do not use abort_on.no_thrust with this " +
-               "step. Fails the plan (step_failed) at the start, changing nothing (throttle, SAS, attitude, stage), when there is no " +
-               "active vessel or it is not controllable, it is landed, splashed or on the pad, the orbit is open, the apoapsis is outside " +
+               "step. Fails the plan (step_failed) at the start, changing nothing (throttle, SAS, attitude, stage), when the plan's " +
+               "vessel is missing or not controllable, it is landed, splashed or on the pad, the orbit is open, the apoapsis is outside " +
                "the sphere of influence or not above the atmosphere, or inclination_deg cannot be reached from the latitude (0.5 deg " +
                "slack). Fails it while running (step_failed, throttle 0, event throttle_cut) when the vessel becomes not controllable, " +
                "thrust is wanted but no engine runs and staging cannot light one (engines exhausted), or automatic staging activated a " +
@@ -39,7 +41,7 @@ namespace KspBridge.Mod.Modules.Ascent
 
         public IStepRun Create(Dictionary<string, object> parameters) => new CircularizeRun(events, AscentArgs.Circularize(parameters));
 
-        private sealed class CircularizeRun : IStepRun, IStepProgress, IActiveVesselStep
+        private sealed class CircularizeRun : IStepRun, IStepProgress
         {
             private readonly EventLog events;
             private readonly CircularizeLogic logic;
@@ -53,8 +55,6 @@ namespace KspBridge.Mod.Modules.Ascent
                 this.events = events;
                 logic = new CircularizeLogic(args);
             }
-
-            public bool RequiresActiveVessel => true;
 
             public void Begin(StepContext context)
             {

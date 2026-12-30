@@ -1,12 +1,9 @@
 name = "switchModel"
-defaultTargets = ["SwitchModel", "SwitchRequirements"]
+defaultTargets = ["SwitchRequirements"]
 
 [[require]]
 name = "vesselPlans"
 path = "../../R02_기체별_계획_실행/lean"
-
-[[lean_lib]]
-name = "SwitchModel"
 
 [[lean_lib]]
 name = "SwitchRequirements"

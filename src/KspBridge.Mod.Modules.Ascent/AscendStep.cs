@@ -18,7 +18,9 @@ namespace KspBridge.Mod.Modules.Ascent
 
         public string Describe()
             => "Climb from the pad to a target apoapsis with a gravity turn and finish above the atmosphere. " +
-               ActiveVesselStepText.Requirement + "Plan it as ascend -> warp (to apoapsis, lead_s e.g. 60) -> circularize. params.apoapsis_m (required, > 0, sea level m, above the atmosphere); " +
+               "Runs on the plan's vessel, also while it is not the active vessel. While the plan's vessel is the active one, plan it " +
+               "as ascend -> warp (to apoapsis, lead_s e.g. 60) -> circularize (warp works on the active vessel only). " +
+               "params.apoapsis_m (required, > 0, sea level m, above the atmosphere); " +
                "params.heading (0 to below 360 deg, default 90) or params.inclination_deg (0..180) with optional params.launch (north or " +
                "south, default north): the heading then takes out the speed the rotation already gives, and due east or west where the " +
                "latitude cannot give that inclination; this step ends slower than orbit, so give circularize the same inclination_deg " +
@@ -41,7 +43,7 @@ namespace KspBridge.Mod.Modules.Ascent
                "still fails after the limiter follows that warning, you may need to lower the boosters' thrust limiter further and " +
                "try again. Do not use abort_on.no_thrust with this step: it ends the plan as a stage burns out, before " +
                "the next is staged. Fails the plan (step_failed) at the start, changing nothing (throttle, SAS, attitude, stage), when " +
-               "there is no active vessel or it is not controllable, the target is not above the atmosphere or outside the sphere of " +
+               "the plan's vessel is missing or not controllable, the target is not above the atmosphere or outside the sphere of " +
                "influence, the turn end is not above the turn start, or the inclination cannot be reached from the latitude (0.5 deg " +
                "slack). Fails it while running (step_failed, throttle 0, event throttle_cut) when the vessel becomes not controllable, " +
                "the nose stays more than 30 deg off the target for 3 s in the atmosphere at 1 kPa or more or while the engines thrust " +
@@ -52,7 +54,7 @@ namespace KspBridge.Mod.Modules.Ascent
 
         public IStepRun Create(Dictionary<string, object> parameters) => new AscendRun(events, AscentArgs.Ascend(parameters));
 
-        private sealed class AscendRun : IStepRun, IStepProgress, IActiveVesselStep
+        private sealed class AscendRun : IStepRun, IStepProgress
         {
             private readonly EventLog events;
             private readonly AscendArgs args;
@@ -67,8 +69,6 @@ namespace KspBridge.Mod.Modules.Ascent
                 this.events = events;
                 this.args = args;
             }
-
-            public bool RequiresActiveVessel => true;
 
             public void Begin(StepContext context)
             {

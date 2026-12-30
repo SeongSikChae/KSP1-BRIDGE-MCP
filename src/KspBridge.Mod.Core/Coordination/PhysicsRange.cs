@@ -1,7 +1,7 @@
 namespace KspBridge.Mod.Core
 {
     /// <summary>Whether the game has stopped flying a vessel that is not active because of how far it is from the active one.</summary>
-    internal static class PhysicsRange
+    public static class PhysicsRange
     {
         /// <summary>
         /// True when the vessel is unloaded, or is left on rails at or beyond <paramref name="unpackDistanceM"/> although neither

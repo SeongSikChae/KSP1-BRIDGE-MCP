@@ -93,8 +93,9 @@ namespace KspBridge.Server.Modules.Debug
             => (await bridge.CallAsync("debug", "list_vessels", null, cancellationToken)).ToJson();
 
         [McpServerTool(Name = "debug_switch_vessel", Destructive = true)]
-        [Description("Make a loaded, owned vessel the active vessel without reloading the scene; a running plan ends with " +
-                     "end_reason vessel_change. Answers {id, name, already}. bad_request for an unknown id, a vessel that is not loaded " +
+        [Description("Make a loaded, owned vessel the active vessel without reloading the scene; running and waiting plans go on " +
+                     "after the switch, but a step that works only on the active vessel fails (step_failed) when its plan's vessel is " +
+                     "not the active one. Answers {id, name, already}. bad_request for an unknown id, a vessel that is not loaded " +
                      "(far away) or not owned, or when the game does not allow switching now (in atmosphere, under acceleration, moving " +
                      "over the surface, about to crash, on a ladder) unless force=true, which skips only that check. not_ready outside a " +
                      "ready flight scene. get_status may show ready=false for one physics frame after the switch.")]

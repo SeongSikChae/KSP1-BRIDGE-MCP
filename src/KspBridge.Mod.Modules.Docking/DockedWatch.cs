@@ -8,8 +8,8 @@ namespace KspBridge.Mod.Modules.Docking
 {
     /// <summary>
     /// Ends the plans running on the two vessels of a docking, whatever step they run, and records the event docked for each. It
-    /// ends them inside the game's coupling event: by the next physics frame a plan would already have ended with vessel_change
-    /// when the docking changed the active vessel.
+    /// ends them inside the game's coupling event: by the next physics frame the two vessels are one, and a plan is no longer
+    /// found by the id of the vessel it ran on.
     /// </summary>
     internal sealed class DockedWatch
     {

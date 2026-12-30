@@ -4,7 +4,10 @@ using System.Collections.Generic;
 
 namespace KspBridge.Mod.Modules.Control
 {
-    /// <summary>Basic control: the plan steps throttle, attitude, attitude_off, stage and action_group, and the requests control/set_sas and control/set_rcs.</summary>
+    /// <summary>
+    /// Basic control: the plan steps throttle, attitude, attitude_off, stage, action_group and switch_vessel, and the requests
+    /// control/set_sas and control/set_rcs.
+    /// </summary>
     public sealed class ControlModule : IBridgeModule
     {
         private SasService sasService;
@@ -19,6 +22,7 @@ namespace KspBridge.Mod.Modules.Control
             context.AddStepType(new AttitudeOffStepType());
             context.AddStepType(new StageStepType(context.Events));
             context.AddStepType(new ActionGroupStepType(context.Events));
+            context.AddStepType(new SwitchVesselStepType(new GameSwitchVesselWorld()));
 
             FreeControlEntry setSasEntry = new FreeControlEntry(
                 () => ActiveVesselGate.Require(context, "set_sas"),

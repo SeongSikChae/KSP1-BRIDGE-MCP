@@ -133,6 +133,12 @@ namespace KspBridge.Mod.Modules.Warp.Tests
             Rails = RailsMode, Index = Index, Rate = Rate, Settled = Rate == Rates[Index], OnRails = OnRails,
         };
 
+        /// <summary>The vessels the game has, by persistentId, as the rails block reads them.</summary>
+        public readonly Dictionary<uint, PlanVesselReading> PlanVessels = new Dictionary<uint, PlanVesselReading>();
+
+        public PlanVesselReading ReadPlanVessel(uint vesselId)
+            => PlanVessels.TryGetValue(vesselId, out PlanVesselReading vessel) ? vessel : null;
+
         public OrbitReading ReadOrbit() => Orbit;
 
         /// <summary>The node start the maneuver module would give; a failure without a node.</summary>

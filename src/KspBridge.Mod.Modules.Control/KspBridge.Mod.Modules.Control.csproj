@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Reloadable feature module (Mod side): basic control step types (throttle, attitude, staging, action groups).
+  <!-- Reloadable feature module (Mod side): basic control step types (throttle, attitude, staging, action groups,
+       vessel switch).
        net472 for KSP 1.12.5 / Unity 2019.4 Mono. Uses the flight module's public attitude/stage/vector types. -->
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>

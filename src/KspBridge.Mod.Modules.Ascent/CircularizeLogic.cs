@@ -74,11 +74,10 @@ namespace KspBridge.Mod.Modules.Ascent
         {
             Vec dv = Circular(r) - r.OrbitVelocity;
             RemainingDv = dv.Length;
-            double accel = r.Mass > 0 ? r.MaxThrustVac / r.Mass : 0;
 
             if (!burning)
             {
-                BurnSeconds = BurnEstimate.Seconds(ApoapsisDv(r), r.Stages, accel);
+                BurnSeconds = EstimateSeconds(ApoapsisDv(r), r);
                 StartUt = r.UT + r.TimeToAp - (BurnSeconds ?? 0) / 2;
                 if (r.UT >= StartUt || r.VerticalSpeed < 0)
                 {
@@ -89,6 +88,13 @@ namespace KspBridge.Mod.Modules.Ascent
 
             CircularizeCommand c = From(burn.Tick(dv, burning, r));
             return c;
+        }
+
+        private static double? EstimateSeconds(double dv, AscentReading r)
+        {
+            if (!r.OnActiveVessel && !r.Engines.Exists(e => e.Operational))
+                return BurnEstimate.AfterStaging(dv, r.NextStage, r.Engines);
+            return BurnEstimate.Seconds(dv, r.Stages, r.Mass > 0 ? r.MaxThrustVac / r.Mass : 0);
         }
 
         private static CircularizeCommand From(BurnCommand b) => new CircularizeCommand

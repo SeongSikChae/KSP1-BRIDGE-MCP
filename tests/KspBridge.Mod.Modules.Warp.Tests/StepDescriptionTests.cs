@@ -22,5 +22,14 @@ namespace KspBridge.Mod.Modules.Warp.Tests
             StringAssert.Contains(description, ActiveOnly);
             StringAssert.Contains(description, RailsRule);
         }
+
+        private const string OtherVesselFlightRule =
+            "Rails warp is ruled out the same way (blocked: other_vessel_flight) while a vessel that has had a plan and is not " +
+            "the active one is flying within physics range and is burning or inside an atmosphere; a rails warp in effect goes " +
+            "down to rate 1.";
+
+        [TestMethod]
+        public void TellsTheFlightBlock()
+            => StringAssert.Contains(new WarpStepType(new EventLog(() => 0)).Describe(), OtherVesselFlightRule);
     }
 }

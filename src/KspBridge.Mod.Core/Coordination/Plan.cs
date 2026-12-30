@@ -12,7 +12,6 @@ namespace KspBridge.Mod.Core
         public const string StepFailed = "step_failed";
         public const string Timeout = "timeout";
         public const string Reload = "reload";
-        public const string VesselChange = "vessel_change";
         public const string SceneChange = "scene_change";
         public const string NewFlight = "new_flight";
         public const string VesselDestroyed = "vessel_destroyed";

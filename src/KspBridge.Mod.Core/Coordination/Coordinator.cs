@@ -26,6 +26,9 @@ namespace KspBridge.Mod.Core
         /// <summary>The id of the plan running on the vessel with <paramref name="vesselId"/>; null when there is none.</summary>
         int? RunningPlanOn(uint vesselId);
 
+        /// <summary>persistentId of every vessel that has had a running or waiting plan in this flight.</summary>
+        IReadOnlyCollection<uint> PlannedVesselIds { get; }
+
         /// <summary>Ends the running or waiting plan <paramref name="planId"/> with <paramref name="reason"/>, if there is one.</summary>
         void End(int planId, string reason, string detail);
     }
@@ -49,13 +52,16 @@ namespace KspBridge.Mod.Core
         private readonly Func<int> sessionId;
         private readonly GuardRegistry guards;
         private readonly TranslationStatus translation;
+        private readonly PlannedVessels planned;
 
         // Running and waiting plans, in the order they were submitted (ascending id).
         private readonly List<Plan> plans = new List<Plan>();
 
         public Coordinator(StepRegistry registry, EventLog events, Func<double> clock, IPlanWorld world,
-            Func<string> blockReason, Func<int> sessionId, GuardRegistry guards = null, TranslationStatus translation = null)
+            Func<string> blockReason, Func<int> sessionId, GuardRegistry guards = null, TranslationStatus translation = null,
+            PlannedVessels planned = null)
         {
+            this.planned = planned ?? new PlannedVessels();
             this.guards = guards ?? new GuardRegistry();
             this.translation = translation;
             this.registry = registry;
@@ -189,6 +195,7 @@ namespace KspBridge.Mod.Core
             }
 
             plans.Add(plan);
+            planned.Add(plan.Vessel);
             events.Add("plan_submitted", plan.Id, new Dictionary<string, object> { ["steps"] = plan.Steps.Count });
             if (startsNow)
                 StartRunning(plan);
@@ -243,6 +250,8 @@ namespace KspBridge.Mod.Core
         public int? RunningPlanOn(uint vesselId)
             => plans.Find(p => p.Phase == PlanPhase.Running && p.Vessel.Id == vesselId)?.Id;
 
+        public IReadOnlyCollection<uint> PlannedVesselIds => planned.Ids;
+
         /// <summary>One physics frame.</summary>
         public void FixedUpdate()
         {
@@ -252,6 +261,8 @@ namespace KspBridge.Mod.Core
                 return;
             double ut = clock();
             Track(ut);
+            // Before the out of range judgement, which reads the vessel's range.
+            RecordPlanVessels();
             // Handling one plan can end others, so the passes go over a copy and look at each plan's phase again.
             Plan[] open = plans.ToArray();
             // Before the waiting plans are judged: the parts of an unloaded vessel are not found any more.
@@ -262,6 +273,8 @@ namespace KspBridge.Mod.Core
                 if (plan.Phase == PlanPhase.Running)
                     Advance(plan, ut);
             }
+            // A step can split a vessel while it advances.
+            RecordPlanVessels();
         }
 
         /// <summary>
@@ -313,6 +326,12 @@ namespace KspBridge.Mod.Core
                     plan.Separated = PartsAreApart(plan);
                 }
             }
+        }
+
+        private void RecordPlanVessels()
+        {
+            foreach (Plan plan in plans)
+                planned.Add(plan.VesselNow);
         }
 
         private bool PartsAreApart(Plan plan)
@@ -408,7 +427,7 @@ namespace KspBridge.Mod.Core
                     MarkStarted(plan, step, ut);
                     step.Run.Begin(step.Context);
                     if (plan.Phase == PlanPhase.Ended)
-                        return;   // Begin raised a game event that ended the plan (e.g. staging changed the active vessel)
+                        return;   // Begin raised a game event that ended the plan (e.g. a scene load)
                 }
 
                 if (step.TimeoutS.HasValue && step.Context.Elapsed > step.TimeoutS.Value)
@@ -559,6 +578,7 @@ namespace KspBridge.Mod.Core
         {
             // The part may have moved since the last frame; the ended plan shows the vessel it is on now.
             plan.Vessel = plan.VesselNow;
+            planned.Add(plan.Vessel);
             double ut = SafeClock();
             PlanStep step = plan.CurrentStep;
             if (step != null && step.Begun && step.State == "running")

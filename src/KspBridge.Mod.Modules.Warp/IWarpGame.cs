@@ -24,6 +24,25 @@ namespace KspBridge.Mod.Modules.Warp
         public bool Warping => Index > 0 || Rate > 1;
     }
 
+    /// <summary>One vessel that has had a plan, at one moment.</summary>
+    internal sealed class PlanVesselReading
+    {
+        /// <summary>The vessel is the active one.</summary>
+        public bool Active;
+
+        /// <summary>The vessel has left physics range.</summary>
+        public bool OutOfRange;
+
+        /// <summary>The game's situation is flying, sub-orbital, orbiting or escaping.</summary>
+        public bool Flying;
+
+        /// <summary>An engine gives thrust now.</summary>
+        public bool Thrusting;
+
+        /// <summary>Below the top of its body's atmosphere.</summary>
+        public bool InAtmosphere;
+    }
+
     /// <summary>What a warp step needs from the game.</summary>
     internal interface IWarpGame
     {
@@ -48,6 +67,9 @@ namespace KspBridge.Mod.Modules.Warp
         double RealTime { get; }
 
         WarpReading Read();
+
+        /// <summary>The vessel with the persistentId; null when the game has no such vessel.</summary>
+        PlanVesselReading ReadPlanVessel(uint vesselId);
 
         OrbitReading ReadOrbit();
 

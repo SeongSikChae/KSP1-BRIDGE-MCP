@@ -720,6 +720,36 @@ namespace KspBridge.Mod.Core.Tests
             Assert.AreEqual(1, probes["next"].Begins);
         }
 
+        [TestMethod]
+        public void SwitchingTheActiveVessel_KeepsTheRunningStepAndHold()
+        {
+            FakePlanVessel own = world.Active;
+            FakePlanVessel other = world.AddVessel("other", 10);
+            RecordingHold hold = new RecordingHold();
+            probes["hold"].OnBegin = c => c.Plan.SetHold(hold, "x");
+            probes["hold"].Done = true;
+            int plan = (int)coordinator.Submit(ProbeStepType.Plan(null, null, Step("hold"), Step("stay")), replace: false)["id"];
+            Frame();
+            Frame();
+            double elapsed = (double)Open(plan)["step_elapsed_s"];
+
+            foreach (FakePlanVessel active in new[] { other, own })
+            {
+                world.Active = active;
+                int held = hold.Vessels.Count;
+                Frame();
+                coordinator.Control(own, null);
+
+                Assert.AreEqual(held + 1, hold.Vessels.Count, active.Name);
+                double now = (double)Open(plan)["step_elapsed_s"];
+                Assert.IsTrue(now > elapsed, active.Name + ": " + now + " after " + elapsed);
+                elapsed = now;
+            }
+
+            Assert.AreEqual(1, probes["stay"].Begins);
+            Assert.AreEqual("running", State(plan));
+        }
+
         private sealed class RecordingHold : IPlanHold
         {
             public readonly List<Vessel> Vessels = new List<Vessel>();

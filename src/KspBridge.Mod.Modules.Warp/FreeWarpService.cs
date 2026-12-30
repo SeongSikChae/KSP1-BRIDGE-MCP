@@ -14,15 +14,20 @@ namespace KspBridge.Mod.Modules.Warp
         private readonly TranslationStatus translation;
         private readonly Func<double> clock;
         private readonly WarpApplier applier;
+        private readonly Func<bool> blockedByFlight;
 
-        public FreeWarpService(FreeControlEntry entry, IWarpGame game, Action<Vessel> useVessel, TranslationStatus translation, Func<double> clock)
+        /// <param name="blockedByFlight">Whether another vessel's flight rules rails warp out now; null for never.</param>
+        public FreeWarpService(FreeControlEntry entry, IWarpGame game, Action<Vessel> useVessel, TranslationStatus translation,
+            Func<double> clock, Func<bool> blockedByFlight = null)
         {
+            this.blockedByFlight = blockedByFlight;
             this.entry = entry;
             this.game = game;
             this.useVessel = useVessel;
             this.translation = translation;
             this.clock = clock;
-            applier = new WarpApplier(game);
+            // Only a rails rate waits for the LateUpdate.
+            applier = new WarpApplier(game, blockedByFlight);
         }
 
         public Dictionary<string, object> Set(Dictionary<string, object> args)
@@ -75,6 +80,8 @@ namespace KspBridge.Mod.Modules.Warp
         {
             if (!rails)
                 return FreeWarpRule.PhysicsLimit(game.PhysicsAllowed, rates);
+            if (blockedByFlight != null && blockedByFlight())
+                return 0;
             return game.RailsAllowed ? game.RailsLimit(top, out _) : 0;
         }
     }

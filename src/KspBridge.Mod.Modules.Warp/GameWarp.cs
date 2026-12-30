@@ -1,3 +1,4 @@
+using KspBridge.Mod.Core;
 using KspBridge.Mod.Modules.Flight;
 using KspBridge.Mod.Modules.Maneuver;
 using System;
@@ -44,6 +45,38 @@ namespace KspBridge.Mod.Modules.Warp
                 Rate = TimeWarp.CurrentRate,
                 Settled = TimeWarp.CurrentRate == (rails ? RailsRates : PhysicsRates)[index],
                 OnRails = Vessel != null && Vessel.packed,
+            };
+        }
+
+        public PlanVesselReading ReadPlanVessel(uint vesselId)
+        {
+            if (FlightGlobals.fetch == null)
+                return null;
+            Vessel vessel = null;
+            foreach (Vessel candidate in FlightGlobals.Vessels)
+            {
+                if (candidate != null && candidate.persistentId == vesselId && candidate.state != Vessel.State.DEAD)
+                {
+                    vessel = candidate;
+                    break;
+                }
+            }
+            if (vessel == null)
+                return null;
+            Vessel active = FlightGlobals.ActiveVessel;
+            bool isActive = ReferenceEquals(vessel, active);
+            CelestialBody body = vessel.mainBody;
+            return new PlanVesselReading
+            {
+                Active = isActive,
+                OutOfRange = !isActive && active != null && PhysicsRange.IsOutOfRange(vessel.loaded, vessel.packed,
+                    TimeWarp.WarpMode == TimeWarp.Modes.HIGH, TimeWarp.CurrentRate, TimeWarp.MaxPhysicsRate, active.packed,
+                    Vector3.Distance(vessel.transform.position, active.transform.position),
+                    vessel.vesselRanges.GetSituationRanges(vessel.situation).unpack),
+                Flying = vessel.situation == Vessel.Situations.FLYING || vessel.situation == Vessel.Situations.SUB_ORBITAL
+                    || vessel.situation == Vessel.Situations.ORBITING || vessel.situation == Vessel.Situations.ESCAPING,
+                Thrusting = HasThrust(vessel),
+                InAtmosphere = body.atmosphere && vessel.altitude < body.atmosphereDepth,
             };
         }
 
@@ -130,6 +163,20 @@ namespace KspBridge.Mod.Modules.Warp
             // FlightInputHandler.state is what the game carries from frame to frame; ctrlState is what the vessel uses until then.
             FlightInputHandler.state.mainThrottle = (float)value;
             Vessel.ctrlState.mainThrottle = (float)value;
+        }
+
+        private static bool HasThrust(Vessel vessel)
+        {
+            // An unloaded vessel has no parts.
+            foreach (Part part in vessel.parts)
+            {
+                foreach (PartModule module in part.Modules)
+                {
+                    if (module is ModuleEngines engine && engine.finalThrust > 0)
+                        return true;
+                }
+            }
+            return false;
         }
 
         private static string ReasonName(ClearToSaveStatus status)

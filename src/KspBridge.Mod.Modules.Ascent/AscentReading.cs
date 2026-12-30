@@ -26,6 +26,18 @@ namespace KspBridge.Mod.Modules.Ascent
 
         /// <summary>Staging is on for the part (Part.stagingOn).</summary>
         public bool StagingOn;
+
+        /// <summary>Vacuum thrust at full throttle with the thrust limiter (kN), also before ignition.</summary>
+        public double ThrustVac;
+
+        /// <summary>Effective exhaust velocity in vacuum (m/s), from the vacuum specific impulse.</summary>
+        public double ExhaustVelocityVac;
+
+        /// <summary>
+        /// Vessel mass (t) once <see cref="Stage"/> has been activated. Read only for an unignited engine of a vessel that is not
+        /// active; 0 otherwise.
+        /// </summary>
+        public double MassAfterStage;
     }
 
     /// <summary>One stage of the game's delta-v calculator.</summary>
@@ -38,9 +50,12 @@ namespace KspBridge.Mod.Modules.Ascent
         public double BurnTime;
     }
 
-    /// <summary>The values of the active vessel the ascent rules read on one physics frame. World vectors in one frame.</summary>
+    /// <summary>The values of one vessel the ascent rules read on one physics frame. World vectors in one frame.</summary>
     public sealed class AscentReading
     {
+        /// <summary>The vessel read is the active one.</summary>
+        public bool OnActiveVessel;
+
         public double UT;
         public double Altitude;
 
@@ -89,7 +104,7 @@ namespace KspBridge.Mod.Modules.Ascent
 
         public List<EngineInfo> Engines = new List<EngineInfo>();
 
-        /// <summary>The delta-v calculator's stages, highest first; null when it is not ready.</summary>
+        /// <summary>The delta-v calculator's stages, highest first; null when it is not ready or the vessel is not the active one.</summary>
         public List<StageBurn> Stages;
 
         public bool InAtmosphere => AtmosphereTop.HasValue && Altitude < AtmosphereTop.Value;

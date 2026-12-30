@@ -654,6 +654,8 @@ namespace KspBridge.Mod.Modules.Warp.Tests
 
             public WarpReading Read() => Touch(inner.Read());
 
+            public PlanVesselReading ReadPlanVessel(uint vesselId) => Touch(inner.ReadPlanVessel(vesselId));
+
             public OrbitReading ReadOrbit() => Touch(inner.ReadOrbit());
 
             public CheckReading ReadCheck(double ut) => Touch(inner.ReadCheck(ut));

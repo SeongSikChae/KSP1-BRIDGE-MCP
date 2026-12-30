@@ -9,7 +9,7 @@ namespace KspBridge.Mod.Modules.Debug
     /// <summary>
     /// Verification helpers so tests run through MCP alone (no clicking in the game): launch a craft,
     /// revert to launch, go to the space center, put the active vessel on a given orbit, list and switch loaded vessels, save and
-    /// load named saves. Scene loads and vessel switches end a running plan through the core session tracking.
+    /// load named saves. Scene loads end a running plan through the core session tracking.
     /// </summary>
     public sealed class DebugModule : IBridgeModule
     {
@@ -384,8 +384,7 @@ namespace KspBridge.Mod.Modules.Debug
 
         /// <summary>
         /// Makes a loaded vessel active without reloading the scene (SetActiveVessel, or ForceSetActiveVessel with force, which
-        /// skips only the save check here because ownership is checked first). The game fires onVesselChange inside the call,
-        /// so the core ends a running plan with vessel_change before this answers.
+        /// skips only the save check here because ownership is checked first).
         /// </summary>
         private object SwitchVessel(Dictionary<string, object> args)
         {

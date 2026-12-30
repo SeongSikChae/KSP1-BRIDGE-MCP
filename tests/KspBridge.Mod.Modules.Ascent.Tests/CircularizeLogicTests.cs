@@ -203,6 +203,56 @@ namespace KspBridge.Mod.Modules.Ascent.Tests
         }
 
         [TestMethod]
+        public void NoRunningEngine_StartsHalfTheBurnBeforeApoapsis()
+        {
+            // The next activation (stage 3) has no engine; stage 2 lights a 60 kN engine and leaves 10 t; stage 0 has another one.
+            AscentReading r = Orbit(80000, 100, ut: 1000);
+            r.OnActiveVessel = false;
+            r.ApA = 80000;
+            r.SemiMajorAxis = 400000;
+            r.TimeToAp = 200;
+            r.Stages = null;
+            r.Mass = 25;
+            r.Thrust = 0;
+            r.MaxThrustVac = 0;
+            r.NextStage = 3;
+            r.Engines = new List<EngineInfo> { Idle(0, -1, 20, 3000, 3), Idle(2, 0, 60, 3400, 10) };
+
+            double rAp = KerbinRadius + 80000;
+            double dv = Math.Sqrt(KerbinGm / rAp) - Math.Sqrt(KerbinGm * (2 / rAp - 1 / r.SemiMajorAxis));
+            double burn = 10 * 3400 * (1 - Math.Exp(-dv / 3400)) / 60;
+            Assert.IsTrue(Math.Abs(10 * dv / 60 - burn) > 1, "the constant mass time must differ");
+
+            CircularizeLogic logic = new CircularizeLogic(new CircularizeArgs { ToleranceMps = 0.5 });
+            logic.Tick(r);
+            Assert.AreEqual(1000 + 200 - burn / 2, logic.StartUt, 0.1);
+
+            double start = logic.StartUt;
+            r.UT = start - 0.1;
+            r.TimeToAp = 1200 - r.UT;
+            CircularizeCommand before = logic.Tick(r);
+            Assert.AreEqual("wait", logic.Phase);
+            Assert.IsFalse(before.WantThrust);
+            Assert.AreEqual(StageReason.None, before.Stage);
+
+            r.UT = start + 0.1;
+            r.TimeToAp = 1200 - r.UT;
+            CircularizeCommand at = logic.Tick(r);
+            Assert.AreEqual("burn", logic.Phase);
+            Assert.IsNull(at.Failure);
+            Assert.AreEqual(StageReason.NoRunningEngine, at.Stage);
+        }
+
+        [TestMethod]
+        public void StaleStages_OfAnInactiveVessel_AreNotUsed()
+        {
+            List<StageBurn> old = new List<StageBurn> { new StageBurn { StartMass = 10, EndMass = 5, DvVac = 1000, BurnTime = 100 } };
+
+            Assert.IsNull(BurnEstimate.CurrentStages(false, old));
+            Assert.AreSame(old, BurnEstimate.CurrentStages(true, old));
+        }
+
+        [TestMethod]
         public void Progress()
         {
             CircularizeLogic logic = Logic();

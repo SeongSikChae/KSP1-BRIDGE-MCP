@@ -1,6 +1,8 @@
 using KspBridge.Server.Modules.Core;
+using KspBridge.Server.Modules.Debug;
 using KspBridge.Server.Modules.Flight;
 using KspBridge.Server.Modules.Wait;
+using KspBridge.Server.Modules.Warp;
 using System.Reflection;
 using DescriptionAttribute = System.ComponentModel.DescriptionAttribute;
 
@@ -15,6 +17,22 @@ public sealed class ToolDescriptionTests
     private static string Of(Type tools, string method, string parameter)
         => tools.GetMethod(method)!.GetParameters().Single(p => p.Name == parameter)
             .GetCustomAttribute<DescriptionAttribute>()!.Description;
+
+    [TestMethod]
+    public void PlanAndWarpDescriptions_TellTheKeptRangeAndTheWarpBlock()
+    {
+        string submit = Of(typeof(CoreTools), nameof(CoreTools.SubmitPlan));
+        string warp = Of(typeof(WarpTools), nameof(WarpTools.SetTimeWarp));
+        string debugSwitch = Of(typeof(DebugTools), nameof(DebugTools.DebugSwitchVessel));
+
+        Assert.Contains(
+            "A vessel that has had a plan in this flight stays in physics up to 800 km from the active vessel while it is flying " +
+            "(situation FLYING, SUB_ORBITAL, ORBITING or ESCAPING), also after that plan ended; landed, splashed or on the pad, " +
+            "and for a vessel that never had a plan, the game's default range applies.", submit);
+        Assert.Contains("the only rails rate allowed is 1", warp);
+        Assert.DoesNotContain("vessel_change", debugSwitch);
+        Assert.Contains("running and waiting plans go on", debugSwitch);
+    }
 
     [TestMethod]
     public void ToolDescriptions_SayHowToUseThePlanInputs()

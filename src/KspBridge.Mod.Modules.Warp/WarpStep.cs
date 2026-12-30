@@ -16,9 +16,17 @@ namespace KspBridge.Mod.Modules.Warp
         /// <summary>The game every run uses; null for the running game.</summary>
         private readonly IWarpGame givenGame;
 
-        public WarpStepType(EventLog events) => this.events = events;
+        /// <summary>Whether another vessel's flight rules rails warp out now; null for never.</summary>
+        private readonly Func<bool> blockedByFlight;
 
-        internal WarpStepType(EventLog events, IWarpGame game) : this(events) => givenGame = game;
+        public WarpStepType(EventLog events, Func<bool> blockedByFlight = null)
+        {
+            this.events = events;
+            this.blockedByFlight = blockedByFlight;
+        }
+
+        internal WarpStepType(EventLog events, IWarpGame game, Func<bool> blockedByFlight = null) : this(events, blockedByFlight)
+            => givenGame = game;
 
         public string Name => TypeName;
 
@@ -26,6 +34,9 @@ namespace KspBridge.Mod.Modules.Warp
             => "Time-warp to a moment and complete there at rate 1 and off rails. " + ActiveVesselStepText.Requirement +
                "While another vessel's plan is running, the step goes on as where no rails warp is possible (a rails warp already in " +
                "effect goes down to rate 1, physics_rate still applies) and goes back to rails warp when no other plan runs. " +
+               "Rails warp is ruled out the same way (blocked: other_vessel_flight) while a vessel that has had a plan and is not " +
+               "the active one is flying within physics range and is burning or inside an atmosphere; a rails warp in effect goes " +
+               "down to rate 1. " +
                "Give exactly one target: params.seconds (> 0, game " +
                "seconds from the start of the step), params.ut (UT, s; a UT already past completes at once) or params.to (apoapsis, " +
                "periapsis or node, with optional params.lead_s >= 0 seconds before it, default 0). to node is the first maneuver node's " +
@@ -49,9 +60,9 @@ namespace KspBridge.Mod.Modules.Warp
         {
             WarpArgs args = WarpArgs.Parse(parameters);
             if (givenGame != null)
-                return new WarpRun(events, args, givenGame, _ => { });
+                return new WarpRun(events, args, givenGame, _ => { }, blockedByFlight);
             GameWarp game = new GameWarp();
-            return new WarpRun(events, args, game, vessel => game.Vessel = vessel);
+            return new WarpRun(events, args, game, vessel => game.Vessel = vessel, blockedByFlight);
         }
 
         private sealed class WarpRun : IStepRun, IStepProgress, IActiveVesselStep, IRailsStep
@@ -68,12 +79,12 @@ namespace KspBridge.Mod.Modules.Warp
             private int planId;
             private int index;
 
-            public WarpRun(EventLog events, WarpArgs args, IWarpGame game, Action<Vessel> useVessel)
+            public WarpRun(EventLog events, WarpArgs args, IWarpGame game, Action<Vessel> useVessel, Func<bool> blockedByFlight)
             {
                 this.events = events;
                 this.game = game;
                 this.useVessel = useVessel;
-                session = new WarpSession(game, args, () => plan != null && plan.OtherVesselPlanRunning);
+                session = new WarpSession(game, args, () => plan != null && plan.OtherVesselPlanRunning, blockedByFlight);
             }
 
             public bool RequiresActiveVessel => true;

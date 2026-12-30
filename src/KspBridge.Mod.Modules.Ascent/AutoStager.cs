@@ -1,5 +1,6 @@
 using KspBridge.Mod.Core;
 using KspBridge.Mod.Modules.Control;
+using System;
 using System.Collections.Generic;
 
 namespace KspBridge.Mod.Modules.Ascent
@@ -27,10 +28,16 @@ namespace KspBridge.Mod.Modules.Ascent
 
         /// <summary>A failure text when staging went wrong, otherwise null.</summary>
         public string Tick(double ut, StageReason reason, Vessel vessel)
+            => Tick(ut, reason, vessel.packed && vessel != FlightGlobals.ActiveVessel, vessel, StageActivator.ActivateNext);
+
+        /// <param name="onRailsAndInactive">
+        /// Staging waits until the vessel is off rails: nothing is activated and, as when the game refuses, nothing fails.
+        /// </param>
+        internal string Tick<T>(double ut, StageReason reason, bool onRailsAndInactive, T vessel, Func<T, StageAttempt> activate)
         {
-            if (reason == StageReason.None || ut - last < SpacingS)
+            if (reason == StageReason.None || ut - last < SpacingS || onRailsAndInactive)
                 return null;
-            StageAttempt attempt = StageActivator.ActivateNext(vessel);
+            StageAttempt attempt = activate(vessel);
             if (attempt.Stage.HasValue)
             {
                 last = ut;

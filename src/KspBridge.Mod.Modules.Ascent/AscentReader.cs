@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace KspBridge.Mod.Modules.Ascent
 {
-    /// <summary>Reads <see cref="AscentReading"/> from the active vessel (KSP side).</summary>
+    /// <summary>Reads <see cref="AscentReading"/> from a loaded vessel (KSP side).</summary>
     public static class AscentReader
     {
         public static AscentReading Read(Vessel v)
@@ -11,8 +11,10 @@ namespace KspBridge.Mod.Modules.Ascent
             CelestialBody body = v.mainBody;
             Orbit orbit = v.orbit;
             VesselAttitude attitude = VesselReader.Read(v);
+            bool active = v == FlightGlobals.ActiveVessel;
             AscentReading r = new AscentReading
             {
+                OnActiveVessel = active,
                 UT = Planetarium.GetUniversalTime(),
                 Altitude = v.altitude,
                 AtmosphereTop = body.atmosphere ? body.atmosphereDepth : (double?)null,
@@ -37,7 +39,7 @@ namespace KspBridge.Mod.Modules.Ascent
                 DynamicPressureKpa = v.dynamicPressurekPa,
                 Mass = v.GetTotalMass(),
                 NextStage = StageActivator.NextStage(v),
-                Stages = Stages(v),
+                Stages = BurnEstimate.CurrentStages(active, Stages(v)),
             };
             ReadEngines(v, r);
             return r;
@@ -58,8 +60,9 @@ namespace KspBridge.Mod.Modules.Ascent
                     if (!(modules[j] is ModuleEngines engine))
                         continue;
                     r.Thrust += engine.finalThrust;
+                    double thrustVac = engine.MaxThrustOutputVac(true);
                     if (engine.isOperational)
-                        r.MaxThrustVac += engine.MaxThrustOutputVac(true);
+                        r.MaxThrustVac += thrustVac;
                     r.Engines.Add(new EngineInfo
                     {
                         Operational = engine.isOperational,
@@ -69,9 +72,25 @@ namespace KspBridge.Mod.Modules.Ascent
                         Separation = part.separationIndex,
                         StagingOn = part.stagingOn,
                         Propellant = PropellantReaches(part, engine, ignored),
+                        ThrustVac = thrustVac,
+                        ExhaustVelocityVac = engine.getExhaustVelocity(engine.atmosphereCurve.Evaluate(0f)),
+                        MassAfterStage = r.OnActiveVessel || engine.EngineIgnited ? 0 : MassAfterStage(parts, part.inverseStage),
                     });
                 }
             }
+        }
+
+        /// <summary>Mass (t) of the parts left once <paramref name="stage"/> and the stages before it have dropped theirs.</summary>
+        private static double MassAfterStage(List<Part> parts, int stage)
+        {
+            double mass = 0;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                Part part = parts[i];
+                if (part != null && part.separationIndex < stage)
+                    mass += part.mass + part.GetResourceMass();
+            }
+            return mass;
         }
 
         /// <summary>Every propellant the delta-v calculator counts reaches the engine with the game's own flow rule (D009, D014).</summary>

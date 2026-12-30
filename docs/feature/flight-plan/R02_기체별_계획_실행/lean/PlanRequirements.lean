@@ -274,11 +274,8 @@ theorem step_invariant {s t : State} (h : Step s t) (hs : OnePerVessel s.plans) 
   cases h with
   | frame w _ ha => exact onePerVessel_frame hs ha
   | endOwn => exact onePerVessel_finishWhere hs
-  | switchActive => exact onePerVessel_finishWhere hs
-  | dock a b v =>
-    unfold dock; simp only; split
-    · exact onePerVessel_finishWhere hs
-    · exact onePerVessel_finishWhere (onePerVessel_finishWhere hs)
+  | switchActive => exact hs
+  | dock => exact onePerVessel_finishWhere hs
   | leaveRange => exact onePerVessel_finishWhere hs
   | endAll => exact onePerVessel_finishWhere hs
   | abort id _ _ ha =>
@@ -542,26 +539,6 @@ theorem «R02-R14» (id : PlanId) (s : State) (i : Nat) (p : Plan) (h : s.plans[
     (p.isOpen → p.id = id → (endOwn id s).plans[i]? = some (p.finish .own)) ∧
     (p.id ≠ id → (endOwn id s).plans[i]? = some p) :=
   ⟨fun ho hc => finishWhere_hit h ho hc, fun hc => finishWhere_miss h hc⟩
-
-/-- 활성 기체가 바뀌면 실행 중이거나 대기 중인 계획이 모두 `vessel_change`로 끝난다.
-결합 때문인 전환이면 결합한 기체에서 실행 중이던 계획은 `docked`로 끝난다. -/
-theorem «R02-R23» (s : State) (i : Nat) (p : Plan) (h : s.plans[i]? = some p) (ho : p.isOpen) :
-    (∀ v, (switchActive v s).plans[i]? = some (p.finish .vesselChange)) ∧
-    (∀ a b v, v ≠ s.world.active →
-      (p.phase = .running ∧ (p.vessel = a ∨ p.vessel = b) →
-        (dock a b v s).plans[i]? = some (p.finish .docked)) ∧
-      (¬ (p.phase = .running ∧ (p.vessel = a ∨ p.vessel = b)) →
-        (dock a b v s).plans[i]? = some (p.finish .vesselChange))) := by
-  refine ⟨fun v => finishWhere_hit h ho trivial, fun a b v hv => ⟨fun hc => ?_, fun hc => ?_⟩⟩
-  · have h1 := finishWhere_hit (r := .docked)
-      (cond := fun q => q.phase = .running ∧ (q.vessel = a ∨ q.vessel = b)) h ho hc
-    simp only [dock, hv, ite_false]
-    rw [getElem?_finishWhere, h1]
-    simp [Plan.isOpen, Plan.finish]
-  · have h1 := finishWhere_miss (r := .docked)
-      (cond := fun q => q.phase = .running ∧ (q.vessel = a ∨ q.vessel = b)) h hc
-    simp only [dock, hv, ite_false]
-    exact finishWhere_hit h1 ho trivial
 
 /-- 기체가 물리 범위를 벗어나면 그 기체의 계획만 `out_of_range`로 끝난다. -/
 theorem «R02-R24» (v : VesselId) (s : State) (i : Nat) (p : Plan) (h : s.plans[i]? = some p) :

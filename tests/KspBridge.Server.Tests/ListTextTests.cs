@@ -40,11 +40,11 @@ public sealed class ListTextTests
     }
 
     [TestMethod]
-    public void PlanFields_AreThe39Names_AndStateHasWaiting()
+    public void PlanFields_AreThe38Names_AndStateHasWaiting()
     {
         string[] expected =
         [
-            "completed", "planner_abort", "step_failed", "timeout", "reload", "vessel_change", "scene_change", "new_flight",
+            "completed", "planner_abort", "step_failed", "timeout", "reload", "scene_change", "new_flight",
             "vessel_destroyed", "part_loss", "no_thrust", "overheat", "tumble", "flip", "docked", "steps", "state", "end_reason",
             "end_detail", "abort_on", "elapsed_s", "step_elapsed_s", "step_timeout_remaining_s", "timeout_s", "step_progress",
             "target_s", "remaining_s", "step_progress_error", "hold", "type", "target", "hold_error",
@@ -53,10 +53,29 @@ public sealed class ListTextTests
 
         Dictionary<string, string> items = PlanFields();
 
-        Assert.HasCount(39, items);
+        Assert.HasCount(38, items);
         CollectionAssert.AreEquivalent(expected, items.Keys.ToArray());
         Assert.IsFalse(items.Values.Any(string.IsNullOrWhiteSpace));
         Assert.Contains("waiting", items["state"]);
+        Assert.Contains("up to 800 km from the active vessel", items["out_of_range"]);
+    }
+
+    [TestMethod]
+    public void PhysicsLost_AndItsFieldsAreDescribed()
+    {
+        Dictionary<string, string> events = EventTypes();
+
+        Assert.HasCount(93, events);
+        AssertContains(events, "Event type: a vessel that has had a plan", "physics_lost");
+        AssertContains(events, "Fields: change, vessel_id, vessel, distance_m.", "physics_lost");
+        AssertContains(events, "on_rails: it went on rails, still loaded, because it is far from the active vessel.", "change");
+        AssertContains(events, "unloaded: the game unloaded it because it is far from the active vessel", "change");
+        AssertContains(events, "removed: the game removed it while it was out of physics range", "change");
+        AssertContains(events, "Field of physics_lost: the game's id of the vessel", "vessel_id");
+        AssertContains(events, "Field of physics_lost: the name of the vessel.", "vessel");
+        AssertContains(events,
+            "In physics_lost: the distance (m) between that vessel and the active vessel when it happened; null when it is not " +
+            "known.", "distance_m");
     }
 
     [TestMethod]
@@ -92,10 +111,6 @@ public sealed class ListTextTests
             "End reason: the mod logic that held the plan, running or waiting, was stopped, as when the mod is reloaded.",
             "reload");
         AssertContains(plan,
-            "End reason: the game's active vessel changed, for whatever reason (including a switch the game makes by itself after " +
-            "a separation); every running and waiting plan ends with it. After a docking, a plan running on a joined vessel ends " +
-            "with docked instead.", "vessel_change");
-        AssertContains(plan,
             "End reason: a docking port of the plan's vessel docked to another vessel while the plan was running, whether or not " +
             "that changed the active vessel; when both vessels run a plan, both end with it. The event docked, recorded before " +
             "the plan ended, tells which ports and vessels joined.", "docked");
@@ -124,7 +139,9 @@ public sealed class ListTextTests
         AssertContains(plan,
             "End reason: the plan's vessel left the physics range: it is so far from the active vessel that the game unloaded it " +
             "or put it on rails (being on rails together with the active vessel during rails warp or a vessel switch does not " +
-            "count). end_detail gives the distance from the active vessel. It does not set the throttle to 0.", "out_of_range");
+            "count). While flying (situation FLYING, SUB_ORBITAL, ORBITING or ESCAPING) the plan's vessel stays in physics up " +
+            "to 800 km from the active vessel; landed, splashed or on the pad it has the game's default range. end_detail gives " +
+            "the distance from the active vessel. It does not set the throttle to 0.", "out_of_range");
 
         Dictionary<string, string> flight = FlightFields();
 
@@ -203,8 +220,8 @@ public sealed class ListTextTests
 
         CollectionAssert.AreEquivalent(new[]
         {
-            PlanTool + " vessel_change", PlanTool + " docked", PlanTool + " out_of_range",
-            EventTool + " active_vessel_changed",
+            PlanTool + " docked", PlanTool + " out_of_range",
+            EventTool + " active_vessel_changed", EventTool + " physics_lost", EventTool + " change", EventTool + " distance_m",
             FlightTool + " vessel", FlightTool + " delta_v_ready", FlightTool + " delta_v_not_ready_reason",
         }, speakOfTheActiveVessel);
         Assert.IsEmpty(items

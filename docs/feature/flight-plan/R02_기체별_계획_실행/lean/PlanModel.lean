@@ -16,7 +16,6 @@ abbrev PlanId := Nat
 inductive EndReason where
   | plannerAbort
   | startFailed
-  | vesselChange
   | docked
   | outOfRange
   | sceneChange
@@ -127,15 +126,12 @@ def endOwn (id : PlanId) (s : State) : State :=
 
 /-- 활성 기체가 바뀐다. 결합 때문에 바뀌는 것은 `dock`이다. -/
 def switchActive (new : VesselId) (s : State) : State :=
-  { world := { s.world with active := new }
-    plans := finishWhere (fun _ => True) .vesselChange s.plans }
+  { s with world := { s.world with active := new } }
 
 /-- 두 기체가 결합하고, 그 때문에 활성 기체가 `new`가 된다(그대로일 수 있다). -/
 def dock (a b new : VesselId) (s : State) : State :=
-  let docked := finishWhere (fun p => p.phase = .running ∧ (p.vessel = a ∨ p.vessel = b)) .docked s.plans
   { world := { s.world with active := new }
-    plans := if new = s.world.active then docked
-             else finishWhere (fun _ => True) .vesselChange docked }
+    plans := finishWhere (fun p => p.phase = .running ∧ (p.vessel = a ∨ p.vessel = b)) .docked s.plans }
 
 def leaveRange (v : VesselId) (s : State) : State :=
   { s with plans := finishWhere (·.vessel = v) .outOfRange s.plans }

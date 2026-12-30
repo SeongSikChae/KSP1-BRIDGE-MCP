@@ -54,10 +54,6 @@ namespace KspBridge.Server.Modules.Core
             new("timeout", "End reason: a step ran longer than its timeout_s."),
             new("reload",
                 "End reason: the mod logic that held the plan, running or waiting, was stopped, as when the mod is reloaded."),
-            new("vessel_change",
-                "End reason: the game's active vessel changed, for whatever reason (including a switch the game makes by itself " +
-                "after a separation); every running and waiting plan ends with it. After a docking, a plan running on a joined " +
-                "vessel ends with docked instead."),
             new("docked",
                 "End reason: a docking port of the plan's vessel docked to another vessel while the plan was running, whether or " +
                 "not that changed the active vessel; when both vessels run a plan, both end with it. The event docked, recorded " +
@@ -71,7 +67,9 @@ namespace KspBridge.Server.Modules.Core
             new("out_of_range",
                 "End reason: the plan's vessel left the physics range: it is so far from the active vessel that the game unloaded " +
                 "it or put it on rails (being on rails together with the active vessel during rails warp or a vessel switch does " +
-                "not count). end_detail gives the distance from the active vessel. It does not set the throttle to 0."),
+                "not count). While flying (situation FLYING, SUB_ORBITAL, ORBITING or ESCAPING) the plan's vessel stays in " +
+                "physics up to 800 km from the active vessel; landed, splashed or on the pad it has the game's default range. " +
+                "end_detail gives the distance from the active vessel. It does not set the throttle to 0."),
             new("new_flight",
                 "End reason: while in flight, the game was asked to load the flight scene again, starting a new flight."),
             new("vessel_destroyed", "End reason: the vessel was destroyed. This safety abort is always on."),

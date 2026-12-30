@@ -22,6 +22,9 @@ namespace KspBridge.Mod.Modules.Warp
         /// <summary>A plan runs on another vessel, which rails would put out of the physics too.</summary>
         public const string OtherVesselPlan = "other_vessel_plan";
 
+        /// <summary>Another vessel that has had a plan is flying and burning or inside an atmosphere.</summary>
+        public const string OtherVesselFlight = "other_vessel_flight";
+
         /// <summary>
         /// Physics frames from the start of the step in which rails are not entered (D017). The game judges acceleration by its mean
         /// over 20 frames (decompiled Vessel.accelSmoothingLength), so thrust that began just before the step does not show yet, and
@@ -39,14 +42,17 @@ namespace KspBridge.Mod.Modules.Warp
         private int frames;
         private readonly WarpApplier applier;
         private readonly Func<bool> blockedByPlan;
+        private readonly Func<bool> blockedByFlight;
 
         /// <param name="blockedByPlan">Whether a plan now rules rails warp out; null for never.</param>
-        public WarpSession(IWarpGame game, WarpArgs args, Func<bool> blockedByPlan = null)
+        /// <param name="blockedByFlight">Whether another vessel's flight now rules rails warp out; null for never.</param>
+        public WarpSession(IWarpGame game, WarpArgs args, Func<bool> blockedByPlan = null, Func<bool> blockedByFlight = null)
         {
             this.game = game;
             this.args = args;
             this.blockedByPlan = blockedByPlan;
-            applier = new WarpApplier(game, blockedByPlan);
+            this.blockedByFlight = blockedByFlight;
+            applier = new WarpApplier(game, () => blockedByPlan?.Invoke() == true || blockedByFlight?.Invoke() == true);
         }
 
         public double TargetUt { get; private set; }
@@ -149,6 +155,11 @@ namespace KspBridge.Mod.Modules.Warp
             {
                 limit = 0;
                 reason = OtherVesselPlan;
+            }
+            else if (blockedByFlight != null && blockedByFlight())
+            {
+                limit = 0;
+                reason = OtherVesselFlight;
             }
             else if (!game.RailsAllowed)
             {

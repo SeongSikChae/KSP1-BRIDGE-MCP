@@ -4,8 +4,10 @@ using System.Collections.Generic;
 namespace KspBridge.Mod.Core
 {
     /// <summary>
-    /// Tracks scene loads and flight identity. A scene load or an active-vessel change ends every running or waiting plan with
-    /// a reason and starts a new session id, so status never shows a previous flight's plan.
+    /// Tracks scene loads and flight identity. A scene load ends every running or waiting plan with a reason, forgets the
+    /// vessels that have had a plan, and starts a new session id, so status never shows a previous flight's plan.
+    /// An active-vessel change in flight keeps the plans and the session id. The new active vessel gets its own control state
+    /// back, so the global input does not write the previous vessel's throttle to it.
     /// HighLogic.LoadScene sets LoadedScene at request time, so a load counts as finished only on the requested scene's
     /// ready signal (FLIGHT: onFlightReady; others: onLevelWasLoadedGUIReady).
     /// The space center stays not ready for a while after that signal: stock places the landed-vessel markers 14 frames
@@ -21,15 +23,18 @@ namespace KspBridge.Mod.Core
         private readonly Func<int> currentFrame;
         private readonly int markerPlacementDelayFrames;
         private readonly Func<bool> readStockSceneReady;
+        private readonly Action<Vessel> resumeControlState;
         private int? spaceCenterGuiReadyFrame;
         private ICoordinator coordinator;
+        private PlannedVessels planned;
 
         public FlightSession(Func<int> currentFrame = null, int markerPlacementDelayFrames = StockMarkerPlacementDelayFrames,
-            Func<bool> readStockSceneReady = null)
+            Func<bool> readStockSceneReady = null, Action<Vessel> resumeControlState = null)
         {
             this.currentFrame = currentFrame ?? UnityFrameCount;
             this.markerPlacementDelayFrames = markerPlacementDelayFrames;
             this.readStockSceneReady = readStockSceneReady ?? StockSceneReady;
+            this.resumeControlState = resumeControlState ?? ResumeStockControlState;
         }
 
         public int Id { get; private set; } = 1;
@@ -71,9 +76,10 @@ namespace KspBridge.Mod.Core
                 : null;
         }
 
-        public void Hook(Subscriptions subscriptions, ICoordinator coordinator)
+        public void Hook(Subscriptions subscriptions, ICoordinator coordinator, PlannedVessels planned = null)
         {
             this.coordinator = coordinator;
+            this.planned = planned;
             subscriptions.Add(GameEvents.onGameSceneLoadRequested, OnLoadRequested);
             subscriptions.Add(GameEvents.onFlightReady, OnFlightReady);
             subscriptions.Add(GameEvents.onLevelWasLoadedGUIReady, OnLevelReady);
@@ -85,6 +91,8 @@ namespace KspBridge.Mod.Core
         private static int UnityFrameCount() => UnityEngine.Time.frameCount;
 
         private static bool StockSceneReady() => KSP.UI.Screens.MessageSystem.Ready;
+
+        private static void ResumeStockControlState(Vessel vessel) => FlightInputHandler.ResumeVesselCtrlState(vessel);
 
         private void TakeSpaceCenterLoadStateFromStock()
         {
@@ -102,6 +110,9 @@ namespace KspBridge.Mod.Core
         {
             string reason = InFlight && scene == GameScenes.FLIGHT ? EndReasons.NewFlight : EndReasons.SceneChange;
             coordinator?.Abort(reason, "scene load requested: " + scene);
+            // After the plans have ended, which records their vessels. The ranges are not written back: the game could put a far
+            // vessel on rails or destroy it before the scene changes, and the next scene's vessels get the default ranges anyway.
+            planned?.Clear();
             Loading = true;
             RequestedScene = scene;
             spaceCenterGuiReadyFrame = null;
@@ -125,8 +136,9 @@ namespace KspBridge.Mod.Core
 
         private void OnVesselChange(Vessel vessel)
         {
-            coordinator?.Abort(EndReasons.VesselChange, "active vessel changed to " + (vessel != null ? vessel.GetDisplayName() : "none"));
-            Id++;
+            if (!InFlight || Loading)
+                return;
+            resumeControlState(vessel);
         }
 
         public Dictionary<string, object> Snapshot() => new Dictionary<string, object>

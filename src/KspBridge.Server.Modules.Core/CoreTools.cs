@@ -86,6 +86,9 @@ namespace KspBridge.Server.Modules.Core
                      "for it. bad_request also when part_id or start.separated_from is not a part of a loaded vessel, both are the " +
                      "same part, start is given without part_id or with a name other than separated_from, or a value is outside " +
                      "these rules. " +
+                     "A vessel that has had a plan in this flight stays in physics up to 800 km from the active vessel while it is " +
+                     "flying (situation FLYING, SUB_ORBITAL, ORBITING or ESCAPING), also after that plan ended; landed, splashed " +
+                     "or on the pad, and for a vessel that never had a plan, the game's default range applies. " +
                      "The answer is the plan summary with the same progress values as get_plan's current. " +
                      "To wait for the plan to progress or end, call wait_flight_events with since set to the last_seq that " +
                      "get_flight_events returned before you submitted the plan, and plan_id set to the id in this answer. " +

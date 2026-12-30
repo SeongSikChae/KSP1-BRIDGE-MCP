@@ -95,6 +95,34 @@ namespace KspBridge.Mod.Core.Tests
         }
 
         [TestMethod]
+        public void ActiveOnlyStep_FailsWhenTheActiveVesselChanges()
+        {
+            Subscriptions subscriptions = new Subscriptions(null);
+            GameScenes sceneBeforeTest = HighLogic.LoadedScene;
+            HighLogic.LoadedScene = GameScenes.FLIGHT;
+            try
+            {
+                new FlightSession(resumeControlState: _ => { }).Hook(subscriptions, coordinator);
+                Submit(null, "only");
+                Frame();
+                Assert.AreEqual(1, only.Begins);
+
+                world.Active = world.AddVessel("other");
+                GameEvents.onVesselChange.Fire(new Vessel { persistentId = world.Active.Id });
+                Frame();
+            }
+            finally
+            {
+                subscriptions.ReleaseAll();
+                HighLogic.LoadedScene = sceneBeforeTest;
+            }
+
+            Assert.AreEqual(EndReasons.StepFailed, EndData()["end_reason"]);
+            StringAssert.Contains((string)EndData()["detail"], "not the active vessel");
+            Assert.AreEqual(1, only.Ends);
+        }
+
+        [TestMethod]
         public void ActiveOnlyStep_OnTheActiveVessel_Runs()
         {
             Submit(null, "only");

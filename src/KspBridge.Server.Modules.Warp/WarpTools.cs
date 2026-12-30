@@ -24,8 +24,11 @@ namespace KspBridge.Server.Modules.Warp
                      "The mode is the requested one whichever mode the game's time warp is in now (read get_flight time_warp); a " +
                      "warp of the other mode is released first. The call also ends a warp-to the game is running by itself. Rails " +
                      "warp takes the vessel onto rails a render frame after the call; read get_flight time_warp a few times to see " +
-                     "it. Answers {rate, mode, requested_rate}: the rate of the step set (1 when released or when the game allows " +
-                     "only 1), the mode set (none when that rate is 1, otherwise rails or physics) and the requested rate. The " +
+                     "it. While a vessel that has had a plan and is not the active one is flying within physics range and is burning " +
+                     "or inside an atmosphere, rails warp is ruled out: the only rails rate allowed is 1 and a rails warp in effect " +
+                     "goes down to rate 1 (physics mode of this tool still works). Answers {rate, mode, requested_rate}: the rate " +
+                     "of the step set (1 when released or when only 1 is allowed), the mode set (none when that rate is 1, " +
+                     "otherwise rails or physics) and the requested rate. The " +
                      "result of the call and any later lowering of the rate by the game (the vessel enters the atmosphere, a change " +
                      "of the sphere of influence is near, ...) are read from get_flight time_warp; the tool does not raise a rate the " +
                      "game has lowered and does not warp to a time. Outside a ready flight scene: not_ready. While a plan runs: " +

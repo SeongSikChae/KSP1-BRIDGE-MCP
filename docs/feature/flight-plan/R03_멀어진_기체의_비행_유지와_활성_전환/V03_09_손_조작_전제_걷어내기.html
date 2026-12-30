@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_09 손 조작 전제 걷어내기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_09 손 조작 전제 걷어내기</h1>
+
+<div class="summary">
+  <p><strong>시간 가속 조작 잠금, 자동 가속 취소, "추력을 원함" 판정, 스로틀 되살리기가 코드·시험·설명에서 빠졌고 레일 가속을 막는 동작은 남아 수용 기준 5개가 판정 표대로 통과했다. 게임에서의 확인은 T03_08이 한다.</strong></p>
+  <p class="counts"><span class="pass">통과 5</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_09</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-30</td></tr>
+  <tr><th>확인한 커밋</th><td>7fd5270 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A17</td><td>활성 기체가 바뀌어도 실행 중 단계, 스로틀, 자세 유지가 처음부터 다시 하지 않고 이어진다.</td><td class="pass">통과</td><td>지정한 시험 2건 통과. 두 방향 전환 뒤 단계 시작 횟수 1, <code>step_elapsed_s</code> 증가, 유지 입력 호출과 새 활성 기체의 조종 상태 되살림 한 번을 본다. 전환 뒤 스로틀의 값은 <code>T03_08</code>의 1c가 판정한다.</td></tr>
+  <tr><td>R03-A24</td><td>계획을 가진 다른 기체가 연소 중이거나 대기 속이면 <code>set_time_warp</code>와 <code>warp</code> 단계로 레일 가속이 걸리지 않는다.</td><td class="pass">통과</td><td>지정한 시험 2건 통과. 연소·대기 속과 계획 실행 중·끝남의 네 경우에 막음이 참이고, 두 경로와 미뤄 둔 배율이 레일을 걸지 않는다.</td></tr>
+  <tr><td>R03-A25</td><td>레일 가속 중에 그 기체가 대기 속으로 들어가면 1배로 돌아온다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 대기 밖에서는 배율이 그대로이고 대기 속이 되면 1이다.</td></tr>
+  <tr><td>R03-A26</td><td>막을 까닭이 없으면 레일 가속이 그대로 걸리고, 까닭이 없어진 뒤에도 그렇다.</td><td class="pass">통과</td><td>지정한 시험 1건 통과. 계획 없음, 관성 비행, 착지, 범위 밖, 활성, 연소 종료, 기체 소멸에서 막음이 거짓이고 배율이 그대로다.</td></tr>
+  <tr><td>R03-A28</td><td>설명과 조회 목록에서 800 km를 읽을 수 있고 이 스펙의 동작과 어긋나는 문장이 없다.</td><td class="pass">통과</td><td>지정한 시험 3건 통과, 검색 결과가 기대와 같다. 잠금·자동 가속·"추력을 원함"의 남은 문자열은 0줄이다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A24</b> 시험의 범위</summary>
+  <p><code>SetTimeWarpAndWarpStep_DoNotEngageRails</code>는 판정 표의 전제대로 연소 중인 경우만 두 경로에 태운다. 대기 속의 경우는 <code>BurningOrInAtmosphere_RulesOutRails</code>가 막음이 참인 것까지 보며, <code>WarpModule</code>이 두 경로에 같은 막음 값을 넘기는 것은 코드를 읽어 확인했다.</p>
+</details>
+<details>
+  <summary><b>R03-A28</b> 시험이 단언하지 않는 것과 검색</summary>
+  <p><code>ToolDescriptionTests#PlanAndWarpDescriptions_TellTheKeptRangeAndTheWarpBlock</code>는 <code>set_time_warp</code>의 "레일 배율은 1만" 구절만 단언하고 막히는 때의 구절은 단언하지 않는다. <code>WarpTools.cs</code>의 설명을 읽어 막히는 때(활성이 아닌 계획 기체가 물리 범위 안에서 날며 연소 중이거나 대기 속)가 같은 문장에 있는 것을 확인했다.</p>
+  <p><code>git grep -nw "vessel_change" -- src ReadMe.md</code>는 계측의 3줄뿐이고, <code>ActiveVesselStepText</code>는 <code>Ascent</code>에 0건이며, <code>ReadMe.md</code>의 활성 전용 목록에 <code>ascend</code>·<code>circularize</code>가 없다. 태스크의 "남은 문자열 검색"은 첫 명령이 0줄(끝 코드 1), 둘째가 <code>ReadMe.md</code> 1줄이다.</p>
+</details>
+<details>
+  <summary><b>할 일 3</b> 되살리기 검색</summary>
+  <p>태스크가 적은 <code>git grep</code> 명령(<code>src</code>, <code>tests</code>)은 0줄(끝 코드 1)이다.</p>
+</details>
+<details>
+  <summary><b>남긴 동작</b> 코드 확인</summary>
+  <p><code>WarpModule</code>은 막음 값을 <code>warp</code> 단계와 <code>set_time_warp</code>에 넘기고 <code>WarpApplier</code>는 LateUpdate에서 그 값을 본다. <code>blocked</code> 값 <code>other_vessel_flight</code>, 레일 가속 중에 대기 속으로 들어가면 1배로 내리는 것, 새 활성 기체의 조종 상태 되살림, <code>CancelAutoWarp</code>(두 경로가 씀), <code>RunningPlanOn</code>(<code>DockedWatch</code>가 씀)이 남아 있다. <code>AutoStager.cs</code>는 이 태스크에서 바뀌지 않았다.</p>
+  <p>구현 전 저장 지점(구현 후 검토 2회차)과 작업 트리를 <code>src</code>·<code>tests</code>·<code>ReadMe.md</code>에서 비교했고, 태스크가 정한 걷어내기와 그에 따른 시험·설명·주석 고침 밖의 변화는 보지 못했다.</p>
+</details>
+<details>
+  <summary><b>앞 보고서</b> 지금 맞지 않는 것</summary>
+  <p>이어받은 태스크의 보고서는 고치지 않았다. 아래는 그때의 기록이며 지금의 코드에는 맞지 않는다.</p>
+  <ul>
+    <li><code>V03_01</code>: <code>R03-A17</code> 줄의 스로틀 값(0.6과 0, 다음 프레임), "전환과 같은 물리 프레임에 쓴 스로틀" 절의 시험과 <code>RefreshThrottleToRestore</code>, 지도 화면 전환의 되살리기와 <code>LogicEntry.FixedUpdate</code> 호출 순서를 적은 "확인하지 못한 것". <code>R03-A16</code>의 근거는 시험을 다시 돌려 그대로 통과했다(1건과 <code>Docked</code> 필터 14건).</li>
+    <li><code>V03_06</code>: 잠금, 자동 가속 중지, "누가 걸든", 해제, <code>R03-A29</code>(지금은 폐기)의 판정과 설명, <code>T03_08</code>의 1d·1e와 <code>.</code> 키를 가리키는 문장.</li>
+    <li><code>V03_07</code>: <code>R03-A28</code> 줄의 "물리 가속 조작이 막힌다".</li>
+    <li><code>V03_05</code>(이어받은 것은 아님): "확인하지 못한 것"의 "1d·2a"는 지금의 <code>T03_08</code>에서 1c·2a다.</li>
+  </ul>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code></td><td>8초</td><td>종료 0, 경고 0, 오류 0</td></tr>
+  <tr><td><code>dotnet test KspBridge.slnx</code></td><td>5분 3초</td><td>종료 0, 통과 2200, 실패 0, 건너뜀 0</td></tr>
+  <tr><td>판정 표의 시험 명령 9개</td><td>재지 않음</td><td>모두 종료 0, 9건 통과</td></tr>
+</table>
+<p>프로젝트별 통과 수(실패는 모두 0). Mod: <code>Core</code> 195, <code>Ascent</code> 88, <code>Check</code> 100, <code>Condition</code> 91, <code>Control</code> 334, <code>Debug</code> 73, <code>Docking</code> 148, <code>Editor</code> 190, <code>Flight</code> 65, <code>Maneuver</code> 134, <code>Measure</code> 49, <code>Monitor</code> 80, <code>Parts</code> 122, <code>Target</code> 140, <code>Warp</code> 234. 서버: <code>Server.Core</code> 1, <code>Server</code> 156. <code>Conformance</code> 프로젝트 5개에는 시험이 없다.</p>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li><code>GameWarp</code>의 기체 읽기와 <code>WarpModule</code>의 연결은 가짜 게임 시험이 닿지 않는다. 게임에서의 막음과 1배 내림(<code>R03-A24</code>~<code>R03-A26</code>)은 <code>T03_08</code>의 1d가 본다.</li>
+  <li>전환 뒤 스로틀의 값(<code>R03-A17</code>)은 <code>T03_08</code>의 1c가 본다.</li>
+  <li>새 MCP 클라이언트가 받는 도구 정의와 목록(<code>R03-A28</code>)은 배포 뒤 <code>T03_08</code>이 본다.</li>
+  <li>위 기준들의 "최신 검증"은 <code>T03_08</code>이 적는다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows에서 .NET SDK로 돌렸다. 게임은 켜지 않았고 게시·배포하지 않았으며 <code>kspbridge</code> 도구를 쓰지 않았다.</li>
+    <li>코드, 시험, <code>ReadMe.md</code>는 고치지 않았다. 로그와 비교용 임시 색인은 저장소 밖 임시 폴더에 두었다.</li>
+    <li>판정 표의 명령에는 앞의 전체 빌드를 쓰는 <code>--no-build</code>와 시험 이름을 보는 로거 옵션만 더했다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
