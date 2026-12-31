@@ -27,6 +27,8 @@ namespace KspBridge.Server.Modules.Core
         private const string Touchdown = "Field of touchdown: ";
         private const string ReadOnTouchdownFrame =
             "read on the touchdown frame, so it is not the value at the moment the vessel touched the ground or water.";
+        private const string CatchMissed = "Field of catch_missed: ";
+        private const string CatchEvents = "vessel_caught, catch_missed and vessel_released";
 
         public static IReadOnlyList<ListItem> All { get; } =
         [
@@ -133,6 +135,17 @@ namespace KspBridge.Server.Modules.Core
                 "is recorded before the event that ends the plan. It does not end the plan. The values are read on that frame " +
                 "from the plan's vessel, not at the moment the vessel touched the ground or water. " +
                 "Fields: situation, body, latitude_deg, longitude_deg, surface_mps, vertical_mps."),
+            new("vessel_caught",
+                Event + "from a catch tower (catch_vessel), the arms of a tower closed on the vessel of the prepared part and " +
+                "the tower now holds it. It belongs to no plan. Fields: tower, vessel_id, vessel."),
+            new("catch_missed",
+                Event + "from a catch tower (catch_vessel), the prepared part went down through the height range of the tower " +
+                "before the arms had started to close, so the tower is no longer armed. The values are those of the frame the " +
+                "part passed below the range. It belongs to no plan. Fields: tower, vessel_id, vessel, offset_m, surface_mps, " +
+                "tilt_deg, exceeded."),
+            new("vessel_released",
+                Event + "from a catch tower, release_vessel let go of the vessel the tower held. It belongs to no plan. " +
+                "Fields: tower, vessel_id, vessel."),
 
             new("conditions",
                 "Field of condition_met: every condition of the wait_until step, one entry each, with the compared value's " +
@@ -228,8 +241,19 @@ namespace KspBridge.Server.Modules.Core
                 "range, in an atmosphere or below the terrain; breaking up in physics from a crash or overheating is not " +
                 "recorded."),
             new("vessel_id",
-                PhysicsLost + "the game's id of the vessel (0..4294967295), the same number as vessel_id of a plan summary."),
-            new("vessel", PhysicsLost + "the name of the vessel."),
+                "Appears in several events. In physics_lost: the game's id of the vessel (0..4294967295), the same number as " +
+                "vessel_id of a plan summary. In " + CatchEvents + ": that id of the vessel the tower caught, missed or let " +
+                "go of."),
+            new("vessel",
+                "Appears in several events. In physics_lost: the name of the vessel. In " + CatchEvents + ": the name of the " +
+                "vessel the tower caught, missed or let go of."),
+            new("tower", "Field of " + CatchEvents + ": the number of the catch tower, 1 or 2."),
+            new("offset_m",
+                CatchMissed + "the horizontal distance (m) of the prepared part from the catch point of the tower."),
+            new("tilt_deg", CatchMissed + "the angle (deg) between the vessel's nose and straight up."),
+            new("exceeded",
+                CatchMissed + "which limits of the tower were exceeded, one entry each for offset_m, surface_mps and tilt_deg; " +
+                "empty when none of the three was."),
 
             new("count", PartsLost + "how many parts were lost."),
             new("parts", PartsLost + "the lost parts, each with name, kind and cause; at most the first 10 are listed."),
@@ -290,7 +314,9 @@ namespace KspBridge.Server.Modules.Core
             new("longitude_deg",
                 Touchdown + "the longitude (deg, -180 to 180), the same value as position.longitude_deg of get_flight for that vessel; " +
                 ReadOnTouchdownFrame),
-            new("surface_mps", Touchdown + "the surface speed (m/s); " + ReadOnTouchdownFrame),
+            new("surface_mps",
+                "Appears in several events. In touchdown: the surface speed (m/s); " + ReadOnTouchdownFrame +
+                " In catch_missed: the speed (m/s) of the vessel over the ground."),
             new("vertical_mps",
                 Touchdown + "the vertical speed (m/s), positive up, so negative while coming down; " + ReadOnTouchdownFrame),
         ];

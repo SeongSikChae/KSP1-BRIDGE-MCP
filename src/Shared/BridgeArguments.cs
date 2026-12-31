@@ -1,4 +1,5 @@
-// Shared by the KspBridge.Server.Modules.Control, KspBridge.Server.Modules.Target and KspBridge.Server.Modules.Warp tools as
+// Shared by the KspBridge.Server.Modules.Control, KspBridge.Server.Modules.Target, KspBridge.Server.Modules.Tower and
+// KspBridge.Server.Modules.Warp tools as
 // a linked source file.
 using System.Buffers;
 using System.Globalization;

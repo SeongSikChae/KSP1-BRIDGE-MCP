@@ -65,17 +65,46 @@ public sealed class ListTextTests
     {
         Dictionary<string, string> events = EventTypes();
 
-        Assert.HasCount(93, events);
+        Assert.HasCount(100, events);
         AssertContains(events, "Event type: a vessel that has had a plan", "physics_lost");
         AssertContains(events, "Fields: change, vessel_id, vessel, distance_m.", "physics_lost");
         AssertContains(events, "on_rails: it went on rails, still loaded, because it is far from the active vessel.", "change");
         AssertContains(events, "unloaded: the game unloaded it because it is far from the active vessel", "change");
         AssertContains(events, "removed: the game removed it while it was out of physics range", "change");
-        AssertContains(events, "Field of physics_lost: the game's id of the vessel", "vessel_id");
-        AssertContains(events, "Field of physics_lost: the name of the vessel.", "vessel");
+        AssertContains(events, "In physics_lost: the game's id of the vessel", "vessel_id");
+        AssertContains(events, "In physics_lost: the name of the vessel.", "vessel");
         AssertContains(events,
             "In physics_lost: the distance (m) between that vessel and the active vessel when it happened; null when it is not " +
             "known.", "distance_m");
+    }
+
+    [TestMethod]
+    public void TowerEventsAndFields_AreDescribed()
+    {
+        Dictionary<string, string> events = EventTypes();
+        string[] added = ["vessel_caught", "catch_missed", "vessel_released", "tower", "offset_m", "tilt_deg", "exceeded"];
+
+        Assert.HasCount(100, events);
+        foreach (string name in added)
+            Assert.IsTrue(events.ContainsKey(name) && !string.IsNullOrWhiteSpace(events[name]), name);
+        // Only a description that starts so is a type that wait_flight_events accepts.
+        AssertContains(events, "Event type: ", "vessel_caught", "catch_missed", "vessel_released");
+        AssertContains(events, "Fields: tower, vessel_id, vessel.", "vessel_caught", "vessel_released");
+        AssertContains(events,
+            "Fields: tower, vessel_id, vessel, offset_m, surface_mps, tilt_deg, exceeded.", "catch_missed");
+
+        AssertContains(events,
+            "In physics_lost: the game's id of the vessel (0..4294967295), the same number as vessel_id of a plan summary.",
+            "vessel_id");
+        AssertContains(events,
+            "In vessel_caught, catch_missed and vessel_released: that id of the vessel the tower caught, missed or let go of.",
+            "vessel_id");
+        AssertContains(events, "In physics_lost: the name of the vessel.", "vessel");
+        AssertContains(events,
+            "In vessel_caught, catch_missed and vessel_released: the name of the vessel the tower caught, missed or let go of.",
+            "vessel");
+        AssertContains(events, "In touchdown: the surface speed (m/s); read on the touchdown frame", "surface_mps");
+        AssertContains(events, "In catch_missed: the speed (m/s) of the vessel over the ground.", "surface_mps");
     }
 
     [TestMethod]

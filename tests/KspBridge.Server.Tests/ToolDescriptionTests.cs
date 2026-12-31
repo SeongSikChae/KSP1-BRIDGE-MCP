@@ -1,6 +1,7 @@
 using KspBridge.Server.Modules.Core;
 using KspBridge.Server.Modules.Debug;
 using KspBridge.Server.Modules.Flight;
+using KspBridge.Server.Modules.Tower;
 using KspBridge.Server.Modules.Wait;
 using KspBridge.Server.Modules.Warp;
 using System.Reflection;
@@ -32,6 +33,45 @@ public sealed class ToolDescriptionTests
         Assert.Contains("the only rails rate allowed is 1", warp);
         Assert.DoesNotContain("vessel_change", debugSwitch);
         Assert.Contains("running and waiting plans go on", debugSwitch);
+    }
+
+    [TestMethod]
+    public void TowerDescriptions_TellUseLimitsAndConsequences()
+    {
+        string all = string.Join(' ',
+            new[]
+            {
+                nameof(TowerTools.CreateTower), nameof(TowerTools.DeleteTower), nameof(TowerTools.GetTower),
+                nameof(TowerTools.CatchVessel), nameof(TowerTools.ReleaseVessel),
+            }.Select(method => Of(typeof(TowerTools), method)));
+        string[] sentences =
+        [
+            // The order of use.
+            "To catch a vessel: create_tower, then catch_vessel with a part of it while it is still above the tower, then " +
+            "wait for the event vessel_caught or catch_missed (wait_flight_events), release_vessel to let go, and " +
+            "delete_tower to remove the towers.",
+            // The limits.
+            "the center of the prepared part is from the height of the catch point (30 m above the ground of the site) to 2 m " +
+            "above it",
+            "its horizontal distance from the catch point is 1.7 m or less",
+            "the vessel's speed over the ground is 1.7 m/s or less",
+            "the angle between the vessel's nose (the direction pitch_deg of get_flight measures) and straight up is 5 deg or " +
+            "less.",
+            "boundaries included",
+            // The vessels that can be caught.
+            "its outer width, wing-like parts included, is 1.25 m to 3.75 m (not a vessel made with 5 m diameter parts)",
+            "it reaches no more than 28 m below the center of the prepared part",
+            "it weighs 36 t or less, and 5 t or less when the prepared part is less than 2.5 m in diameter",
+            "after the limits are met it keeps coming straight down under engine thrust, with its speed within the limit, " +
+            "until it is held.",
+            // The consequences.
+            "it falls from that height, a vessel whose physics is off (on rails) once its physics comes on.",
+            "The tower does not cut the engines",
+            "Leaving the flight scene, reverting or loading a save removes both towers.",
+        ];
+
+        foreach (string sentence in sentences)
+            Assert.Contains(sentence, all);
     }
 
     [TestMethod]

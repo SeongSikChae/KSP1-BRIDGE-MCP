@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Debug\KspBridge.Server.Modules.Debug.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Flight\KspBridge.Server.Modules.Flight.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Target\KspBridge.Server.Modules.Target.csproj" />
+    <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Tower\KspBridge.Server.Modules.Tower.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Wait\KspBridge.Server.Modules.Wait.csproj" />
     <ProjectReference Include="..\..\src\KspBridge.Server.Modules.Warp\KspBridge.Server.Modules.Warp.csproj" />
   </ItemGroup>

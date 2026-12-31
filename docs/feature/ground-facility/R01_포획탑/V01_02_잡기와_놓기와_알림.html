@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 잡기·놓기·알림과 안내</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 잡기·놓기·알림과 안내</h1>
+
+<div class="summary">
+  <p><strong>판정 표의 단위 시험 20줄(수용 기준 14개)은 모두 통과했다. 게임에서는 아직 아무것도 보지 않았으며 <code>T01_03</code>에서 본다.</strong></p>
+  <p class="counts"><span class="pass">통과 14</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-31</td></tr>
+  <tr><th>확인한 커밋</th><td>7070996 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>이 표의 통과는 <code>T01_02</code>의 검증 방법 줄(가짜 게임, 가짜 Mod, 설명 글을 읽는 단위 시험)에 대한 것이다. 게임의 팔, 관절, 착륙 상태를 본 것이 아니다. 수용 기준 전체의 판정은 <code>T01_03</code>에서 게임으로 보며, 스펙의 "최신 검증"과 요구사항·계약의 상태는 바꾸지 않았다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거(단위 시험)</th></tr>
+  <tr><td>R01-A2</td><td>붙잡음과 준비가 있을 때 다시 만들어도 상태가 그대로다.</td><td class="pass">통과</td><td><code>Create_KeepsHoldingAndArmedTowers</code> 1건. <code>create</code> 앞뒤의 응답 전체가 같고 이음 1개, 없애기 0번이며, 탑 2는 준비했던 부품으로 팔을 닫기 시작한다.</td></tr>
+  <tr><td>R01-A4</td><td>닫히는 중이거나 붙잡은 탑이 있으면 없애기를 거절한다.</td><td class="pass">통과</td><td><code>Delete_IsRefusedWhileClosingOrHolding</code> 1건. 세 경우 모두 <code>bad_request</code>이고 응답·이음·탑 2개가 그대로이며, 둘 다 준비 상태면 없어지고 <code>towers</code>가 빈다.</td></tr>
+  <tr><td>R01-A6</td><td>다시 준비하면 새 부품만 잡힌다.</td><td class="pass">통과</td><td><code>ArmingAgain_ReplacesThePreparedPart</code> 1건. 앞 부품이 한도 안이어도 <code>armed</code>이고 이벤트 0건이며, 새 부품이 한도 안이면 <code>closing</code>이다.</td></tr>
+  <tr><td>R01-A7</td><td>두 탑이 저마다 제 부품의 기체를 붙잡고 함께 붙잡고 있을 수 있다.</td><td class="pass">통과</td><td><code>TwoTowers_CatchTheirOwnParts_AndHoldTogether</code>, <code>CatchesTheVesselThatHasThePartNow</code> 각 1건. 두 탑이 <code>holding</code>이고 <code>vessel_caught</code>의 <code>tower</code>가 1, 2이며, 부품이 다른 기체로 옮겨 가면 새 기체를 잡는다.</td></tr>
+  <tr><td>R01-A8</td><td>한도 안에 들면 다른 요청 없이 붙잡는다.</td><td class="pass">통과</td><td><code>Limits_IncludeTheBoundaries</code>, <code>WithinLimits_ClosesAndHolds_WithoutFurtherRequests</code>, <code>StopsBeforeOverlapping_AndReachesPastTheCenter</code> 각 1건. 경계 값은 안, 높이 −0.01과 2.01은 밖이고, 닫는 중에 벗어나도 <code>holding</code>까지 간다. 부품을 잃지 않는 것과 2초 뒤 속도는 게임에서 볼 일이다.</td></tr>
+  <tr><td>R01-A9</td><td>하나만 한도를 넘으면 팔이 닫히지 않는다.</td><td class="pass">통과</td><td><code>OneLimitExceeded_DoesNotClose</code> 1건. 세 경우를 높이 3, 1, −0.5로 지나게 해 <code>closing</code> 0번, 팔 움직임 0번, 이음 0개다.</td></tr>
+  <tr><td>R01-A10</td><td>언로드됐다가 물리가 다시 켜져도 붙잡힌 채다.</td><td class="pass">통과</td><td><code>HeldVessel_IsJoinedAgainAfterOffRails</code> 1건. 언로드 동안 <code>holding</code>·<code>caught</code>가 그대로이고, 그 기체의 알림 뒤에만 옛 이음이 없어지고 새 이음 1개, 이벤트는 더 없다. 게임에서 다시 잇기는 보지 않았다.</td></tr>
+  <tr><td>R01-A12</td><td>놓으면 팔이 벌어지고 다시 붙잡지 않으며 다른 탑은 그대로다.</td><td class="pass">통과</td><td><code>Release_OpensAndDoesNotCatchAgain</code> 1건. 한도 안인 채 200프레임 내내 <code>open</code>이고 팔이 다 벌어지며 탑 2의 값과 팔은 그대로다. 기체가 떨어지는 것은 게임에서 볼 일이다.</td></tr>
+  <tr><td>R01-A14</td><td>때마다 팔 상태가 맞고 붙잡은 동안에만 기체가 나온다.</td><td class="pass">통과</td><td><code>State_FollowsEveryStep</code> 1건. <code>open</code>·<code>armed</code>·<code>closing</code>·<code>holding</code>·<code>open</code>을 차례로 단언하고, 안 닿음·한 팔만 닿음은 안쪽 끝까지 간 뒤 <code>open</code>, 이음 0, 이벤트 0건이다.</td></tr>
+  <tr><td>R01-A15</td><td>한도를 넘은 채 아래로 지나가면 <code>catch_missed</code>가 하나만 남는다.</td><td class="pass">통과</td><td><code>CrossingDown_RecordsOneMissWithThatFramesValues</code> 1건. 세 경우마다 이벤트 1건, 지나간 프레임의 값과 <code>exceeded</code>가 맞고 그 뒤 <code>open</code>이다.</td></tr>
+  <tr><td>R01-A16</td><td>아래에 서 있거나 올라가거나 붙잡힌 때에는 남지 않는다.</td><td class="pass">통과</td><td><code>NoMiss_BelowRisingOrHolding</code> 1건. 네 경우 모두 <code>catch_missed</code> 0건이다.</td></tr>
+  <tr><td>R01-A17</td><td>붙잡을 때와 놓을 때 이벤트가 하나씩만 남는다.</td><td class="pass">통과</td><td><code>Events_OnePerCatchAndRelease</code> 1건. <code>vessel_caught</code>와 <code>vessel_released</code>뿐이고 필드는 <code>tower</code>·<code>vessel_id</code>·<code>vessel</code>이며 <code>plan_id</code>가 없다.</td></tr>
+  <tr><td>R01-A18</td><td>오류 조건은 거절되고 까닭을 알 수 있으며 탑이 그대로다.</td><td class="pass">통과</td><td><code>RejectsBadTowerAndPartId</code>, <code>Refusals_LeaveTheTowersUnchanged</code>, <code>Arguments_ReachTheModAsSent</code> 각 1건. 잘못된 인자 10가지와 상태 오류가 <code>bad_request</code>이고 상태·이음·이벤트가 그대로이며, 서버는 인자를 보낸 그대로 넘긴다. <code>not_ready</code>는 이 줄에 들지 않는다.</td></tr>
+  <tr><td>R01-A19</td><td><code>R01-R12</code>가 적은 것을 설명·이벤트 목록·<code>ReadMe.md</code>에서 읽을 수 있고 값이 "용어"와 같다.</td><td class="pass">통과</td><td><code>TowerDescriptions_TellUseLimitsAndConsequences</code>, <code>TowerEventsAndFields_AreDescribed</code> 각 1건. 시험과 따로 다섯 도구의 설명, 새 이벤트·필드 설명, <code>ReadMe.md</code>의 새 줄을 끝까지 읽어 대조했다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>돌린 명령</b> 판정 표의 20줄</summary>
+  <p>Mod 시험 17건은 <code>dotnet test tests/KspBridge.Mod.Modules.Tower.Tests --filter "FullyQualifiedName~&lt;클래스.메서드&gt;"</code>, 서버 시험 3건은 <code>dotnet test tests/KspBridge.Server.Tests --filter "FullyQualifiedName~&lt;클래스.메서드&gt;"</code>로 하나씩 돌렸다. 앞서 빌드했으므로 <code>--no-build</code>와, 걸린 시험의 이름을 보는 로거 옵션만 더했다. 20번 모두 종료 0이고 시험 1건씩 통과했다.</p>
+  <p>시험 코드와 가짜 게임을 읽어 표의 "순서"와 "기대 결과"를 단언하는지 확인했다. <code>CrossingDown_…</code>의 세 경우는 앞 프레임과 지나간 프레임의 옆 거리가 같아 <code>offset_m</code>만으로는 어느 프레임의 값인지 갈리지 않는다. 속도와 기울기는 갈리고, 코드는 앞 프레임에서 높이만 적어 두며 세 값을 지나간 프레임의 한 측정에서 싣는다.</p>
+</details>
+<details>
+  <summary><b>R01-A19</b> 글 전체를 읽어 대조한 것</summary>
+  <ul>
+    <li>쓰는 순서는 <code>create_tower</code> 설명에 있다. 한도 네 가지(높이는 자리의 땅 30 m 위의 잡는 지점부터 2 m 위까지, 옆 1.7 m, 속도 1.7 m/s, 기울기 5°, 경계 포함)와 잡을 수 있는 기체(폭 1.25~3.75 m, 지름 5 m 부품 제외, 부품 가운데 아래 28 m, 36 t, 지름 2.5 m 미만이면 5 t, 추력으로 속도를 한도 안에 두며 수직 하강)는 <code>catch_vessel</code> 설명에 있고 "용어"의 값과 같다.</li>
+    <li>놓으면 그 높이에서 떨어지고 물리가 꺼진 기체는 물리가 켜질 때라는 것은 <code>release_vessel</code>, 엔진을 끄지 않는 것은 <code>catch_vessel</code>·<code>release_vessel</code>, 장면이 바뀌면 탑이 없어지는 것은 <code>create_tower</code>·<code>catch_vessel</code> 설명에 있다.</li>
+    <li><code>list_event_types</code>의 세 이벤트 설명은 <code>Event type: </code>로 시작하고 계획에 속하지 않는다고 적으며, 필드 목록이 <code>C01-I6</code>~<code>I8</code>과 같다. <code>vessel_id</code>·<code>vessel</code>·<code>surface_mps</code>는 원래 뜻과 새 뜻이 함께 있다.</li>
+    <li><code>ReadMe.md</code> "도구" 표에 모듈 <code>tower</code>의 다섯 도구와 세 이벤트 이름이 있다. 한도 값은 적지 않아 어긋나는 값이 없다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>시험이 닿지 않아 코드를 읽어 본 것</b> 게임에서 확인한 것이 아니다</summary>
+  <ul>
+    <li><code>TowerModule</code>은 <code>catch</code>·<code>release</code> 앞에서도 <code>ActiveVesselGate.Require</code>를 부르고, 물리 프레임 갱신과 off rails 알림, 장면 로드 때의 없애기를 등록한다. 이 연결을 보는 단위 시험은 없다.</li>
+    <li>탑마다의 갱신은 예외를 따로 가둔다.</li>
+    <li><code>GameTower</code>의 재는 값(고도 차이, 탑 로컬의 수평 거리, <code>srf_velocity</code>, <code>ReferenceTransform.up</code>과 기체 자리의 연직 위 <code>vessel.up</code>의 각), 팔의 <code>SweepTestAll</code>, <code>enableCollision</code>을 켠 <code>FixedJoint</code>를 읽었다. 기울기의 기준 방향을 뺀 나머지는 태스크 단계 3의 글과 맞는다.</li>
+    <li>기울기는 스펙 "용어"대로 "연직 위"(기체 자리의 것)와 잰다. 1차 때의 코드는 태스크 단계 3의 "탑의 위 방향"과 재서 멀리 놓친 <code>catch_missed</code>의 <code>tilt_deg</code>와 <code>exceeded</code>가 "용어"와 달랐고, 구현 후 검토 1회차에서 코드를 고쳤다. 끝난 태스크의 문장은 그대로다. 게임 확인은 <code>V01_03</code> 2차에 있다.</li>
+  </ul>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code></td><td>9초</td><td>종료 0, 경고 0, 오류 0</td></tr>
+  <tr><td><code>dotnet test KspBridge.slnx</code></td><td>270초</td><td>종료 0, 시험 프로젝트 18개에서 통과 2226, 실패 0, 건너뜀 0</td></tr>
+  <tr><td>판정 표의 명령 20개</td><td>재지 않음</td><td>모두 종료 0, 20건 통과</td></tr>
+  <tr><td>2차, 고친 뒤 <code>dotnet test tests/KspBridge.Mod.Modules.Tower.Tests</code>(<code>V01_03</code>의 임시 단계가 있는 작업 트리)</td><td>재지 않음</td><td>종료 0, 통과 22, 실패 0, 건너뜀 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>게임의 탑과 팔(<code>GameTower</code>, <code>GameTowerWorld</code>)은 단위 시험이 닿지 않으며 실행하지 않았다. <code>T01_03</code>의 확인이 처음 실행한다.</li>
+  <li><code>T01_03</code>에서 볼 것: 팔이 닫혀 붙잡고 부품을 잃지 않는 것(<code>R01-A8</code>, <code>R01-A9</code>), 착륙 상태와 회수(<code>R01-A11</code>), 언로드 뒤 다시 잇기(<code>R01-A10</code>), 놓은 기체가 떨어지는 것(<code>R01-A12</code>), 게임이 남기는 이벤트와 조회(<code>R01-A14</code>~<code>R01-A17</code>), <code>not_ready</code>를 비롯한 오류 조건(<code>R01-A18</code>).</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows에서 .NET SDK로 돌렸다. 게시·배포하지 않았고 <code>kspbridge</code> 도구를 쓰지 않았다.</li>
+    <li>코드와 시험은 고치지 않았다. 로그는 저장소 밖 임시 폴더에 두었고 저장소에는 추적하지 않는 빌드 산출물만 늘었다.</li>
+    <li>이 보고서를 더하고 태스크 머리말 상태와 <code>R01</code> 번호 대장의 <code>T01_02</code> 줄을 "끝남"으로 바꿨다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2026-12-31): 통과 14, 미달 0, 미확인 0. 2차에서 달라진 것은 기울기의 기준 방향을 고친 것에 맞춘 설명과 다시 돌린 Mod 탑 시험이며 판정은 같다.</li>
+</ul>
+
+</body>
+</html>

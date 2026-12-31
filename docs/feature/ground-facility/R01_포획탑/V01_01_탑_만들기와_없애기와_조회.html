@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_01 탑 만들기·없애기·조회</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_01 탑 만들기·없애기·조회</h1>
+
+<div class="summary">
+  <p><strong>판정 표의 단위 시험 5건은 모두 통과했다. 게임에서는 아직 아무것도 보지 않았으며 <code>T01_03</code>에서 본다.</strong></p>
+  <p class="counts"><span class="pass">통과 5</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-31</td></tr>
+  <tr><th>확인한 커밋</th><td>7070996 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<p>이 표의 통과는 <code>T01_01</code>의 검증 방법 줄(가짜 게임과 가짜 Mod를 쓴 단위 시험)에 대한 것이다. 수용 기준 전체의 판정은 <code>T01_03</code>에서 게임으로 보며, 스펙의 "최신 검증"은 비워 둔다.</p>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거(단위 시험)</th></tr>
+  <tr><td>R01-A2</td><td>다시 만들어도 성공으로 답하고 탑의 상태가 그대로다.</td><td class="pass">통과</td><td><code>CreateTwice_BuildsOnlyOnce</code> 1건 통과. <code>create</code> 두 번에 두 번째가 번호 1, 2를 답하고, 탑마다 만들기 1번, 없애기 0번이다. 붙잡음·준비 상태는 아직 없어 보지 않았다.</td></tr>
+  <tr><td>R01-A3</td><td>없애면 두 탑이 없어지고 다시 만들 수 있으며, 탑이 없어도 성공한다.</td><td class="pass">통과</td><td><code>Delete_RemovesBoth_AndSucceedsWithoutTowers</code> 1건 통과. 탑 없을 때의 <code>delete</code>가 성공하고, 만든 뒤 <code>delete</code>하면 남은 탑 0개와 빈 <code>towers</code>, 다시 만들면 번호 1, 2다.</td></tr>
+  <tr><td>R01-A5</td><td>비행 장면이 바뀌면 탑이 없고 새로 만들 수 있다.</td><td class="pass">통과</td><td><code>RemoveAll_LeavesNoTowers_AndAllowsCreate</code> 1건 통과. 해제 진입점을 부르면 남은 객체 0개, 빈 <code>towers</code>이고 다시 만들어진다. 장면 전환 자체는 일으키지 않았다.</td></tr>
+  <tr><td>R01-A13</td><td>조회한 위치, 방향, 잡는 지점, 한도 값이 "용어"와 맞고, 탑이 없으면 목록이 비어 있다.</td><td class="pass">통과</td><td><code>View_ListsBothSitesWithTheSpecValues</code> 1건 통과. 탑 없을 때 빈 목록과 한도 2, 1.7, 1.7, 5, 만든 뒤 두 자리의 표 값, 가짜의 땅 고도, 그보다 30 큰 잡는 지점, <code>open</code>, <code>caught</code> null을 단언한다. 화면의 탑과 견주지는 않았다.</td></tr>
+  <tr><td>R01-A18</td><td>오류 조건이 표의 코드와 까닭으로 거절되고 탑이 그대로다.</td><td class="pass">통과</td><td><code>Tools_CallTheTowerRoutes</code> 1건 통과. 세 도구가 <code>tower/create</code>·<code>delete</code>·<code>get</code>을 부르고, 가짜 Mod의 데이터와 <code>not_ready</code> 코드·메시지가 그대로 나온다. Mod가 <code>not_ready</code>를 내는 부분은 이 시험에 들지 않는다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>돌린 명령</b> 판정 표의 다섯 줄</summary>
+  <p>Mod 시험 4건은 <code>dotnet test tests/KspBridge.Mod.Modules.Tower.Tests --filter "FullyQualifiedName~&lt;클래스.메서드&gt;"</code>, 서버 시험 1건은 <code>dotnet test tests/KspBridge.Server.Tests --filter "FullyQualifiedName~&lt;클래스.메서드&gt;"</code>로 하나씩 돌렸다. 걸린 시험의 이름을 보려고 로거 옵션만 더했다. 다섯 번 모두 종료 0이고 시험 1건씩 통과했다.</p>
+  <p>시험 코드를 읽어 표의 "순서"와 "기대 결과"를 단언하는지 확인했다. 표에 없는 시험 <code>Create_LeavesNoTowers_WhenOneCannotBeBuilt</code>(둘째 탑을 못 만들면 첫째도 남기지 않음)가 하나 더 있고 전체 시험에서 통과했다.</p>
+</details>
+<details>
+  <summary><b>시험이 닿지 않아 코드를 읽어 본 것</b> 게임에서 확인한 것이 아니다</summary>
+  <ul>
+    <li><code>TowerModule</code>은 세 처리 앞에서 <code>ActiveVesselGate.Require</code>를 도구 이름과 함께 부른다. 이 호출을 보는 단위 시험은 없다.</li>
+    <li><code>TowerModule</code>은 장면 로드 요청과 세대 멈춤 두 곳에 시험이 부른 것과 같은 <code>RemoveAll</code>을 등록한다. 등록을 보는 단위 시험은 없다.</li>
+    <li>잡는 지점 고도의 30은 가짜가 제품의 상수 <code>TowerSite.CatchHeightM</code>으로 만든 값이다. 시험은 상수가 30이고 응답에 그대로 실리는 것을 보며, 게임의 고도 계산은 거치지 않는다.</li>
+  </ul>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code></td><td>10초</td><td>종료 0, 경고 0, 오류 0</td></tr>
+  <tr><td><code>dotnet test KspBridge.slnx</code></td><td>270초</td><td>종료 0, 시험 프로젝트 18개에서 통과 2206, 실패 0, 건너뜀 0</td></tr>
+  <tr><td>판정 표의 명령 5개</td><td>재지 않음</td><td>모두 종료 0, 5건 통과</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>게임의 탑(<code>GameTower</code>, <code>GameTowerWorld</code>)은 단위 시험이 닿지 않으며 실행하지 않았다. <code>T01_03</code>의 확인이 처음 실행한다.</li>
+  <li><code>T01_03</code>에서 볼 것: 두 자리에 보이는 기둥과 벌어진 팔(<code>R01-A1</code>), 붙잡고 있을 때 다시 만들기(<code>R01-A2</code>), 없앤 뒤의 화면(<code>R01-A3</code>), 우주센터에 다녀오기·불러오기·되돌리기 뒤에 탑이 없는 것(<code>R01-A5</code>), 조회 값과 실제 탑의 위치·방향·고도(<code>R01-A13</code>), 우주센터에서의 <code>not_ready</code>와 나머지 오류 조건(<code>R01-A18</code>).</li>
+  <li><code>closing</code>·<code>holding</code>에서의 없애기 거절과 <code>catch_vessel</code>·<code>release_vessel</code>, 도구 설명의 <code>R01-R12</code> 문장, <code>list_event_types</code>와 <code>ReadMe.md</code>는 <code>T01_02</code>의 일이라 아직 없다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows에서 .NET SDK로 돌렸다. 게시·배포하지 않았고 <code>kspbridge</code> 도구를 쓰지 않았다.</li>
+    <li>코드와 시험은 고치지 않았다. 로그는 저장소 밖 임시 폴더에 두었고 저장소에는 추적하지 않는 빌드 산출물만 늘었다.</li>
+    <li>이 보고서를 더하고 태스크 머리말 상태와 <code>R01</code> 번호 대장의 <code>T01_01</code> 줄을 "끝남"으로 바꿨다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

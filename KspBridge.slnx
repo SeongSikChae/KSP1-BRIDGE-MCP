@@ -15,6 +15,7 @@
     <Project Path="src/KspBridge.Mod.Modules.Monitor/KspBridge.Mod.Modules.Monitor.csproj" />
     <Project Path="src/KspBridge.Mod.Modules.Parts/KspBridge.Mod.Modules.Parts.csproj" />
     <Project Path="src/KspBridge.Mod.Modules.Target/KspBridge.Mod.Modules.Target.csproj" />
+    <Project Path="src/KspBridge.Mod.Modules.Tower/KspBridge.Mod.Modules.Tower.csproj" />
     <Project Path="src/KspBridge.Mod.Modules.Wait/KspBridge.Mod.Modules.Wait.csproj" />
     <Project Path="src/KspBridge.Mod.Modules.Warp/KspBridge.Mod.Modules.Warp.csproj" />
     <Project Path="src/KspBridge.Server.Contracts/KspBridge.Server.Contracts.csproj" />
@@ -33,6 +34,7 @@
     <Project Path="src/KspBridge.Server.Modules.Monitor/KspBridge.Server.Modules.Monitor.csproj" />
     <Project Path="src/KspBridge.Server.Modules.Parts/KspBridge.Server.Modules.Parts.csproj" />
     <Project Path="src/KspBridge.Server.Modules.Target/KspBridge.Server.Modules.Target.csproj" />
+    <Project Path="src/KspBridge.Server.Modules.Tower/KspBridge.Server.Modules.Tower.csproj" />
     <Project Path="src/KspBridge.Server.Modules.Wait/KspBridge.Server.Modules.Wait.csproj" />
     <Project Path="src/KspBridge.Server.Modules.Warp/KspBridge.Server.Modules.Warp.csproj" />
     <Project Path="src/KspBridge.Server/KspBridge.Server.csproj" />
@@ -57,6 +59,7 @@
     <Project Path="tests/KspBridge.Mod.Modules.Parts.Tests/KspBridge.Mod.Modules.Parts.Tests.csproj" />
     <Project Path="tests/KspBridge.Mod.Modules.Target.Conformance/KspBridge.Mod.Modules.Target.Conformance.csproj" />
     <Project Path="tests/KspBridge.Mod.Modules.Target.Tests/KspBridge.Mod.Modules.Target.Tests.csproj" />
+    <Project Path="tests/KspBridge.Mod.Modules.Tower.Tests/KspBridge.Mod.Modules.Tower.Tests.csproj" />
     <Project Path="tests/KspBridge.Mod.Modules.Warp.Tests/KspBridge.Mod.Modules.Warp.Tests.csproj" />
     <Project Path="tests/KspBridge.Server.Core.Tests/KspBridge.Server.Core.Tests.csproj" />
     <Project Path="tests/KspBridge.Server.Tests/KspBridge.Server.Tests.csproj" />

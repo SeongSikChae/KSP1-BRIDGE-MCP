@@ -116,6 +116,7 @@ claude mcp add --transport http kspbridge http://127.0.0.1:65531/mcp
 | `set_time_warp` | warp | 계획 없이 시간 가속 바꾸기(레일·물리) |
 | `get_parts`, `invoke_part_event`, `transfer_resource` | parts | 활성 기체의 부품 조회(실행할 수 있는 동작·자원·전개 상태·도킹 포트·낙하산), 부품 동작 실행(태양 전지판 펴기·도킹 해제 등), 부품 사이 자원 옮기기 |
 | `list_targets`, `set_target`, `clear_target`, `get_target` | target | 다른 기체와 로드된 기체의 도킹 포트 목록, 게임의 목표를 기체·도킹 포트·천체로 정하기, 목표 해제, 목표와 상대 값·다음 최근접 조회 |
+| `create_tower`, `delete_tower`, `get_tower`, `catch_vessel`, `release_vessel` | tower | 우주센터의 정한 두 곳에 포획탑을 만들고 없애고 조회(팔 상태·붙잡은 기체·한도), 부품을 준비해 한도를 채운 기체를 팔로 붙잡고(이벤트 `vessel_caught`·`catch_missed`) 놓기(`vessel_released`, 기체는 그 높이에서 떨어짐). 탑은 엔진을 끄지 않고, 비행 장면이 바뀌면 없어짐 |
 | `debug_launch`, `debug_revert`, `debug_space_center` | debug | 검증용 발사·되돌리기·우주센터 이동(에디터 장면의 `debug_launch`는 에디터 승무원 배치를 이어받고, 그 밖의 장면에서는 게임 기본 채우기로 태움) |
 | `debug_set_orbit` | debug | 검증용: 활성 기체를 지정 Ap·Pe·경사각 궤도로 옮김(게임의 궤도 설정 치트) |
 | `debug_list_vessels` | debug | 검증용: 우주센터·비행 장면의 기체 목록(id·이름·종류·상황·천체·로드·소유·활성·거리. 우주센터에서는 활성이 늘 거짓, 거리는 `null`) |
