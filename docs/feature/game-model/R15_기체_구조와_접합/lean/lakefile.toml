@@ -1,0 +1,12 @@
+name = "structureModel"
+defaultTargets = ["StructureModel", "StructureRequirements"]
+
+[[require]]
+name = "stagingModel"
+path = "../../R12_부품_나무와_스테이지/lean"
+
+[[lean_lib]]
+name = "StructureModel"
+
+[[lean_lib]]
+name = "StructureRequirements"
