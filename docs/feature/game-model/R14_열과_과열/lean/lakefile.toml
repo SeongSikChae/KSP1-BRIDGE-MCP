@@ -1,0 +1,16 @@
+name = "heatModel"
+defaultTargets = ["HeatModel", "HeatRequirements"]
+
+[[require]]
+name = "descentModel"
+path = "../../R07_낙하산_하강과_접지_파손_한계/lean"
+
+[[require]]
+name = "resourceModel"
+path = "../../R06_자원_저장과_흐름/lean"
+
+[[lean_lib]]
+name = "HeatModel"
+
+[[lean_lib]]
+name = "HeatRequirements"
