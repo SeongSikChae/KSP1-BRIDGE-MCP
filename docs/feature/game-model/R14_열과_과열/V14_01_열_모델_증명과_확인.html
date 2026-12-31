@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V14_01 열 모델 증명과 확인</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V14_01 열 모델 증명과 확인</h1>
+
+<div class="summary">
+  <p><strong>열 모델은 경고 없이 빌드되고, 정의와 증명, 다른 프로젝트에서 가져다 쓰기까지 수용 기준 36개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 36</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>게임 값과 견주는 기준(<code>R14-A37</code>, <code>R14-A38</code>)은 <code>T14_02</code>의 것이라 여기서 판정하지 않았다.</p>
+  <p>2차는 <code>lean/HeatModel/Radiator.lean</code>의 <code>maxTransfer</code> 문서 주석 한 곳이 바뀐 뒤의 재확인이다. 확인 1과 2만 다시 돌렸고, 확인 3~5로 판정한 결과는 1차의 것이다. 주석은 정의, 정리, 증명을 바꾸지 않는다.</p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T14_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-31</td></tr>
+  <tr><th>확인한 커밋</th><td>1406df8 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R14-A1</td><td>두 열용량이 상한과 하한에 걸릴 때까지 전제 1과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이고 출력이 없었다(따로 적은 식과의 일치, 상한과 하한 0.1의 경우).</td></tr>
+  <tr><td>R14-A2</td><td>외부 온도와 대류 계수가 전제 2와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(진공, 착수, 마하수 2와 5의 아래·위·사이, 밀도가 1보다 클 때).</td></tr>
+  <tr><td>R14-A3</td><td>대류로 열을 받는 넓이와 노출된 비율이 전제 3과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(마하수 0.94와 1.64의 구간, 비율이 1과 0에 가까울 때, 가려진 부품, 진공).</td></tr>
+  <tr><td>R14-A4</td><td>대류 열이 전제 4와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(난류 배수의 구간, 열용량 상한, 노출되지 않은 부품의 0).</td></tr>
+  <tr><td>R14-A5</td><td>정리 <code>«R14-R5»</code>가 차가울 때와 뜨거울 때를 조건을 더 두지 않고 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 정리의 공리는 표준 셋뿐이고, 따로 적은 문장을 끌어내는 확인 3이 <code>statements exit 0</code>이었다.</td></tr>
+  <tr><td>R14-A6</td><td>두 배경 온도와 복사 열이 전제 5와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(진공의 4 K, 마하수가 1보다 클 때, 밀도의 세 갈래, 가려진 부품의 0).</td></tr>
+  <tr><td>R14-A7</td><td>태양과 천체에서 받는 열이 전제 6, 7과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(태양이 지평선 아래일 때, 노출되지 않은 부품, 가려진 부품).</td></tr>
+  <tr><td>R14-A8</td><td>정리 <code>«R14-R8»</code>이 두 표면 저마다를 조건을 더 두지 않고 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R14-A9</td><td>부품 안의 전도 셋이 전제 8과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(비율이 1일 때, 차이가 0.001 K 이하일 때, 평균 온도에서 만나는 빠르기).</td></tr>
+  <tr><td>R14-A10</td><td>서로에게만 이어진 두 부품의 전도 둘이 전제 9와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(한쪽만 가려진 때, 접촉 넓이가 없는 때, 찬 쪽 표면이 더 뜨거운 때, 빠른 때).</td></tr>
+  <tr><td>R14-A11</td><td>정리 <code>«R14-R11»</code>이 전도 다섯 모두를 조건을 더 두지 않고 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고, 부품 안 셋과 두 부품 사이 둘을 끌어내는 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R14-A12</td><td>정리 <code>«R14-R12»</code>가 전도가 있을 때와 없을 때의 든 열의 합이 같음을 조건을 더 두지 않고 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R14-A13</td><td>노출된 비율이 바뀔 때의 두 표면 온도가 전제 10과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(노출 시작과 끝, 늘 때와 줄 때, 1이 될 때, 앞 비율이 1일 때).</td></tr>
+  <tr><td>R14-A14</td><td>배율 1의 갱신 뒤 세 온도가 전제 11, 12와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(따로 적은 한 패스와의 일치, 4 K 하한).</td></tr>
+  <tr><td>R14-A15</td><td>고른 계산과 나누는 수가 전제 13과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(나누는 수 1~10, 길이 0.07, 배율 1·100·101, 지난 시간 4초와 4.01초).</td></tr>
+  <tr><td>R14-A16</td><td>배율이 1보다 큰 갱신 뒤 세 온도가 전제 12, 13과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(두 패스 쌍의 반복, 나누는 수 1과 2, 앞 패스의 복사가 다시 빠짐).</td></tr>
+  <tr><td>R14-A17</td><td>정리 <code>«R14-R17»</code>이 두 갱신 모두를 조건을 더 두지 않고 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고, 조건 없이 두 갱신을 끌어내는 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R14-A18</td><td>해석 계산의 기체 온도와 부품이 다가간 온도가 전제 14와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(받는 열이 없는 진공, 가려진 부품, 비율이 1에 이를 때).</td></tr>
+  <tr><td>R14-A19</td><td>없어지는 삭마제와 빼앗는 열이 전제 16과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(삭마하는 온도와 같을 때, 남은 양이 모자랄 때, 다 떨어졌을 때).</td></tr>
+  <tr><td>R14-A20</td><td>정리 <code>«R14-R20»</code>이 남은 삭마제의 범위를 조건을 더 두지 않고 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R14-A21</td><td>방열판의 열전도율이 전제 17과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(드러난 넓이가 0.1배와 같을 때 포함).</td></tr>
+  <tr><td>R14-A22</td><td>라디에이터가 고른 부품과 옮기는 열이 전제 18과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(닿지 않는 부품, 차가운 부품, 더 못 받는 라디에이터, 넷으로 나누는 예).</td></tr>
+  <tr><td>R14-A23</td><td>정리 <code>«R14-R23»</code>이 부품의 임의의 목록에 대해 조건을 더 두지 않고 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고 확인 3이 임의의 목록으로 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R14-A24</td><td>부품이 터지는지가 전제 15와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(필요충분조건, 한계와 같은 값, 하나만 넘은 때, 표면 한계가 음수인 때).</td></tr>
+  <tr><td>R14-A25</td><td>프레임 확률이 고르게 뽑은 수에서 터질 확률이고 여러 프레임은 곱이다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(0~1에서 조건을 채우는 집합의 길이, 프레임마다 (1 &minus; 확률)의 곱).</td></tr>
+  <tr><td>R14-A26</td><td>정리 <code>«R14-R26»</code>이 터지지 않음과 확률 0을 조건을 더 두지 않고 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고 확인 3이 임의의 뽑힌 수로 끌어내며 종료 0이었다.</td></tr>
+  <tr><td>R14-A27</td><td>엔진 열이 전제 19와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(마하수가 한계를 넘을 때와 같을 때, 흐름에 맞추지 않는 엔진).</td></tr>
+  <tr><td>R14-A28</td><td>정리 <code>«R14-R28»</code>이 임의의 두 열용량에 대해 조건을 더 두지 않고 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R14-A29</td><td>코어의 열이 전제 20과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(5 K 아래, 코어와 부품의 대소 셋, 변환기 유무, 스스로 내는 열, 승무원 보너스).</td></tr>
+  <tr><td>R14-A30</td><td>코어가 내주는 열과 라디에이터가 받는 열이 전제 21과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(코어 여럿의 몫, 몫 0, 켜진 변환기 없음, 받지 않는 프레임).</td></tr>
+  <tr><td>R14-A31</td><td>변환기가 멈추는지가 전제 22와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(두 종류의 필요충분조건, 멈추는 온도와 같은 때).</td></tr>
+  <tr><td>R14-A32</td><td>부품 창에서 옮겨 받은 부품의 온도가 전제 23과 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(두 번 섞기, 남은 자리가 몫보다 적은 때).</td></tr>
+  <tr><td>R14-A33</td><td>자원을 끌어온 부품의 온도가 전제 24와 같다.</td><td class="pass">통과</td><td>확인 4가 <code>definitions exit 0</code>이었다(임의의 목록에서 차례로 섞기, 750 K의 예).</td></tr>
+  <tr><td>R14-A34</td><td>정리 <code>«R14-R34»</code>가 옮길 때와 끌어올 때를 조건을 더 두지 않고 말하며 증명이 끝났다.</td><td class="pass">통과</td><td>빌드 종료 0, 공리는 표준 셋뿐이고, 두 경우를 끌어내는 확인 3이 종료 0이었다.</td></tr>
+  <tr><td>R14-A35</td><td>같은 요구사항 ID 이름의 정리를 가진 다른 프로젝트가 상대 경로로 의존해 빌드된다.</td><td class="pass">통과</td><td>확인 5가 <code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이었다.</td></tr>
+  <tr><td>R14-A36</td><td>모든 모듈이 오류와 경고 없이 빌드되고 경고를 끄는 설정을 쓰지 않는다.</td><td class="pass">통과</td><td>확인 1이 <code>warning settings: 0</code>, <code>R14 exit 0, warnings/errors: 0</code>, <code>sources 13, not built: 0</code>이었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R14-A36</b> 확인 1: 깨끗한 사본 빌드와 경고</summary>
+  <p><code>R01</code>, <code>R03</code>, <code>R04</code>, <code>R06</code>, <code>R07</code>, <code>R14</code>의 <code>lean/</code>을 <code>.lake</code> 없이 임시 폴더에 복사하고 공유 Mathlib을 이은 뒤 <code>lake build HeatModel HeatRequirements</code>를 돌렸다. 출력은 <code>warning settings: 0</code>, <code>R14 exit 0, warnings/errors: 0</code>, <code>sources 13, not built: 0</code>이었다.</p>
+  <p>2차에서 주석이 바뀐 <code>lean/</code>을 새 임시 폴더에 복사해 다시 돌렸고, 위의 세 출력이 1차와 같았다.</p>
+</details>
+<details>
+  <summary><b>R14-A5, A8, A11, A12, A17, A20, A23, A26, A28, A34</b> 확인 2와 3: 공리와 정리가 말하는 것</summary>
+  <p>확인 2는 <code>axioms exit 0</code>이고 정리 10개의 <code>#print axioms</code> 출력이 모두 <code>[propext, Classical.choice, Quot.sound]</code>였다. 확인 3은 요구사항 문장을 따로 적어 각 정리에서 끌어내는 파일이며, 아무 출력 없이 <code>statements exit 0</code>이었다.</p>
+  <p>2차에서는 확인 2만 다시 돌려 같은 출력을 얻었다. 확인 3은 다시 돌리지 않고 1차 결과를 쓴다. 정리의 문장이 바뀌지 않았기 때문이다.</p>
+</details>
+<details>
+  <summary><b>R14-A1~A4, A6, A7, A9, A10, A13~A16, A18, A19, A21, A22, A24, A25, A27, A29~A33</b> 확인 4: 정의</summary>
+  <p>전제의 식과 수용 기준의 경계를 따로 적어 모델의 정의에서 끌어내는 파일이며, 아무 출력 없이 <code>definitions exit 0</code>이었다. 판정 표의 괄호는 그 파일의 해당 절이 말하는 경우다.</p>
+  <p><code>R14-A6</code>의 배경 온도와 우주로 보이는 비율의 일치는 밀도가 0 이상이고 비열비가 1 이상일 때에 대해 말한다.</p>
+  <p>2차에서는 다시 돌리지 않고 1차 결과를 쓴다. 모델의 정의와 필드가 바뀌지 않았기 때문이다.</p>
+</details>
+<details>
+  <summary><b>R14-A35</b> 확인 5: 가져다 쓰는 프로젝트</summary>
+  <p>사본의 <code>use-heat</code>에 <code>heatModel</code>을 상대 경로로 의존하는 프로젝트를 만들고, <code>«R14-R1»</code>~<code>«R14-R37»</code>과 같은 이름의 정리를 둔 채 정의와 정리를 쓰게 해 빌드했다. 출력은 <code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이었고 7185개 작업이 끝났다.</p>
+  <p>2차에서는 다시 돌리지 않고 1차 결과를 쓴다. 가져다 쓰는 선언이 바뀌지 않았고, 바뀐 파일이 주석을 단 채 경고 없이 빌드되는 것은 확인 1로 보았다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 사본 만들기와 빌드 (2차)</td><td>155초</td><td>종료 0, 경고와 오류 0</td></tr>
+  <tr><td>확인 2: 공리 검사 (2차)</td><td>7.1초</td><td>종료 0, 정리 10개</td></tr>
+  <tr><td>확인 3: 정리가 말하는 것 (1차)</td><td>6.7초</td><td>종료 0</td></tr>
+  <tr><td>확인 4: 정의 (1차)</td><td>22.1초</td><td>종료 0</td></tr>
+  <tr><td>확인 5: 가져다 쓰는 프로젝트 (1차)</td><td>12.2초</td><td>종료 0, 경고와 오류 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, pwsh 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1. 임시 폴더의 경로는 50자였다.</li>
+    <li>태스크 문서의 PowerShell 블록과 Lean 블록을 문서에서 기계적으로 뽑아 자리표시자를 채워 썼다.</li>
+    <li>1차: 태스크는 같은 pwsh에서 실행하라고 하지만, 도구 호출마다 프로세스가 새로 떠서 호출마다 "공통 설정"을 다시 실행하고 <code>$tmp</code>는 처음 만든 폴더로 고정했다. 임시 폴더는 지웠고, 확인 앞뒤로 <code>docs</code>의 파일 1007개(<code>.lake</code> 제외)의 해시가 같았다.</li>
+    <li>2차: "공통 설정", 확인 1, 확인 2를 한 pwsh에서 이어 실행했다. 임시 폴더는 지웠다. 파일 해시의 앞뒤 비교는 하지 않았다.</li>
+    <li>확인하는 동안 <code>lean/</code>은 고치지 않았고 게임은 실행하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차 (2026-12-31): 통과 36, 미달 0, 미확인 0. 그 뒤 <code>lean/HeatModel/Radiator.lean</code>의 <code>maxTransfer</code> 문서 주석이 바뀌어 2차에서 확인 1과 2를 다시 돌렸다.</li>
+</ul>
+
+</body>
+</html>

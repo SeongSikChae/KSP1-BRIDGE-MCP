@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V14_02 열 모델과 게임 값의 대조</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V14_02 열 모델과 게임 값의 대조</h1>
+
+<div class="summary">
+  <p><strong>열 모델로 이어 셈한 방열판, 캡슐, 낙하산의 온도와 삭마제가 재진입 저장값과 폭 안에서 맞고 열 하나를 뺀 식은 뚜렷이 멀어, 수용 기준 2개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 2</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>가장 큰 차이는 122.56초의 낙하산 내부 1.56 K로, 온도의 폭 2 K까지의 여유는 0.44 K다.</p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T14_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-31</td></tr>
+  <tr><th>확인한 커밋</th><td>1406df8 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R14-A37</td><td>첫 저장에서 시작해 표본을 따라 이어 셈한 세 부품의 내부와 노출된 표면의 온도, 남은 삭마제가 저장마다 저장값과 대략 같다.</td><td class="pass">통과</td><td><code>build exit 0</code>, <code>compare exit 0</code>. 확인 2의 <code>R14-A37</code> 줄 49개가 모두 <code>pass</code>이고 <code>FAIL</code>은 0개다.</td></tr>
+  <tr><td>R14-A38</td><td>대류, 복사, 삭마열, 부품 사이의 전도, 부품 안의 전도를 하나씩 뺀 식은 저장마다 방열판의 노출된 표면이 모델보다 저장값에서 뚜렷이 멀다.</td><td class="pass">통과</td><td><code>build exit 0</code>, <code>compare exit 0</code>. <code>R14-A38</code> 줄 35개가 모두 <code>pass</code>이고 <code>FAIL</code>은 0개다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R14-A37</b> 저장값과의 가장 큰 차이</summary>
+  <p>출력의 모델 값에서 저장값을 뺀 것으로, 항목마다 저장 일곱 시각 가운데 크기가 가장 큰 것이다. 온도의 폭은 2 K, 삭마제의 폭은 0.5다.</p>
+  <table>
+    <tr><th>항목</th><th>가장 큰 차이(모델 &minus; 저장)</th><th>시각(s)</th><th>모델 / 저장</th></tr>
+    <tr><td>방열판 내부</td><td>+0.045 K</td><td>122.56</td><td>256.976 / 256.931</td></tr>
+    <tr><td>방열판 노출 표면</td><td>&minus;1.043 K</td><td>11.12</td><td>1254.653 / 1255.696</td></tr>
+    <tr><td>삭마제</td><td>+0.141</td><td>122.56</td><td>255.624 / 255.483</td></tr>
+    <tr><td>캡슐 내부</td><td>+0.077 K</td><td>122.56</td><td>246.420 / 246.343</td></tr>
+    <tr><td>캡슐 표면</td><td>&minus;0.494 K</td><td>122.56</td><td>370.035 / 370.529</td></tr>
+    <tr><td>낙하산 내부</td><td>&minus;1.558 K</td><td>122.56</td><td>246.747 / 248.305</td></tr>
+    <tr><td>낙하산 표면</td><td>&minus;0.878 K</td><td>122.56</td><td>330.703 / 331.581</td></tr>
+  </table>
+</details>
+<details>
+  <summary><b>R14-A38</b> 열을 뺀 식마다 저장값과의 가장 작은 차이</summary>
+  <p>방열판의 노출된 표면에서 뺀 식의 값에서 저장값을 뺀 것이다. 마지막 칸은 같은 시각의 뺀 식의 차이를 모델의 차이로 나눈 값 가운데 가장 작은 것이며, 기준은 3 이상이다.</p>
+  <table>
+    <tr><th>뺀 열</th><th>가장 작은 차이</th><th>시각(s)</th><th>차이의 범위(크기)</th><th>가장 작은 배수</th></tr>
+    <tr><td>대류</td><td>&minus;556.4 K</td><td>122.56</td><td>556.4 ~ 1608.5 K</td><td>567.8</td></tr>
+    <tr><td>복사</td><td>+46.2 K</td><td>122.56</td><td>46.2 ~ 190.8 K</td><td>47.2</td></tr>
+    <tr><td>삭마열</td><td>+63.4 K</td><td>122.56</td><td>63.4 ~ 359.2 K</td><td>64.7</td></tr>
+    <tr><td>부품 사이 전도</td><td>+48.5 K</td><td>60.88</td><td>48.5 ~ 117.1 K</td><td>62.6</td></tr>
+    <tr><td>부품 안 전도</td><td>+32.7 K</td><td>60.88</td><td>32.7 ~ 56.6 K</td><td>37.1</td></tr>
+  </table>
+</details>
+<details>
+  <summary><b>넣는 값</b> 확인 파일과 스펙의 대조</summary>
+  <ul>
+    <li>"비행의 표본" 표와 파일의 <code>samples</code>: 26줄씩이고 시간, 고도, 속력이 모두 같았다.</li>
+    <li>"저장된 값" 표와 파일의 <code>start</code>, <code>saves</code>: 0초를 포함해 8줄씩이고 시간, 온도 여섯, 삭마제가 모두 같았다. 0초의 캡슐과 낙하산의 나머지 표면 4 K는 전제 27과 같다.</li>
+    <li>"견준 부품의 값" 표와 전제 25, 26, 29: 질량, 든 자원, 열전도율, 방사율과 흡수율, 면의 넓이와 항력 계수, 서로 가리는 넓이, 접촉 넓이, 충격 배수, 삭마의 값, 난이도 배수, 낮밤 비율, 햇빛과 천체 열 0이 파일과 같았다.</li>
+    <li>파일은 Kerbin의 충격 온도 배수와 대류 배수를 1로 넣는다. 전제 25~29와 세 표는 이 두 값을 이름으로 적지 않는다.</li>
+  </ul>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 사본 만들기와 모델 빌드</td><td>151.9초</td><td><code>build exit 0</code>, <code>error</code>로 시작하는 줄 0</td></tr>
+  <tr><td>확인 2: 값 견주기</td><td>56.4초</td><td><code>compare exit 0</code>, 출력 85줄(<code>R14-A37</code> 49줄, <code>R14-A38</code> 35줄, <code>compare exit</code> 1줄)</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, pwsh 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1. 게임은 실행하지 않았고 게임 폴더와 저장 파일은 읽지 않았다.</li>
+    <li><code>T14_02</code>의 PowerShell 블록과 Lean 블록을 문서에서 글자 그대로 뽑아 새 pwsh 프로세스에서 돌렸다. 꺾쇠 자리를 채우고, 호출마다 같은 임시 폴더를 쓰도록 <code>$tmp</code> 줄만 그 폴더로 바꿨다. 임시 폴더의 경로는 50자였다.</li>
+    <li>임시 폴더는 지웠다. 확인 앞뒤로 <code>docs</code>의 파일 1008개(<code>.lake</code> 제외)의 해시가 같았다. <code>lean/</code>은 고치지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

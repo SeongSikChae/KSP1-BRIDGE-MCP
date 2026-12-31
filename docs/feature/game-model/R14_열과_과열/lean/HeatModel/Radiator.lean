@@ -24,7 +24,8 @@ structure Radiator (α : Type) where
   maxTemperature : α
   /-- 게임 `radiatorHeadroom`. -/
   headroom : α
-  /-- 게임 `maxEnergyTransfer`. 물리 프레임 하나에 받는 열의 상한(kJ)이다. -/
+  /-- 게임 `maxEnergyTransfer`. `Radiator.taken`에서는 식히는 부품 하나에서 물리 프레임 하나에 옮기는 열의 상한(kJ)이고
+  부품마다 따로 건다. `CoreSettings.moved`에서는 1초마다의 열(kW)로 쓴다. -/
   maxTransfer : α
   /-- 게임 `energyTransferScale`. -/
   transferScale : α
