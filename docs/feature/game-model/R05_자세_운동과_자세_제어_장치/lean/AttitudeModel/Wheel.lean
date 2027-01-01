@@ -34,7 +34,7 @@ structure WheelInput (α : Type) where
   /-- 회전력 제한(0~1). -/
   limit : α
   isSasOn : Bool
-  /-- 전력을 필요한 양의 90% 이상 받는다. -/
+  /-- 전력을 조금이라도 받는다. -/
   hasPower : Bool
   /-- 플레이어와 SAS의 입력을 합친 기체의 조종 입력. -/
   control : V3 α
