@@ -4,6 +4,7 @@ public import CommModel.Range
 public import CommModel.Antenna
 public import CommModel.Obstruction
 public import CommModel.Network
+public import CommModel.Theorems
 
 /-!
 게임(KSP 1.12.5)의 통신의 모델: 두 안테나의 출력과 거리에서 정하는 세기, 안테나 합치기, 중계 경로, 천체의 가림, 재진입 두절, 지상국의
