@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V14_03 공기를 지난 햇빛 바로잡기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V14_03 공기를 지난 햇빛 바로잡기</h1>
+
+<div class="summary">
+  <p><strong>열 모델에 공기를 지난 햇빛의 정의가 들어갔고, 태양과 천체에서 받는 열이 전제 6, 7을 따로 적은 식과 같아 <code>R14-A7</code>이 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 1</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T14_03</td></tr>
+  <tr><th>확인한 날짜</th><td>2027-01-01</td></tr>
+  <tr><th>확인한 커밋</th><td>e6f32fe + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R14-A7</td><td>태양과 천체에서 받는 열이, 공기를 지난 햇빛, 태양이 지평선 아래일 때, 노출된 부품과 노출되지 않은 부품, 가려진 부품까지 전제 6, 7과 같다.</td><td class="pass">통과</td><td>확인 1이 <code>R14 exit 0, warnings/errors: 0</code>이었고, 전제의 식을 따로 적어 모델의 정의에서 끌어내는 확인 2가 아무 출력 없이 <code>sunlight exit 0</code>이었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R14-A7</b> 확인 2: 태양과 천체에서 받는 열</summary>
+  <p>태스크 문서의 <code>CheckSunlight.lean</code>을 그대로 뽑아 사본의 <code>R14</code> <code>lean/</code>에서 <code>lake env lean</code>으로 돌렸다.</p>
+  <ul>
+    <li><code>airLight</code>는 태양의 표면까지의 거리로 구한 햇빛에, 지난 물리 프레임의 수만큼 공기의 몫을 곱한 것과 같다.</li>
+    <li>태양이 지평선 아래일 때의 공기의 몫이 전제 6과 같다.</li>
+    <li>천체가 내보내고 되비추는 열의 세기가 전제 6과 같다.</li>
+    <li>태양과 천체에서 받는 열이 노출된 부품과 노출되지 않은 부품에서 전제 7과 같고, 가려진 부품은 받지 않는다.</li>
+  </ul>
+  <p>태양이 가려지면 햇빛이 0이라는 전제 6의 문장은 확인 2가 다루지 않는다. 열 모델은 햇빛의 세기를 입력으로 받는다.</p>
+</details>
+<details>
+  <summary>태스크의 단계 확인: 정의의 자리와 영향받는 <code>lean/</code>의 빌드</summary>
+  <p>단계 1의 검색은 <code>Radiation.lean</code> 한 줄만 냈다. <code>heatModel</code>을 의존하는 프로젝트는 <code>R16</code> 하나였다.</p>
+  <p>확인 1은 <code>R01</code>, <code>R03</code>, <code>R04</code>, <code>R06</code>, <code>R07</code>, <code>R08</code>, <code>R14</code>, <code>R16</code>의 <code>lean/</code>을 <code>.lake</code> 없이 임시 폴더에 복사해 빌드했다. 출력은 <code>warning settings: 0</code>, <code>R14 exit 0, warnings/errors: 0</code>, <code>R16 exit 0, warnings/errors: 0</code>이었다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>확인 1: 사본 만들기와 <code>R14</code>, <code>R16</code> 빌드</td><td>99초</td><td>종료 0, 경고와 오류 0</td></tr>
+  <tr><td>확인 2: 태양과 천체에서 받는 열</td><td>3.4초</td><td>종료 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, pwsh 7.7.1, Lean 4.37.1, 공유 Mathlib v4.37.1. 임시 폴더의 경로는 50자였다.</li>
+    <li>태스크 문서의 PowerShell 블록과 Lean 블록을 문서에서 기계적으로 뽑아 자리표시자를 채우고 한 pwsh에서 이어 실행했다.</li>
+    <li>임시 폴더는 지웠다. 확인 앞뒤로 확인 1이 복사한 <code>lean/</code>의 파일 해시(<code>.lake</code> 제외)가 같았다.</li>
+    <li>게임은 실행하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

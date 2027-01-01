@@ -38,12 +38,6 @@ structure Sun (α : Type) where
 def Sun.light (sun : Sun α) (toSun : V3 α) (isShaded : Bool) : α :=
   if isShaded then 0 else solarFlux sun.luminosity (toSun.norm - sun.radius)
 
-/-- 공기를 지난 햇빛. 게임은 햇빛을 화면을 그릴 때 새로 구하고, 공기를 지난 비율 `share`는 물리 프레임마다 그 값에 거듭
-곱한다. `frames`는 마지막으로 화면을 그린 뒤 지난 물리 프레임의 수다(1부터). -/
-def airLight (light share : α) : Nat → α
-  | 0 => light
-  | frames + 1 => airLight light share frames * share
-
 /-! ## 낮밤 비율 -/
 
 /-- `v`를 단위 방향 `axis` 둘레로 45° 돌린 것. 축의 끝에서 내려다보아 시계 방향이고, `isReversed`이면 반대다. -/

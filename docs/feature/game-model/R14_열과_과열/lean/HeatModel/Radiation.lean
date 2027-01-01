@@ -63,6 +63,12 @@ def sunlightShare (seaDensity airDepth sunHeight density : α) : α :=
   let clear := (1 - 0.15) * seaDensity
   clear / (clear + density * airMass * 0.15)
 
+/-- 공기를 지난 햇빛. 게임은 햇빛을 화면을 그릴 때 새로 구하고, 공기를 지난 비율 `share`는 물리 프레임마다 그 값에 거듭
+곱한다. `frames`는 마지막으로 화면을 그린 뒤 지난 물리 프레임의 수다(1부터). -/
+def airLight (light share : α) : Nat → α
+  | 0 => light
+  | frames + 1 => airLight light share frames * share
+
 /-- 기체를 데우는 천체. -/
 structure WarmBody (α : Type) where
   /-- 기체에서 보이는 표면의 온도. -/
@@ -101,7 +107,7 @@ def HeatPart.receive (p : HeatPart α) (radiating : α) (share : Option α) (lig
     let shaded := least (light.area - exposed) (radiating * (1 - f) * (1 - toward))
     ⟨strength * exposed, strength * shaded⟩
 
-/-- 태양과 천체에서 받는 열. `body`의 세기는 공기에 막히기 전의 것이다. -/
+/-- 태양과 천체에서 받는 열. `sun`의 세기는 공기를 지난 햇빛(`airLight`)이고, `body`의 세기는 공기에 막히기 전의 것이다. -/
 def HeatPart.absorbed (p : HeatPart α) (isShielded : Bool) (radiating spaceShare : α)
     (share : Option α) (sun body : Light α) : SkinHeat α :=
   if isShielded then ⟨0, 0⟩
