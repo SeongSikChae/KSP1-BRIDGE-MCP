@@ -103,6 +103,10 @@ def BuoyantPart.share (p : BuoyantPart α) (s : Pose α) : α :=
 def BuoyantPart.isWet (p : BuoyantPart α) (s : Pose α) : Bool :=
   !p.isShielded && OrderedNum.lt 0 (p.depths s).deepest
 
+/-- 부품이 공기에서 받는 동압(kPa). 조금이라도 잠기면 0이라 공기에서는 힘을 받지 않는다. -/
+def BuoyantPart.airDynamicPressure (p : BuoyantPart α) (s : Pose α) (pressure : α) : α :=
+  if p.isWet s then 0 else pressure
+
 /-- 가장 깊은 곳이 0.2 m보다 얕을 때 부력에 곱하는 배수. -/
 def shallowScale (deepest : α) : α := if OrderedNum.lt deepest 0.2 then deepest / 0.2 else 1
 

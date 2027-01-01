@@ -24,6 +24,9 @@ structure WaterContact (α : Type) where
   elapsed : α
   isWet : Bool
 
+/-- 부품이 생길 때의 접촉. 아직 물에 닿은 적이 없다. -/
+def WaterContact.initial : WaterContact α := ⟨4.5, 0, 0, false⟩
+
 /-- 물에 닿은 지 3초가 안 됐다. -/
 def WaterContact.isEarly (c : WaterContact α) : Bool := OrderedNum.lt c.elapsed 3
 
@@ -94,7 +97,7 @@ def waterDamping (density : α) (before after : WaterContact α) (m : WaterMotio
   if after.isWet then base + entry else 0
 
 /-- 물의 동압. `speed`는 부품의 속력이다. -/
-def waterPressure (density speed : α) : α := dynamicPressure (density * 1000) speed
+def waterDynamicPressure (density speed : α) : α := dynamicPressure (density * 1000) speed
 
 /-- 물속의 날개나 조종면이 받는 힘. `velocity`는 그 면의 속도, `pressure`는 물의 동압이다. 부품이 조금이라도 잠기면 공기에서는
 힘을 받지 않는다. -/

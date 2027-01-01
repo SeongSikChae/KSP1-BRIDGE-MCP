@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V18_02 동압 정의의 이름</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V18_02 동압 정의의 이름</h1>
+
+<div class="summary">
+  <p><strong>동압을 내는 두 정의의 이름을 바꾼 뒤에도 확인한 세 기준이 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 3</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T18_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2027-01-01</td></tr>
+  <tr><th>확인한 커밋</th><td>456f9e3 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R18-A9</td><td>물속의 날개 면·조종면·몸통의 힘이 전제 7과 같다.</td><td class="pass">통과</td><td>새 이름을 넣은 대조 파일(바뀐 줄 4)이 빌드한 사본에서 끝 코드 0이었다(<code>R18 exit 0</code>, <code>model exit 0</code>).</td></tr>
+  <tr><td>R18-A15</td><td>다른 프로젝트가 <code>lean/</code>을 상대 경로로 의존해 가져다 쓸 수 있다.</td><td class="pass">통과</td><td>새 이름을 쓰는 <code>use-water</code>(바뀐 줄 1)의 빌드가 <code>use exit 0</code>, <code>use warnings/errors: 0, cloning: 0</code>이었다.</td></tr>
+  <tr><td>R18-A16</td><td>빌드에 경고가 없고 경고를 끄는 설정이 없다.</td><td class="pass">통과</td><td><code>warning settings: 0</code>, <code>R18 exit 0, warnings/errors: 0</code>, 원본 6개 가운데 <code>not built: 0</code>이었다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>단계 1</b> 이름 바꾸기</summary>
+  <p>두 파일을 확인 스냅숏의 것과 <code>git diff --no-index --numstat</code>으로 견주어 각각 1줄 더함, 1줄 지움이고 바뀐 것은 정의 줄의 이름뿐이었다. 태스크의 검색 명령은 <code>old: 0, new: 2</code>와 <code>Floating.lean</code>, <code>Resistance.lean</code>의 정의 줄을 냈다.</p>
+</details>
+<details>
+  <summary><b>R18-A9, A15, A16</b> "실행"</summary>
+  <p>T18_02 "실행" 블록을 문서에서 그대로 꺼내 도구 폴더 두 줄만 채우고 새 pwsh에서 한 번에 돌렸다. 나온 줄은 <code>공통 설정 changed 0</code>, <code>확인 1: changed 0</code>, <code>확인 3: changed 4</code>, <code>확인 4: changed 1</code>과 판정 표에 적은 줄이며, 바뀐 줄 수가 모두 기대 결과와 같다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>"실행" 블록 전체</td><td>89초</td><td>끝 코드 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows의 pwsh, Lean 4.37.1, 공유 Mathlib. 빌드 산출물 없이 임시 폴더에 복사한 곳에서 빌드했다.</li>
+    <li>"실행"의 임시 폴더는 지워졌다. <code>lean/</code>의 파일은 실행 전과 같다. 게임은 띄우지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
