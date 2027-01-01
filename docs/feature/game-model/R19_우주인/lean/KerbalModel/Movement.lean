@@ -29,7 +29,7 @@ inductive Posture
   | seated
   /-- 집게에 잡힘 -/
   | grabbed
-  /-- 부품이나 땅의 턱에 손을 걸고 기어오름 -/
+  /-- 부품이나 땅의 턱에 손을 걸고 몸을 끌어올림 -/
   | clambering
   /-- 사다리, 헤엄처럼 이 모델이 더 나누지 않는 동작 -/
   | other
@@ -93,9 +93,18 @@ def jumpImpulse (up forward : V3 α) (mass jumpForce forceScale targetSpeed : α
   (Num.pow (mass / 0.094) 0.5 * (jumpForce * forceScale)) • up +
     (targetSpeed * forceScale) • forward
 
+/-- 껑충 뛰기 직전의 속도. `velocity`에서 몸의 위쪽(`up`, 길이 1) 성분을 0으로 한 것이다. -/
+def boundStartVelocity (up velocity : V3 α) : V3 α := velocity - (velocity.dot up) • up
+
+/-- 껑충 뛰며 수평으로 충격량을 주는 방향. 수평으로 움직이고 있으면 그쪽(길이 1)이고, 멈춰 있으면 가려는
+쪽(`intended`, 길이 1)이다. -/
+def boundHeading (up velocity intended : V3 α) : V3 α :=
+  let level := boundStartVelocity up velocity
+  if OrderedNum.lt 0 level.norm then unit level else intended
+
 end Speed
 
-/-- 중력이 약한 천체에서 한 번 뛰는 충격량. `heading`은 수평으로 움직이는 방향(길이 1)이다. -/
+/-- 중력이 약한 천체에서 한 번 뛰는 충격량. `heading`은 `boundHeading`이 정한 방향이다. -/
 def boundImpulse [RoundNum α] (up heading : V3 α) (mass boundSpeed forceScale : α) : V3 α :=
   roundTo 100 (mass * 0.533) • up + (boundSpeed * forceScale) • heading
 
@@ -131,12 +140,13 @@ variable [OrderedNum α]
 def Toughness.stumblesOnImpact (t : Toughness α) (posture : Posture) (i : Impact α) : Bool :=
   posture.canStumble && OrderedNum.lt t.stumbleSpeed i.speed
 
-/-- 떠 있다가 땅을 디디며 넘어진다. `speed`는 그때의 속력, `headward`는 몸의 위쪽과 몸에서 닿은 점으로 가는
-방향(둘 다 길이 1)의 내적이다. -/
+/-- 떠 있거나 낙하산에 매달려 있다가 땅을 디디며 넘어진다. `speed`는 그때의 속력, `headward`는 몸의 위쪽과
+몸에서 닿은 점으로 가는 방향(둘 다 길이 1)의 내적이다. -/
 def Toughness.stumblesOnLanding (t : Toughness α) (speed headward : α) : Bool :=
   OrderedNum.lt t.stumbleSpeed speed || OrderedNum.lt 0.9 headward
 
-/-- 떠 있다가 땅을 딛지 않고 물에 닿으며 넘어진다. `speed`는 그때의 속력이다. -/
+/-- 떠 있다가 땅을 딛지 않고 물에 닿으며 넘어진다. `speed`는 그때의 속력이다. 낙하산에 매달려 있는 동안 물에 닿는
+것은 이 판정의 대상이 아니며, 그때는 넘어지지 않는다. -/
 def Toughness.stumblesOnSplash (t : Toughness α) (speed : α) : Bool :=
   !OrderedNum.lt speed t.stumbleSpeed
 
@@ -146,6 +156,7 @@ def Toughness.recovers (t : Toughness α) (f : Fallen α) : Bool :=
       f.sinceCollision.all fun elapsed => OrderedNum.lt t.recoverTime elapsed)) &&
   (!f.isActive || f.hasMoveInput) && OrderedNum.lt 0.2 f.sinceStumble
 
+/-- 충돌로 죽는다. 게임이 충돌을 보는 때의 판정이다. -/
 def Toughness.dies (t : Toughness α) (i : Impact α) : Bool := i.breaks t.crashTolerance
 
 end KerbalModel
