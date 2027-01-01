@@ -1,0 +1,16 @@
+name = "powerModel"
+defaultTargets = ["PowerModel", "PowerRequirements"]
+
+[[require]]
+name = "heatModel"
+path = "../../R14_열과_과열/lean"
+
+[[require]]
+name = "controlModel"
+path = "../../R08_SAS_등급과_조종_상태/lean"
+
+[[lean_lib]]
+name = "PowerModel"
+
+[[lean_lib]]
+name = "PowerRequirements"
