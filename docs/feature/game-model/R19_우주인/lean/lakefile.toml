@@ -1,0 +1,24 @@
+name = "kerbalModel"
+defaultTargets = ["KerbalModel", "KerbalRequirements"]
+
+[[require]]
+name = "propulsionModel"
+path = "../../R04_추진과_질량_변화/lean"
+
+[[require]]
+name = "descentModel"
+path = "../../R07_낙하산_하강과_접지_파손_한계/lean"
+
+[[require]]
+name = "attitudeModel"
+path = "../../R05_자세_운동과_자세_제어_장치/lean"
+
+[[require]]
+name = "wheelModel"
+path = "../../R09_바퀴와_착륙_다리/lean"
+
+[[lean_lib]]
+name = "KerbalModel"
+
+[[lean_lib]]
+name = "KerbalRequirements"
