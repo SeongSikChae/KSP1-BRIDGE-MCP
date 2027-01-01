@@ -28,8 +28,8 @@ private theorem total_eq (values : List ℝ) : total values = values.sum := by
 
 /-! ## 접합을 더 단단하게 할 때 -/
 
-/-- `b`는 `a`보다 무르지 않다. -/
-def Hold.IsFirmer (a b : Hold ℝ) : Prop :=
+/-- `a`는 `b`보다 단단하지 않다. -/
+def Hold.IsNoFirmerThan (a b : Hold ℝ) : Prop :=
   match a, b with
   | _, .fixed => True
   | .fixed, .spring _ => False
@@ -64,7 +64,7 @@ private theorem give_nonneg {h : Hold ℝ} (hs : h.IsSound) {x : ℝ} (hx : 0 �
   | fixed => exact num_zero.ge
   | spring k => exact div_nonneg hx (le_of_lt hs)
 
-private theorem give_firmer {a b : Hold ℝ} (ha : a.IsSound) (h : a.IsFirmer b) {x : ℝ}
+private theorem give_firmer {a b : Hold ℝ} (ha : a.IsSound) (h : a.IsNoFirmerThan b) {x : ℝ}
     (hx : 0 ≤ x) : b.give x ≤ a.give x := by
   cases b with
   | fixed => exact num_zero.le.trans (give_nonneg ha hx)
@@ -80,7 +80,7 @@ def IsOutward : List (Link ℝ) → Prop
 
 /-- `b`는 접합만 `a`보다 무르지 않은 것으로 바꾼 줄이다. -/
 def IsStiffened : List (Link ℝ) → List (Link ℝ) → Prop :=
-  List.Forall₂ fun a b => b = { a with hold := b.hold } ∧ a.hold.IsFirmer b.hold
+  List.Forall₂ fun a b => b = { a with hold := b.hold } ∧ a.hold.IsNoFirmerThan b.hold
 
 private theorem momentAt_eq (place : ℝ) (links : List (Link ℝ)) :
     momentAt place links = (links.map fun l => l.force * (l.center - place) + l.torque).sum :=
