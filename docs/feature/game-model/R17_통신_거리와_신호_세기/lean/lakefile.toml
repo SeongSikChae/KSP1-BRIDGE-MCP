@@ -1,0 +1,16 @@
+name = "commModel"
+defaultTargets = ["CommModel", "CommRequirements"]
+
+[[require]]
+name = "propulsionModel"
+path = "../../R04_추진과_질량_변화/lean"
+
+[[require]]
+name = "controlModel"
+path = "../../R08_SAS_등급과_조종_상태/lean"
+
+[[lean_lib]]
+name = "CommModel"
+
+[[lean_lib]]
+name = "CommRequirements"
