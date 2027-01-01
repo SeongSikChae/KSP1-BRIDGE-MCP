@@ -1,0 +1,16 @@
+name = "waterModel"
+defaultTargets = ["WaterModel", "WaterRequirements"]
+
+[[require]]
+name = "propulsionModel"
+path = "../../R04_추진과_질량_변화/lean"
+
+[[require]]
+name = "descentModel"
+path = "../../R07_낙하산_하강과_접지_파손_한계/lean"
+
+[[lean_lib]]
+name = "WaterModel"
+
+[[lean_lib]]
+name = "WaterRequirements"
