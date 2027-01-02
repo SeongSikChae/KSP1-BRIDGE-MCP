@@ -41,11 +41,11 @@ namespace KspBridge.Mod.Modules.Maneuver
                "(engines exhausted), or automatic staging activated a stage but no part of it was activated. Hohmann transfer: " +
                "create_node (at periapsis, goal.apoapsis_m) and create_node (at apoapsis, goal.circular true), then warp (to node) → " +
                "execute_node → warp (to node) → execute_node. step_progress: phase (wait, burn), start_ut, burn_time_s, " +
-               "remaining_dv_mps, nose_error_deg, throttle, stages.";
+               "remaining_dv_mps, nose_error_deg, throttle, stages. " + ThrustStepText.RailsWarp;
 
         public IStepRun Create(Dictionary<string, object> parameters) => new ExecuteNodeRun(events, NodeArgs.Execute(parameters));
 
-        private sealed class ExecuteNodeRun : IStepRun, IStepProgress, IActiveVesselStep
+        private sealed class ExecuteNodeRun : IStepRun, IStepProgress, IActiveVesselStep, IThrustStep
         {
             private readonly EventLog events;
             private readonly ExecuteNodeLogic logic;

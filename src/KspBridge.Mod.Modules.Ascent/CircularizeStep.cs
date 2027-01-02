@@ -37,11 +37,11 @@ namespace KspBridge.Mod.Modules.Ascent
                "slack). Fails it while running (step_failed, throttle 0, event throttle_cut) when the vessel becomes not controllable, " +
                "thrust is wanted but no engine runs and staging cannot light one (engines exhausted), or automatic staging activated a " +
                "stage but no part of it was activated. step_progress: phase (wait, burn)," +
-               " start_ut, burn_time_s, remaining_dv_mps, nose_error_deg, throttle, stages.";
+               " start_ut, burn_time_s, remaining_dv_mps, nose_error_deg, throttle, stages. " + ThrustStepText.RailsWarp;
 
         public IStepRun Create(Dictionary<string, object> parameters) => new CircularizeRun(events, AscentArgs.Circularize(parameters));
 
-        private sealed class CircularizeRun : IStepRun, IStepProgress
+        private sealed class CircularizeRun : IStepRun, IStepProgress, IThrustStep
         {
             private readonly EventLog events;
             private readonly CircularizeLogic logic;

@@ -17,6 +17,7 @@ namespace KspBridge.Mod.Core.Tests
         private readonly List<string> ended = new List<string>();
         private int started;
         private readonly PhysicsStepType physicsSteps = new PhysicsStepType();
+        private readonly ThrustStepType thrustSteps = new ThrustStepType();
 
         [TestInitialize]
         public void Init()
@@ -26,6 +27,7 @@ namespace KspBridge.Mod.Core.Tests
             registry.Add(new ProgressStepType());
             registry.Add(new ScopeStepType());
             registry.Add(physicsSteps);
+            registry.Add(thrustSteps);
             ScopeStepType.Reset();
             events = new EventLog(() => ut);
             coordinator = new Coordinator(registry, events, () => ut, world, () => block, () => session);
@@ -647,6 +649,44 @@ namespace KspBridge.Mod.Core.Tests
             Assert.AreEqual(1, EventTypes().Count(t => t == "step_started"));
         }
 
+        [TestMethod]
+        [DataRow(0, false, true)]
+        [DataRow(1, false, true)]
+        [DataRow(0, true, true)]
+        [DataRow(1, true, false)]
+        public void ThrustStep_InRailsWarp_FailsWithoutBegin(int stepsBefore, bool otherVessel, bool onRails)
+        {
+            const uint partId = 100;
+            FakePlanVessel planVessel = otherVessel ? world.AddVessel("other", partId) : world.Active;
+            planVessel.OnRails = onRails;
+            world.RailsWarp = true;
+            List<string> steps = Enumerable.Repeat(Step(0), stepsBefore).ToList();
+            steps.Add(ThrustStep(activeOnly: otherVessel));
+            coordinator.Submit(ProbeStepType.Plan(otherVessel ? partId : (uint?)null, null, steps.ToArray()), replace: false);
+
+            Run(1);
+
+            Assert.AreEqual(EndReasons.StepFailed, coordinator.LastSummary["end_reason"]);
+            string detail = (string)coordinator.LastSummary["end_detail"];
+            StringAssert.Contains(detail, "step " + stepsBefore + " (thrust): ");
+            StringAssert.Contains(detail, "rails time warp");
+            StringAssert.Contains(detail, "set_time_warp");
+            Assert.AreEqual(otherVessel, detail.Contains("not the active vessel"), detail);
+            Assert.AreEqual(0, thrustSteps.Begins);
+        }
+
+        [TestMethod]
+        public void ThrustStep_OnRailsWithoutRailsWarp_StartsAtOnce()
+        {
+            world.Active.OnRails = true;
+            coordinator.Submit(Plan(ThrustStep()), replace: false);
+
+            Frame();
+
+            Assert.AreEqual(1, thrustSteps.Begins);
+            Assert.AreEqual(EndReasons.Completed, coordinator.LastSummary["end_reason"]);
+        }
+
         private void Frame()
         {
             ut += 0.02;
@@ -657,6 +697,9 @@ namespace KspBridge.Mod.Core.Tests
 
         private static string PhysicsStep(bool needs = true, string extra = "")
             => "{\"type\":\"physics\",\"params\":{\"needs\":" + (needs ? "true" : "false") + "}" + extra + "}";
+
+        private static string ThrustStep(bool activeOnly = false)
+            => "{\"type\":\"thrust\",\"params\":{\"active_only\":" + (activeOnly ? "true" : "false") + "}}";
 
         private string[] HoldReleases() => events.Since(0, 1000).Where(e => (string)e["type"] == "hold_released")
             .Select(e => (Dictionary<string, object>)e["data"])
@@ -746,6 +789,43 @@ namespace KspBridge.Mod.Core.Tests
                 type.AskedVessels.Add(vessel);
                 return needs;
             }
+
+            public void Begin(StepContext context) => type.Begins++;
+
+            public StepResult Judge(StepContext context) => StepResult.Done;
+
+            public void Control(FlightCtrlState state, StepContext context)
+            {
+            }
+
+            public void End(string reason)
+            {
+            }
+        }
+
+        /// <summary>Records how often one of its runs began; a run completes on the frame it begins.</summary>
+        private sealed class ThrustStepType : IStepType
+        {
+            public int Begins;
+
+            public string Name => "thrust";
+
+            public string Describe() => "test step that thrusts";
+
+            public IStepRun Create(Dictionary<string, object> parameters) => new ThrustRun(this, parameters.Bool("active_only"));
+        }
+
+        private sealed class ThrustRun : IStepRun, IThrustStep, IActiveVesselStep
+        {
+            private readonly ThrustStepType type;
+
+            public ThrustRun(ThrustStepType type, bool activeOnly)
+            {
+                this.type = type;
+                RequiresActiveVessel = activeOnly;
+            }
+
+            public bool RequiresActiveVessel { get; }
 
             public void Begin(StepContext context) => type.Begins++;
 

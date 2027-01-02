@@ -50,11 +50,11 @@ namespace KspBridge.Mod.Modules.Ascent
                "(control lost), thrust is wanted but no engine runs and staging cannot light one (engines exhausted), or automatic " +
                "staging activated a stage but no part of it was activated. step_progress: phase (climb, coast), target_apoapsis_m, " +
                "apoapsis_m, pitch_deg, heading_deg, " +
-               "nose_error_deg, throttle, q_kpa, aoa_deg, stages.";
+               "nose_error_deg, throttle, q_kpa, aoa_deg, stages. " + ThrustStepText.RailsWarp;
 
         public IStepRun Create(Dictionary<string, object> parameters) => new AscendRun(events, AscentArgs.Ascend(parameters));
 
-        private sealed class AscendRun : IStepRun, IStepProgress
+        private sealed class AscendRun : IStepRun, IStepProgress, IThrustStep
         {
             private readonly EventLog events;
             private readonly AscendArgs args;

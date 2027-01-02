@@ -37,7 +37,8 @@ namespace KspBridge.Mod.Core
     /// Runs submitted plans step by step on physics frames, one running plan per vessel: asks the guards, begins the step,
     /// applies its timeout, asks it to judge itself, and moves on or ends the plan. A plan with a start condition waits until
     /// its parts have separated and its vessel is controllable. A step that needs physics is not begun while the plan's vessel
-    /// is on rails, and fails during rails time warp. Keeps running regardless of the Planner (LLM) being slow or gone.
+    /// is on rails, and fails during rails time warp. A step that moves the vessel with thrust fails during rails time warp
+    /// too, but does not wait for a vessel on rails. Keeps running regardless of the Planner (LLM) being slow or gone.
     /// KSP-independent except through the injected clock/world/readiness, so the state machine is unit-tested.
     /// </summary>
     public sealed class Coordinator : ICoordinator
@@ -416,10 +417,18 @@ namespace KspBridge.Mod.Core
                     return;
                 }
 
+                bool thrustInRailsWarp = !step.Begun && step.Run is IThrustStep && world.RailsWarp;
                 if (step.Run is IActiveVesselStep activeOnly && activeOnly.RequiresActiveVessel
                     && !ReferenceEquals(plan.Vessel, world.Active))
                 {
-                    RefuseStep(plan, step, ut, "the plan's vessel is not the active vessel");
+                    const string notActive = "the plan's vessel is not the active vessel";
+                    RefuseStep(plan, step, ut, thrustInRailsWarp ? notActive + "; " + RailsWarpRefusal : notActive);
+                    return;
+                }
+
+                if (thrustInRailsWarp)
+                {
+                    RefuseStep(plan, step, ut, RailsWarpRefusal);
                     return;
                 }
 

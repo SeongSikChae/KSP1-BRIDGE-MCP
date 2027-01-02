@@ -108,6 +108,22 @@ namespace KspBridge.Mod.Core
     }
 
     /// <summary>
+    /// Optional on an <see cref="IStepRun"/>: a step that moves the vessel with engine or RCS thrust. During rails time warp it
+    /// fails instead of beginning. Unlike <see cref="IPhysicsStep"/> it does not wait for a vessel on rails.
+    /// </summary>
+    public interface IThrustStep
+    {
+    }
+
+    /// <summary>What the description of every <see cref="IThrustStep"/> says about rails time warp.</summary>
+    public static class ThrustStepText
+    {
+        public const string RailsWarp =
+            "If the game is in rails time warp when this step is about to start, the step fails (step_failed) and changes " +
+            "nothing: release the warp first (set_time_warp rate 1).";
+    }
+
+    /// <summary>
     /// Optional on an <see cref="IStepRun"/>: a step that can put the game on rails. While it has, no plan of another vessel is
     /// accepted to start right away.
     /// </summary>

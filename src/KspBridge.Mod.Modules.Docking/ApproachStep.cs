@@ -39,12 +39,12 @@ namespace KspBridge.Mod.Modules.Docking
                "changes (the game turns a port target into its vessel beyond 200 m), the target vessel is no longer loaded, the " +
                "vessel becomes not controllable or no engine runs. step_progress: distance_m (own reference point to target), " +
                "arrival_distance_m (to the point the step goes to), relative_speed_mps, closing_speed_mps (+ while coming " +
-               "closer), throttle (the last one the step set).";
+               "closer), throttle (the last one the step set). " + ThrustStepText.RailsWarp;
 
         public IStepRun Create(Dictionary<string, object> parameters)
             => new ApproachRun(events, worldOf, ApproachArgs.Read(parameters));
 
-        private sealed class ApproachRun : IStepRun, IStepProgress, IActiveVesselStep
+        private sealed class ApproachRun : IStepRun, IStepProgress, IActiveVesselStep, IThrustStep
         {
             private readonly EventLog events;
             private readonly Func<StepContext, IApproachWorld> worldOf;

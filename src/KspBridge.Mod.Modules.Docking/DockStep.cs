@@ -41,11 +41,11 @@ namespace KspBridge.Mod.Modules.Docking
                "step_progress, measured from " +
                "the port of part_id and module_index: axial_distance_m (along the target port's axis, + in front of it), " +
                "lateral_offset_m (distance from that axis), axis_angle_deg (between the port's forward and the reverse of the " +
-               "target port's), closing_speed_mps (+ while coming closer), relative_speed_mps.";
+               "target port's), closing_speed_mps (+ while coming closer), relative_speed_mps. " + ThrustStepText.RailsWarp;
 
         public IStepRun Create(Dictionary<string, object> parameters) => new DockRun(worldOf, DockArgs.Read(parameters));
 
-        private sealed class DockRun : IStepRun, IStepProgress, IActiveVesselStep
+        private sealed class DockRun : IStepRun, IStepProgress, IActiveVesselStep, IThrustStep
         {
             private readonly Func<StepContext, IDockWorld> worldOf;
             private readonly DockArgs args;
