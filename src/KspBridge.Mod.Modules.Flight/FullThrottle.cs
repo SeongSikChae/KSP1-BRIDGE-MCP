@@ -14,6 +14,9 @@ namespace KspBridge.Mod.Modules.Flight
         /// </summary>
         public static double BurnTime(DeltaVStageInfo stage)
         {
+            if (IsCountedAtFullFlow(stage))
+                return stage.stageBurnTime;
+
             // The calculator ends the stage when the engines dropped next run dry; when none is dropped, that is all of them.
             int nextDecoupleStage = int.MinValue;
             foreach (DeltaVEngineInfo info in stage.enginesActiveInStage)
@@ -30,35 +33,71 @@ namespace KspBridge.Mod.Modules.Flight
                 // The flows stored for a stage are the ones its burn time was counted with, also for a later stage.
                 foreach (DeltaVPropellantInfo propellant in totals.propellantInfo)
                 {
-                    countedFlow += info.engine.EngineIgnited && propellant.amountPerSecondCurrentThrottle > 0
-                        ? propellant.amountPerSecondCurrentThrottle
-                        : propellant.amountPerSecondSetThrottle;
+                    countedFlow += RunningFlow(info, propellant);
                     fullFlow += propellant.amountPerSecondSetThrottle;
                 }
             }
             return countedFlow == 0 || fullFlow == 0 ? stage.stageBurnTime : stage.stageBurnTime * countedFlow / fullFlow;
         }
 
-        /// <summary>The stage's thrust-to-weight ratio where the vessel is, with its engines at 100% throttle.</summary>
-        public static double Twr(DeltaVStageInfo stage)
+        /// <summary>
+        /// Whether the calculator counted a stage with slowly responding engines (jets) at full flow. It does so at zero throttle,
+        /// but such an engine still draws propellant while it spools down, so its flow does not tell. The mass the stage burns does:
+        /// it is the burn time times the flow that was counted.
+        /// </summary>
+        private static bool IsCountedAtFullFlow(DeltaVStageInfo stage)
         {
-            double thrustHere = 0;
-            double thrustVac = 0;
+            bool respondsSlowly = false;
+            double runningMassFlow = 0;
+            double fullMassFlow = 0;
+            foreach (DeltaVEngineInfo info in stage.enginesActiveInStage)
+            {
+                if (!info.stageBurnTotals.TryGetValue(stage.stage, out DeltaVEngineBurnTotals totals) || totals.propellantInfo == null)
+                    continue;
+                respondsSlowly |= info.engine.useEngineResponseTime && !info.engine.throttleLocked;
+                foreach (DeltaVPropellantInfo propellant in totals.propellantInfo)
+                {
+                    if (DeltaVGlobals.PropellantsToIgnore.Contains(propellant.propellant.id))
+                        continue;
+                    double density = propellant.propellant.getPartResourceDefinition().density;
+                    runningMassFlow += density * RunningFlow(info, propellant);
+                    fullMassFlow += density * propellant.amountPerSecondSetThrottle;
+                }
+            }
+            double countedMassFlow = (stage.startMass - stage.endMass) / stage.stageBurnTime;
+            return respondsSlowly && runningMassFlow > 0 && fullMassFlow > 0 && countedMassFlow > 0
+                && Math.Abs(Math.Log(countedMassFlow / fullMassFlow)) < Math.Abs(Math.Log(countedMassFlow / runningMassFlow));
+        }
+
+        /// <summary>The flow the calculator counts for an engine while the main throttle is above 0.</summary>
+        private static double RunningFlow(DeltaVEngineInfo info, DeltaVPropellantInfo propellant)
+        {
+            return info.engine.EngineIgnited && propellant.amountPerSecondCurrentThrottle > 0
+                ? propellant.amountPerSecondCurrentThrottle
+                : propellant.amountPerSecondSetThrottle;
+        }
+
+        /// <summary>
+        /// The stage's thrust-to-weight ratio where the vessel is, with its engines at 100% throttle: their thrust in the air
+        /// around them over the stage's start weight on the surface of the body.
+        /// </summary>
+        public static double Twr(DeltaVStageInfo stage, CelestialBody body)
+        {
+            double thrust = 0;
             foreach (DeltaVEngineInfo info in stage.enginesActiveInStage)
             {
                 ModuleEngines engine = info.engine;
                 if (engine == null || engine.part == null)
                     continue;
-                float engineThrustVac = engine.MaxThrustOutputVac(true);
                 float pressureAtm = (float)engine.part.staticPressureAtm;
-                thrustHere += pressureAtm > 0
+                // In air this follows the air density and the Mach number too, which set the flow of a jet engine.
+                thrust += pressureAtm > 0
                     ? engine.MaxThrustOutputAtm(false, true, pressureAtm, engine.part.vessel.atmosphericTemperature,
                         engine.part.vessel.atmDensity)
-                    : engineThrustVac;
-                thrustVac += engineThrustVac;
+                    : engine.MaxThrustOutputVac(true);
             }
-            // TWRVac is the vacuum thrust over the weight the calculator uses, so only the thrust is replaced.
-            return thrustVac == 0 ? stage.TWRActual : stage.TWRVac * thrustHere / thrustVac;
+            double weight = stage.startMass * PhysicsGlobals.GravitationalAcceleration * body.GeeASL;
+            return weight > 0 ? thrust / weight : 0;
         }
 
         /// <summary>

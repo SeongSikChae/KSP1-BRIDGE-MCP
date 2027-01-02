@@ -182,7 +182,7 @@ namespace KspBridge.Mod.Modules.Flight
                         DvActual = st.deltaVActual,
                         DvAsl = st.deltaVatASL,
                         DvVac = st.deltaVinVac,
-                        TwrActual = FullThrottle.Twr(st),
+                        TwrActual = FullThrottle.Twr(st, v.mainBody),
                         TwrAsl = st.TWRASL,
                         TwrVac = st.TWRVac,
                         BurnTime = FullThrottle.BurnTime(st),
