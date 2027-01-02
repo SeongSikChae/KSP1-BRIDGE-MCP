@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_01 비율이 맞게 실린 탱크의 남는 연료 경고 빼기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_01 비율이 맞게 실린 탱크의 남는 연료 경고 빼기</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 11개가 모두 통과했다. 게임에서 비율이 맞게 실린 중심 탱크의 <code>leftover_fuel</code>은 없어졌고, 비율이 다른 옆 탱크를 함께 쓰는 기체에서는 같은 값으로 남았다.</strong></p>
+  <p class="counts"><span class="pass">통과 11</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2027-01-03</td></tr>
+  <tr><th>확인한 커밋</th><td>2a5993e + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A1</td><td>(가)~(다)를 모두 갖춘 탱크에는 <code>leftover_fuel</code>이 없다.</td><td class="pass">통과</td><td>단위 테스트 2개 통과. 실제 MCP 호출: <code>r02-side-tank</code>의 중심 탱크 경고(0.491 t)가 게시 뒤 없어졌다.</td></tr>
+  <tr><td>R02-A2</td><td>그 탱크를 쓰지 않는 엔진과 그 엔진의 탱크는 결과를 바꾸지 않는다.</td><td class="pass">통과</td><td>단위 테스트 <code>LeftoverFuel_OtherEnginesAndTheirTanks_DoNotCount</code> 통과.</td></tr>
+  <tr><td>R02-A3</td><td>스스로 비율에 맞지 않게 실린 탱크에는 경고가 있다.</td><td class="pass">통과</td><td>단위 테스트 2개(세 가지 실은 양, 비율 밖 연료) 통과.</td></tr>
+  <tr><td>R02-A4</td><td>같은 엔진이 쓰는 다른 탱크가 맞지 않으면 경고가 있다.</td><td class="pass">통과</td><td>단위 테스트 세 경우 통과. 실제 MCP 호출: <code>r02-fed-tank</code>의 중심 탱크 경고가 게시 전과 같은 값(0.223 t, <code>LiquidFuel</code>·<code>Oxidizer</code>)으로 남았다.</td></tr>
+  <tr><td>R02-A5</td><td>비율이 다른 엔진들이 함께 쓰는 탱크에는 경고가 있다.</td><td class="pass">통과</td><td>단위 테스트 <code>LeftoverFuel_SharedByEnginesOfDifferentRatios_Warns</code> 세 경우 통과.</td></tr>
+  <tr><td>R02-A6</td><td>쓰는 엔진이 모두 도중에 떨어지는 탱크에는 경고가 있다.</td><td class="pass">통과</td><td>단위 테스트 <code>LeftoverFuel_AllItsEnginesDropOff_Warns</code> 통과.</td></tr>
+  <tr><td>R02-A7</td><td>남는 양 1단위에서 판정이 갈린다.</td><td class="pass">통과</td><td>단위 테스트에서 (1440, 1759)는 경고 없음, (1440, 1761)과 (1439, 1760)은 경고 있음.</td></tr>
+  <tr><td>R02-A8</td><td>남는 경고의 연료 질량과 자원 이름은 계산기의 값과 실린 연료의 이름이다.</td><td class="pass">통과</td><td><code>R02-A3</code>~<code>R02-A6</code> 시험의 단언(<code>fuel_mass_t</code> 0.5, 자원 이름)이 통과.</td></tr>
+  <tr><td>R02-A9</td><td>경고를 빼도 스테이지별 값과 합계는 계산기의 값에서 구한 것이다.</td><td class="pass">통과</td><td>단위 테스트 통과. 실제 MCP 호출: <code>r02-side-tank</code>의 <code>stages</code>와 <code>total</code>이 게시 전후에 같다.</td></tr>
+  <tr><td>R02-A10</td><td><code>list_check_fields</code>의 <code>leftover_fuel</code> 뜻에 나는 때와 나지 않는 때가 들어 있다.</td><td class="pass">통과</td><td>단위 테스트 통과. 실제 MCP 호출의 설명이 단위 테스트가 견주는 글과 같다.</td></tr>
+  <tr><td>R02-A11</td><td><code>list_check_fields</code>의 이름 집합이 tool-guide/<code>C01-I1</code>과 같다.</td><td class="pass">통과</td><td>단위 테스트에서 이름 30개의 집합이 같다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R02-A1</b> 맞게 실린 탱크의 경고 없음</summary>
+  <p>검증 경로: 단위 테스트 / 실제 MCP 호출.</p>
+  <p>단위 테스트: <code>LeftoverFuel_TankFilledToItsEnginesRatio_NoWarning</code>, <code>LeftoverFuel_EnginesOfOneFuel_NoWarningWhateverTheirRatioNumbers</code>(명령 C).</p>
+  <p>게임: <code>t116-skipper-pair</code>에 방사형 분리기와 산화제를 비운 <code>fuelTank</code>를 옆에 달고 <code>r02-side-tank</code>로 저장했다. 게시 전 <code>check_ship</code>에는 중심 탱크 <code>Rockomax16.BW</code>의 <code>leftover_fuel</code>(0.491 t, <code>LiquidFuel</code>·<code>Oxidizer</code>)이 있었다. 게시 뒤 응답에는 <code>leftover_fuel</code>이 하나도 없다. 두 응답 원문을 견주면 이 경고 블록만 다르고, 옆 탱크의 <code>no_engine_fuel</code>을 포함한 나머지는 같다.</p>
+</details>
+<details>
+  <summary><b>R02-A2</b> 상관없는 엔진과 탱크</summary>
+  <p>검증 경로: 단위 테스트(명령 C).</p>
+</details>
+<details>
+  <summary><b>R02-A3</b> 스스로 맞지 않게 실린 탱크</summary>
+  <p>검증 경로: 단위 테스트(명령 C). <code>LeftoverFuel_TankNotFilledToTheRatio_Warns</code>는 (130, 220), (180, 160), (180, 산화제 없음), <code>LeftoverFuel_FuelOutsideTheRatioInTheTank_Warns</code>는 단일 추진제를 더한 탱크를 본다.</p>
+</details>
+<details>
+  <summary><b>R02-A4</b> 다른 탱크가 맞지 않음</summary>
+  <p>검증 경로: 단위 테스트 / 실제 MCP 호출.</p>
+  <p>게임: <code>r02-side-tank</code>의 옆 탱크에서 중심 탱크로 <code>fuelLine</code>을 이어(각도 90에서 붙음) <code>r02-fed-tank</code>로 저장했다. 스키퍼가 떨어지는 옆 탱크를 함께 쓴다. 게시 전후 <code>check_ship</code> 응답 원문이 바이트까지 같고, 중심 탱크의 <code>leftover_fuel</code>은 <code>fuel_mass_t</code> 0.223, <code>resources</code> <code>LiquidFuel</code>·<code>Oxidizer</code>다.</p>
+</details>
+<details>
+  <summary><b>R02-A5</b> 비율이 다른 엔진이 함께 씀</summary>
+  <p>검증 경로: 단위 테스트(명령 C).</p>
+</details>
+<details>
+  <summary><b>R02-A6</b> 쓰는 엔진이 모두 떨어짐</summary>
+  <p>검증 경로: 단위 테스트(명령 C).</p>
+</details>
+<details>
+  <summary><b>R02-A7</b> 1단위 경계</summary>
+  <p>검증 경로: 단위 테스트(명령 C). <code>LeftoverFuel_OneUnitLeftOverIsNotFilledToTheRatio</code>. 남는 단위는 차례로 0.818, 1.000, 1.222다.</p>
+</details>
+<details>
+  <summary><b>R02-A8</b> 남는 경고의 값</summary>
+  <p>검증 경로: 단위 테스트(명령 C).</p>
+</details>
+<details>
+  <summary><b>R02-A9</b> 스테이지 값은 계산기 그대로</summary>
+  <p>검증 경로: 단위 테스트 / 실제 MCP 호출.</p>
+  <p>단위 테스트: <code>LeftoverFuel_NotRaised_StageValuesStayTheCalculators</code>.</p>
+  <p>게임: <code>r02-side-tank</code>의 게시 전후 <code>stages</code>(두 스테이지)와 <code>total</code>이 같다. <code>total</code>은 <code>dv_asl_ms</code> 1381.3, <code>dv_vac_ms</code> 1578.6, <code>burn_s</code> 19.3이고, 스테이지 0의 <code>end_mass_t</code>는 계산기가 남긴 0.491 t을 태우지 않은 10.311이다.</p>
+</details>
+<details>
+  <summary><b>R02-A10</b> 항목의 뜻</summary>
+  <p>검증 경로: 단위 테스트(명령 L) / 실제 MCP 호출.</p>
+  <p><code>list_check_fields</code>(인자 없음)의 <code>leftover_fuel</code> 설명: <code>Warning code: fuel is left after the last stage. Not raised for a tank when all of these hold: at least one engine that draws from it stays on the ship after the last separation, all engines that draw from it mix their fuels in the same ratio, and every tank those engines draw from, dropped ones included, is filled in that ratio (less than 1 unit of fuel would be left over).</code></p>
+</details>
+<details>
+  <summary><b>R02-A11</b> 이름 집합</summary>
+  <p>검증 경로: 단위 테스트(명령 L). 같은 MCP 호출의 결과도 30개였다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>명령 C: <code>dotnet test tests/KspBridge.Mod.Modules.Check.Tests</code></td><td>시험 1초 미만</td><td>통과 116, 실패 0, 건너뜀 0</td></tr>
+  <tr><td>명령 L: <code>dotnet test tests/KspBridge.Server.Tests --filter "FullyQualifiedName~ListTextTests"</code></td><td>시험 1초 미만</td><td>통과 8, 실패 0, 건너뜀 0</td></tr>
+  <tr><td><code>dotnet build KspBridge.slnx</code>(조율 역할이 이 검증 직전에 돌림)</td><td>-</td><td>경고 0, 오류 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>게임 1.12.5, 저장 슬롯 <code>Test</code>, VAB. 발사하지 않았고 <code>debug_*</code> 도구를 쓰지 않았다.</li>
+    <li>게시 전 점검 모듈이 고치기 전 것임을 확인했다. 배포된 점검 DLL에 새 메서드 이름이 없었고, 기준선을 읽을 때까지 Mod 세대가 바뀌지 않았다.</li>
+    <li><code>dotnet publish src/KspBridge.Mod.Modules.Check</code>와 <code>dotnet publish src/KspBridge.Server.Modules.Check</code>를 돌렸다. 이 저장소의 게시는 Mod 모듈 전체와 서버 모듈 전체를 작업 트리에서 빌드해 배포하므로, 함께 작업 중인 다른 변경과 추적되지 않는 모듈도 같이 올라갔다. 게시 뒤 <code>get_status</code>의 <code>last_error</code>는 비어 있다.</li>
+    <li>남긴 것: 저장 기체 <code>r02-side-tank</code>, <code>r02-fed-tank</code>(새 파일). 게임은 <code>SPACECENTER</code>, 기체 없음이다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

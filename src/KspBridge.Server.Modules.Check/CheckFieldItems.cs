@@ -74,7 +74,11 @@ namespace KspBridge.Server.Modules.Check
                 Warning + "raised when all of these hold: the ship is a VAB ship, the given body has an atmosphere, boosters " +
                 "(engines the main throttle does not control) burn in the first engine stage to fire, and that stage's " +
                 "sea-level TWR, before rounding, is above 1.9. Lower the boosters' thrust limiter as the message says."),
-            new("leftover_fuel", Warning + "fuel is left after the last stage."),
+            new("leftover_fuel",
+                Warning + "fuel is left after the last stage. Not raised for a tank when all of these hold: at least one engine " +
+                "that draws from it stays on the ship after the last separation, all engines that draw from it mix their fuels in " +
+                "the same ratio, and every tank those engines draw from, dropped ones included, is filled in that ratio (less " +
+                "than 1 unit of fuel would be left over)."),
             new("no_parachute", Warning + "the ship has a part that can carry crew but no parachute."),
             new("col_ahead_of_com",
                 Warning + "raised when all of these hold: the ship is a VAB ship, the given body has an atmosphere, the ship has " +

@@ -116,6 +116,12 @@ namespace KspBridge.Mod.Modules.Check
 
         public List<string> Propellants = new List<string>();
 
+        /// <summary>Propellant name to the game's mixing ratio (Propellant.ratio).</summary>
+        public Dictionary<string, double> Ratios = new Dictionary<string, double>();
+
+        /// <summary>Ids of the parts the engine can draw fuel from in at least one of the stages it burns in.</summary>
+        public HashSet<uint> Tanks = new HashSet<uint>();
+
         /// <summary>Thrust point (world) and exhaust direction (unit); the force acts along -ExhaustDir.</summary>
         public Vec ThrustPoint;
         public Vec ExhaustDir;

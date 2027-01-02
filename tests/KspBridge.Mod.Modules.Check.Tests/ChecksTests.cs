@@ -993,5 +993,186 @@ namespace KspBridge.Mod.Modules.Check.Tests
             string b = KspBridge.Mod.Core.Json.Write(Checks.Run(Rocket()));
             Assert.AreEqual(a, b);
         }
+
+        // ---- leftover fuel in tanks that burn dry ----
+
+        /// <summary>The engine's propellants with their mixing ratios, and the parts it can draw them from.</summary>
+        private static void Draws(EngineData engine, uint[] tanks, params (string name, double ratio)[] mix)
+        {
+            engine.Propellants = mix.Select(m => m.name).ToList();
+            engine.Ratios = mix.ToDictionary(m => m.name, m => m.ratio);
+            engine.Tanks = new HashSet<uint>(tanks);
+        }
+
+        private static void Holds(PartData tank, params (string name, double amount)[] contents)
+        {
+            tank.Resources.Clear();
+            foreach ((string name, double amount) c in contents)
+                tank.Resources.Add(Res(c.name, c.amount, 0.005));
+        }
+
+        /// <summary>Rocket() where the calculator leaves 0.5 t in the upper tank (3); each engine draws from its own tank.</summary>
+        private static ShipData LeftoverRocket()
+        {
+            ShipData ship = Rocket();
+            P(ship, 3).StageResources.Clear();
+            Stages(P(ship, 3), (3, 2, 2), (2, 2, 2), (1, 2, 0.5), (0, 0.5, 0.5));
+            Draws(E(ship, 4), new uint[] { 3 }, ("LiquidFuel", 0.9f), ("Oxidizer", 1.1f));
+            Draws(E(ship, 7), new uint[] { 6 }, ("LiquidFuel", 0.9f), ("Oxidizer", 1.1f));
+            return ship;
+        }
+
+        /// <summary>Adds a tank (8) that stays to the end and that the calculator burns empty in stage 1.</summary>
+        private static PartData AddUpperTank(ShipData ship, double fuelMass)
+        {
+            PartData tank = Part(8, 3, 12, 0.1, -1);
+            Stages(tank, (3, fuelMass, fuelMass), (2, fuelMass, fuelMass), (1, fuelMass, 0), (0, 0, 0));
+            ship.Parts.Add(tank);
+            return tank;
+        }
+
+        private static void AssertNoWarnings(ShipData ship) => CollectionAssert.AreEqual(new string[0], Codes(Checks.Run(ship)));
+
+        private static void AssertLeftoverInTank3(ShipData ship, params string[] resources)
+        {
+            Dictionary<string, object> w = Only(Checks.Run(ship), "leftover_fuel");
+            CollectionAssert.AreEqual(new uint[] { 3 }, Parts(w));
+            Assert.AreEqual(0.5, ValuesOf(w)["fuel_mass_t"]);
+            CollectionAssert.AreEquivalent(resources, (List<object>)ValuesOf(w)["resources"]);
+        }
+
+        [TestMethod]
+        public void LeftoverFuel_TankFilledToItsEnginesRatio_NoWarning()
+        {
+            ShipData ship = LeftoverRocket();
+            P(ship, 3).Resources.Add(Res("ElectricCharge", 100, 0));
+            AssertNoWarnings(ship);
+
+            Holds(AddUpperTank(ship, 1), ("LiquidFuel", 90), ("Oxidizer", 110));
+            Draws(E(ship, 7), new uint[] { 3, 6, 8 }, ("LiquidFuel", 9), ("Oxidizer", 11));
+            AssertNoWarnings(ship);
+        }
+
+        [TestMethod]
+        public void LeftoverFuel_EnginesOfOneFuel_NoWarningWhateverTheirRatioNumbers()
+        {
+            ShipData ship = LeftoverRocket();
+            Holds(P(ship, 3), ("LiquidFuel", 100));
+            Draws(E(ship, 4), new uint[] { 3 }, ("LiquidFuel", 0.9f), ("IntakeAir", 400));
+            Draws(E(ship, 7), new uint[] { 3 }, ("LiquidFuel", 1));
+            AssertNoWarnings(ship);
+        }
+
+        [TestMethod]
+        public void LeftoverFuel_OtherEnginesAndTheirTanks_DoNotCount()
+        {
+            ShipData ship = LeftoverRocket();
+            Draws(E(ship, 7), new uint[] { 6 }, ("LiquidFuel", 0.9f));
+            Holds(P(ship, 6), ("LiquidFuel", 180));
+            AssertNoWarnings(ship);
+        }
+
+        [TestMethod]
+        [DataRow(130.0, 220.0)]
+        [DataRow(180.0, 160.0)]
+        [DataRow(180.0, null)]
+        public void LeftoverFuel_TankNotFilledToTheRatio_Warns(double liquidFuel, double? oxidizer)
+        {
+            ShipData ship = LeftoverRocket();
+            if (oxidizer.HasValue)
+            {
+                Holds(P(ship, 3), ("LiquidFuel", liquidFuel), ("Oxidizer", oxidizer.Value));
+                AssertLeftoverInTank3(ship, "LiquidFuel", "Oxidizer");
+            }
+            else
+            {
+                Holds(P(ship, 3), ("LiquidFuel", liquidFuel));
+                AssertLeftoverInTank3(ship, "LiquidFuel");
+            }
+        }
+
+        [TestMethod]
+        public void LeftoverFuel_FuelOutsideTheRatioInTheTank_Warns()
+        {
+            ShipData ship = LeftoverRocket();
+            P(ship, 3).Resources.Add(Res("MonoPropellant", 10, 0.004));
+            ship.Engines.Add(new EngineData { PartId = 1, Staged = false, Stage = -1, Propellants = { "MonoPropellant" } });
+            // The pod's MonoPropellant is fuel now too, so the pod is reported with no_engine_fuel.
+            Dictionary<string, object> w = WarningsOf(Checks.Run(ship)).Single(x => (string)x["code"] == "leftover_fuel");
+            CollectionAssert.AreEqual(new uint[] { 3 }, Parts(w));
+            Assert.AreEqual(0.5, ValuesOf(w)["fuel_mass_t"]);
+            CollectionAssert.AreEquivalent(new[] { "LiquidFuel", "Oxidizer", "MonoPropellant" },
+                (List<object>)ValuesOf(w)["resources"]);
+        }
+
+        [TestMethod]
+        [DataRow(4u, 6u)]
+        [DataRow(4u, 8u)]
+        [DataRow(7u, 6u)]
+        public void LeftoverFuel_AnotherTankOfTheEngineNotFilled_Warns(uint engine, uint otherTank)
+        {
+            ShipData ship = LeftoverRocket();
+            // Tank 6 falls with the lower stage; tank 8 is added and stays to the end.
+            PartData tank = otherTank == 8 ? AddUpperTank(ship, 0.9) : P(ship, otherTank);
+            Holds(tank, ("LiquidFuel", 180));
+            E(ship, engine).Tanks = new HashSet<uint> { 3, otherTank };
+            AssertLeftoverInTank3(ship, "LiquidFuel", "Oxidizer");
+        }
+
+        [TestMethod]
+        [DataRow(7u, 0.9, null, 180.0, 220.0)]
+        [DataRow(4u, 0.9, null, 180.0, 220.0)]
+        // Both mixes leave less than 1 unit of this filling, so only the difference between them raises the warning.
+        [DataRow(7u, 1.0, 1.0, 5.0, 5.5)]
+        public void LeftoverFuel_SharedByEnginesOfDifferentRatios_Warns(uint engine, double liquidFuelRatio, double? oxidizerRatio,
+            double liquidFuel, double oxidizer)
+        {
+            ShipData ship = LeftoverRocket();
+            E(ship, 7).Tanks = new HashSet<uint> { 3 };
+            (string, double)[] mix = oxidizerRatio.HasValue
+                ? new[] { ("LiquidFuel", liquidFuelRatio), ("Oxidizer", oxidizerRatio.Value) }
+                : new[] { ("LiquidFuel", liquidFuelRatio) };
+            Draws(E(ship, engine), new uint[] { 3 }, mix);
+            Holds(P(ship, 3), ("LiquidFuel", liquidFuel), ("Oxidizer", oxidizer));
+            AssertLeftoverInTank3(ship, "LiquidFuel", "Oxidizer");
+        }
+
+        [TestMethod]
+        public void LeftoverFuel_AllItsEnginesDropOff_Warns()
+        {
+            ShipData ship = LeftoverRocket();
+            E(ship, 4).Tanks.Clear();
+            E(ship, 7).Tanks = new HashSet<uint> { 3 };
+            AssertLeftoverInTank3(ship, "LiquidFuel", "Oxidizer");
+        }
+
+        [TestMethod]
+        public void LeftoverFuel_OneUnitLeftOverIsNotFilledToTheRatio()
+        {
+            ShipData ship = LeftoverRocket();
+            Holds(P(ship, 3), ("LiquidFuel", 1440), ("Oxidizer", 1759));
+            AssertNoWarnings(ship);
+
+            Holds(P(ship, 3), ("LiquidFuel", 1440), ("Oxidizer", 1761));
+            AssertLeftoverInTank3(ship, "LiquidFuel", "Oxidizer");
+
+            Holds(P(ship, 3), ("LiquidFuel", 1439), ("Oxidizer", 1760));
+            AssertLeftoverInTank3(ship, "LiquidFuel", "Oxidizer");
+        }
+
+        [TestMethod]
+        public void LeftoverFuel_NotRaised_StageValuesStayTheCalculators()
+        {
+            Dictionary<string, object> quiet = Checks.Run(LeftoverRocket());
+            ShipData ship = LeftoverRocket();
+            E(ship, 4).Tanks.Clear();
+            Dictionary<string, object> warned = Checks.Run(ship);
+
+            CollectionAssert.AreEqual(new string[0], Codes(quiet));
+            CollectionAssert.AreEqual(new[] { "leftover_fuel" }, Codes(warned));
+            Assert.AreEqual(KspBridge.Mod.Core.Json.Write(warned["stages"]), KspBridge.Mod.Core.Json.Write(quiet["stages"]));
+            Assert.AreEqual(KspBridge.Mod.Core.Json.Write(warned["total"]), KspBridge.Mod.Core.Json.Write(quiet["total"]));
+            Assert.AreEqual(2.346, StagesOf(quiet)[2]["end_mass_t"]);
+        }
     }
 }

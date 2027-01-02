@@ -233,6 +233,43 @@ namespace KspBridge.Mod.Modules.Check
                 && p.Resources.Any(r => r.Name == propellant && r.Amount > 0)
                 && Checks.Round(FuelMassAt(p, stage, true), Checks.MassDigits) > 0);
 
+        /// <summary>
+        /// A tank burns dry when an engine drawing from it stays to the end, all engines drawing from it mix their fuels alike
+        /// and every tank they draw from is filled in that mix. What the calculator leaves in such a tank comes from its
+        /// rounding.
+        /// </summary>
+        private bool BurnsDry(PartData tank)
+        {
+            List<EngineData> users = ship.Engines.Where(e => e.Tanks.Contains(tank.Id)).ToList();
+            if (!users.Any(e => byId.TryGetValue(e.PartId, out PartData engine) && Remains(engine)))
+                return false;
+            Dictionary<string, double> shares = FuelShares(users[0]);
+            if (!users.All(e => SameShares(shares, FuelShares(e))))
+                return false;
+            return users.SelectMany(e => e.Tanks).Distinct().All(id => FilledIn(byId[id], shares));
+        }
+
+        /// <summary>The part of each fuel in what the engine burns, by units.</summary>
+        private Dictionary<string, double> FuelShares(EngineData e)
+        {
+            // The game's ratios are floats (0.9f is 0.89999997...): unrounded they move the one-unit limit of a filled tank.
+            Dictionary<string, double> ratios = e.Ratios.Where(r => fuel.Contains(r.Key))
+                .ToDictionary(r => r.Key, r => Math.Round(r.Value, 6));
+            double sum = ratios.Values.Sum();
+            return ratios.ToDictionary(r => r.Key, r => r.Value / sum);
+        }
+
+        private static bool SameShares(Dictionary<string, double> a, Dictionary<string, double> b)
+            => a.Count == b.Count && a.All(s => b.TryGetValue(s.Key, out double other) && Math.Abs(s.Value - other) < 1e-6);
+
+        /// <summary>Burning the tank's fuel in these shares until one fuel runs out leaves less than 1 unit.</summary>
+        private bool FilledIn(PartData tank, Dictionary<string, double> shares)
+        {
+            double burnt = shares.Min(s => tank.Resources.Where(r => r.Name == s.Key).Sum(r => r.Amount) / s.Value);
+            double left = tank.Resources.Where(IsFuel).Sum(r => r.Amount) - burnt;
+            return Math.Round(left, 6) < 1;
+        }
+
         // ---- stage table (C2, D031, D032, D033, D036, D041, D045) ----
 
         /// <summary>Calculator set of parts on the ship at the start of a stage (matches its startMass, D032, D034).</summary>
@@ -522,12 +559,13 @@ namespace KspBridge.Mod.Modules.Check
                 }
             }
 
-            // leftover_fuel: fuel left in the tanks that stay to the end (D025), except tanks already reported.
+            // leftover_fuel: fuel left in the tanks that stay to the end (D025), except tanks already reported and tanks that
+            // burn dry in flight.
             int? lastStage = stageNumbers.Count > 0 ? stageNumbers.Min() : (int?)null;
             foreach (PartData t in Ship.Where(p => HasFuel(p) && Remains(p) && !reportedTanks.Contains(p.Id)))
             {
                 double left = lastStage.HasValue ? FuelMassAt(t, lastStage.Value, false) : CurrentFuelMass(t);
-                if (Checks.Round(left, Checks.MassDigits) <= 0)
+                if (Checks.Round(left, Checks.MassDigits) <= 0 || BurnsDry(t))
                     continue;
                 warnings.Add(Warning("leftover_fuel", null, new[] { t.Id },
                     "tank " + t.Id + " still holds " + Checks.Round(left, 3) + " t of fuel after the last stage",

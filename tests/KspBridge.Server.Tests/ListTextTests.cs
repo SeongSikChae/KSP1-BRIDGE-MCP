@@ -1,3 +1,4 @@
+using KspBridge.Server.Modules.Check;
 using KspBridge.Server.Modules.Core;
 using KspBridge.Server.Modules.Flight;
 using ModelContextProtocol.Protocol;
@@ -238,6 +239,30 @@ public sealed class ListTextTests
             "Field of stage: number of the reference stage, the larger of last_activated and next, or the one of them that is " +
             "not null; delta_v_mps, delta_v_vac_mps, burn_time_s and twr in stage are the values of this stage.",
             FlightFields()["reference"]);
+    }
+
+    [TestMethod]
+    public void CheckFields_LeftoverFuelSaysWhenItIsNotRaised()
+    {
+        string[] expected =
+        [
+            "no_separation", "fuel_blocked", "no_engine_fuel", "com_offset", "no_control", "low_launch_twr",
+            "booster_launch_twr", "leftover_fuel", "no_parachute", "col_ahead_of_com", "no_lift_surface", "stages", "stage",
+            "start_mass_t", "end_mass_t", "dry_mass_t", "fuel_mass_t", "dv_asl_ms", "dv_vac_ms", "twr_asl", "twr_vac", "burn_s",
+            "com_offset_m", "com_offset_deg", "total", "warnings", "code", "parts", "message", "values",
+        ];
+
+        // The host is not used by the list tool.
+        Dictionary<string, string> items = Items(new CheckTools(null!).ListCheckFields());
+
+        Assert.HasCount(30, items);
+        CollectionAssert.AreEquivalent(expected, items.Keys.ToArray());
+        Assert.AreEqual(
+            "Warning code: fuel is left after the last stage. Not raised for a tank when all of these hold: at least one engine " +
+            "that draws from it stays on the ship after the last separation, all engines that draw from it mix their fuels in " +
+            "the same ratio, and every tank those engines draw from, dropped ones included, is filled in that ratio (less than " +
+            "1 unit of fuel would be left over).",
+            items["leftover_fuel"]);
     }
 
     [TestMethod]

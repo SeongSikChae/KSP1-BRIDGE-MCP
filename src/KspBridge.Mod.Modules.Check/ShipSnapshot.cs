@@ -1,3 +1,4 @@
+using RUI.Algorithms;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -52,10 +53,15 @@ namespace KspBridge.Mod.Modules.Check
                 data.Parts.Add(PartOf(p, infos, lift));
             }
 
+            Dictionary<EngineData, ModuleEngines> modules = new Dictionary<EngineData, ModuleEngines>();
             foreach (DeltaVEngineInfo e in vd.OperatingEngineInfo)
             {
                 if (e != null && e.engine != null && e.engine.part != null)
-                    data.Engines.Add(EngineOf(e));
+                {
+                    EngineData engine = EngineOf(e);
+                    data.Engines.Add(engine);
+                    modules[engine] = e.engine;
+                }
             }
 
             foreach (int s in data.StagedNumbers.Distinct())
@@ -84,7 +90,55 @@ namespace KspBridge.Mod.Modules.Check
                 data.Stages[s] = calc;
             }
             BurnSignal.Fill(data);
+            FillTanks(modules, infos, data.IgnoredPropellants);
             return data;
+        }
+
+        /// <summary>
+        /// For every stage an engine burns in, adds to its tanks the parts on the ship in that stage that the game's fuel flow
+        /// lets it draw a propellant from.
+        /// </summary>
+        private static void FillTanks(Dictionary<EngineData, ModuleEngines> modules, Dictionary<Part, DeltaVPartInfo> infos,
+            HashSet<string> ignored)
+        {
+            foreach (int stage in modules.Keys.SelectMany(e => e.BurnStages).Distinct())
+            {
+                List<Part> onShip = infos.Where(i => i.Value.decoupleStage < stage).Select(i => i.Key).ToList();
+                SCCFlowGraph flow = new SCCFlowGraph(onShip);
+                foreach (KeyValuePair<EngineData, ModuleEngines> engine in modules.Where(m => m.Key.BurnStages.Contains(stage)))
+                {
+                    foreach (Propellant propellant in engine.Value.propellants)
+                    {
+                        if (ignored.Contains(propellant.name))
+                            continue;
+                        foreach (Part source in Reachable(propellant.GetFlowMode(), engine.Value.part, onShip, flow))
+                        {
+                            PartResource r = source.Resources.Get(propellant.id);
+                            if (r != null && r.flowState && r.amount > 0)
+                                engine.Key.Tanks.Add(source.craftID);
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>The parts a flow mode lets the engine's part draw from (Part.GetConnectedResourceTotals).</summary>
+        private static IEnumerable<Part> Reachable(ResourceFlowMode mode, Part engine, List<Part> onShip, SCCFlowGraph flow)
+        {
+            switch (mode)
+            {
+                case ResourceFlowMode.STACK_PRIORITY_SEARCH:
+                case ResourceFlowMode.STAGE_STACK_FLOW:
+                case ResourceFlowMode.STAGE_STACK_FLOW_BALANCE:
+                    return flow.GetAllRequests(engine);
+                case ResourceFlowMode.ALL_VESSEL:
+                case ResourceFlowMode.ALL_VESSEL_BALANCE:
+                case ResourceFlowMode.STAGE_PRIORITY_FLOW:
+                case ResourceFlowMode.STAGE_PRIORITY_FLOW_BALANCE:
+                    return onShip;
+                default:
+                    return new[] { engine };
+            }
         }
 
         private static BurnSegment SegmentOf(DeltaVCalc c)
@@ -263,6 +317,8 @@ namespace KspBridge.Mod.Modules.Check
                 GimbalDeg = GimbalDegrees(part),
                 ThrottleLocked = engine.throttleLocked,
             };
+            foreach (Propellant propellant in engine.propellants)
+                d.Ratios[propellant.name] = propellant.ratio;
             CenterOfThrustQuery q = new CenterOfThrustQuery();
             engine.OnCenterOfThrustQuery(q);
             d.ThrustPoint = V(q.pos);
