@@ -85,6 +85,29 @@ namespace KspBridge.Mod.Core
     }
 
     /// <summary>
+    /// Optional on an <see cref="IStepRun"/>: a step whose change to the vessel may need the game to be simulating its physics.
+    /// While it needs that and the plan's vessel is on rails, the step does not begin; during rails time warp it fails instead,
+    /// without Begin.
+    /// </summary>
+    public interface IPhysicsStep
+    {
+        /// <summary>
+        /// Asked every physics frame before the step begins; <paramref name="vessel"/> is the plan's vessel, null once it is
+        /// destroyed.
+        /// </summary>
+        bool NeedsPhysics(Vessel vessel);
+    }
+
+    /// <summary>What the description of every <see cref="IPhysicsStep"/> says about a vessel on rails.</summary>
+    public static class PhysicsStepText
+    {
+        public const string Rails =
+            "While the plan's vessel is on rails (get_flight time_warp.on_rails) this step does not start (no step_started, " +
+            "timeout_s not counted); it starts once the vessel is off rails. During rails time warp the step fails instead " +
+            "(step_failed) and changes nothing: release the warp first (set_time_warp rate 1).";
+    }
+
+    /// <summary>
     /// Optional on an <see cref="IStepRun"/>: a step that can put the game on rails. While it has, no plan of another vessel is
     /// accepted to start right away.
     /// </summary>

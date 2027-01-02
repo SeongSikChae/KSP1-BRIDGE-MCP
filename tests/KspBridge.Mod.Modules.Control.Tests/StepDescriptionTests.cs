@@ -33,5 +33,32 @@ namespace KspBridge.Mod.Modules.Control.Tests
             foreach (string description in new[] { stage.Replace(StageCooldown, ""), throttle, actionGroup, attitude, attitudeOff })
                 Assert.IsLessThan(0, description.IndexOf("active vessel", StringComparison.OrdinalIgnoreCase), description);
         }
+
+        [TestMethod]
+        public void PhysicsSteps_DescribeTheRailsWaitAndFailure()
+        {
+            EventLog events = new EventLog(() => 0);
+            string throttle = new ThrottleStepType(events).Describe();
+            string stage = new StageStepType(events).Describe();
+            string actionGroup = new ActionGroupStepType(events).Describe();
+            const string OnlySplittingGroups = "apply only to a group that has a part action splitting the vessel";
+            const string OtherGroups = "other groups run at once";
+
+            foreach (string description in new[] { throttle, stage, actionGroup })
+            {
+                StringAssert.Contains(description,
+                    "While the plan's vessel is on rails (get_flight time_warp.on_rails) this step does not start");
+                StringAssert.Contains(description, "timeout_s not counted");
+                StringAssert.Contains(description, "During rails time warp the step fails instead (step_failed)");
+                StringAssert.Contains(description, "set_time_warp rate 1");
+            }
+            StringAssert.Contains(actionGroup, OnlySplittingGroups);
+            StringAssert.Contains(actionGroup, OtherGroups);
+            foreach (string description in new[] { throttle, stage })
+            {
+                Assert.IsLessThan(0, description.IndexOf(OnlySplittingGroups, StringComparison.Ordinal), description);
+                Assert.IsLessThan(0, description.IndexOf(OtherGroups, StringComparison.Ordinal), description);
+            }
+        }
     }
 }

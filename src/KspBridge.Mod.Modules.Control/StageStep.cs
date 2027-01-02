@@ -23,15 +23,17 @@ namespace KspBridge.Mod.Modules.Control
                "same frame (event stage_activated). Fails the plan (step_failed) when no stage is left, when the game refuses staging " +
                "(only on the active vessel, where it cools down for about 0.6 s after each stage, so put a wait between two stage " +
                "steps there; a vessel that is not active has no cooldown), when no part of the stage was activated, or when the plan's " +
-               "vessel no longer exists.";
+               "vessel no longer exists. " + PhysicsStepText.Rails;
 
         public IStepRun Create(Dictionary<string, object> parameters) => new StageRun(events);
 
-        private sealed class StageRun : IStepRun
+        private sealed class StageRun : IStepRun, IPhysicsStep
         {
             private readonly EventLog events;
 
             public StageRun(EventLog events) => this.events = events;
+
+            public bool NeedsPhysics(Vessel vessel) => true;
 
             public void Begin(StepContext context)
             {

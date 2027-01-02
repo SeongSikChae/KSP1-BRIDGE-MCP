@@ -9,6 +9,7 @@ namespace KspBridge.Mod.Core.Tests
         public Vessel Vessel { get; set; }
         public bool Controllable { get; set; } = true;
         public double? OutOfRangeDistanceM { get; set; }
+        public bool OnRails { get; set; }
     }
 
     /// <summary>Vessels and the parts on them, moved and destroyed by the test. No game object is made.</summary>
@@ -20,6 +21,8 @@ namespace KspBridge.Mod.Core.Tests
         public FakePlanWorld() => Active = new FakePlanVessel { Id = 1, Name = "active" };
 
         public FakePlanVessel Active { get; set; }
+
+        public bool RailsWarp { get; set; }
 
         public FakePlanVessel AddVessel(string name, params uint[] partIds)
         {

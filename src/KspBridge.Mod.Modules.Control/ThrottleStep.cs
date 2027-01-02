@@ -25,11 +25,11 @@ namespace KspBridge.Mod.Modules.Control
                "sets the throttle itself while it runs and leaves it at 0 when it completes, and a dock step keeps it at 0, so a value " +
                "set before them does not carry over. Fails the plan " +
                "(step_failed) when the plan's vessel no longer exists or is not controllable (no working control source: no crew, " +
-               "power or signal); the failing step changes nothing.";
+               "power or signal); the failing step changes nothing. " + PhysicsStepText.Rails;
 
         public IStepRun Create(Dictionary<string, object> parameters) => new ThrottleRun(events, ControlArgs.Throttle(parameters));
 
-        private sealed class ThrottleRun : IStepRun
+        private sealed class ThrottleRun : IStepRun, IPhysicsStep
         {
             private readonly EventLog events;
             private readonly double value;
@@ -39,6 +39,8 @@ namespace KspBridge.Mod.Modules.Control
                 this.events = events;
                 this.value = value;
             }
+
+            public bool NeedsPhysics(Vessel vessel) => true;
 
             public void Begin(StepContext context)
             {

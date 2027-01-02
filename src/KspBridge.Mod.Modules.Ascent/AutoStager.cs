@@ -28,14 +28,14 @@ namespace KspBridge.Mod.Modules.Ascent
 
         /// <summary>A failure text when staging went wrong, otherwise null.</summary>
         public string Tick(double ut, StageReason reason, Vessel vessel)
-            => Tick(ut, reason, vessel.packed && vessel != FlightGlobals.ActiveVessel, vessel, StageActivator.ActivateNext);
+            => Tick(ut, reason, vessel.packed, vessel, StageActivator.ActivateNext);
 
-        /// <param name="onRailsAndInactive">
+        /// <param name="onRails">
         /// Staging waits until the vessel is off rails: nothing is activated and, as when the game refuses, nothing fails.
         /// </param>
-        internal string Tick<T>(double ut, StageReason reason, bool onRailsAndInactive, T vessel, Func<T, StageAttempt> activate)
+        internal string Tick<T>(double ut, StageReason reason, bool onRails, T vessel, Func<T, StageAttempt> activate)
         {
-            if (reason == StageReason.None || ut - last < SpacingS || onRailsAndInactive)
+            if (reason == StageReason.None || ut - last < SpacingS || onRails)
                 return null;
             StageAttempt attempt = activate(vessel);
             if (attempt.Stage.HasValue)

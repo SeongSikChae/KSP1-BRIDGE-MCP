@@ -28,6 +28,8 @@ namespace KspBridge.Mod.Core
             return Wrap(part.vessel);
         }
 
+        public bool RailsWarp => TimeWarp.WarpMode == TimeWarp.Modes.HIGH && TimeWarp.CurrentRate > TimeWarp.MaxPhysicsRate;
+
         private GamePlanVessel Wrap(Vessel vessel) => vessels.GetValue(vessel, v => new GamePlanVessel(v));
 
         private sealed class GamePlanVessel : IPlanVessel
@@ -66,6 +68,8 @@ namespace KspBridge.Mod.Core
             public Vessel Vessel => vessel != null ? vessel : null;
 
             public bool Controllable => vessel != null && vessel.IsControllable;
+
+            public bool OnRails => vessel != null && vessel.packed;
 
             public double? OutOfRangeDistanceM
             {

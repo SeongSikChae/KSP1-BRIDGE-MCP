@@ -36,13 +36,18 @@ namespace KspBridge.Mod.Core
     /// <summary>
     /// Runs submitted plans step by step on physics frames, one running plan per vessel: asks the guards, begins the step,
     /// applies its timeout, asks it to judge itself, and moves on or ends the plan. A plan with a start condition waits until
-    /// its parts have separated and its vessel is controllable. Keeps running regardless of the Planner (LLM) being slow or gone.
+    /// its parts have separated and its vessel is controllable. A step that needs physics is not begun while the plan's vessel
+    /// is on rails, and fails during rails time warp. Keeps running regardless of the Planner (LLM) being slow or gone.
     /// KSP-independent except through the injected clock/world/readiness, so the state machine is unit-tested.
     /// </summary>
     public sealed class Coordinator : ICoordinator
     {
         // How long the next step waits for the vessel the plan has just moved to to become controllable.
         private const double ControllableWaitS = 1;
+
+        private const string RailsWarpRefusal =
+            "the game is in rails time warp, so the step was not run; release the warp first (set_time_warp rate 1), then " +
+            "submit the plan again";
 
         private readonly StepRegistry registry;
         private readonly EventLog events;
@@ -414,7 +419,7 @@ namespace KspBridge.Mod.Core
                 if (step.Run is IActiveVesselStep activeOnly && activeOnly.RequiresActiveVessel
                     && !ReferenceEquals(plan.Vessel, world.Active))
                 {
-                    FailOnInactiveVessel(plan, step, ut);
+                    RefuseStep(plan, step, ut, "the plan's vessel is not the active vessel");
                     return;
                 }
 
@@ -424,6 +429,16 @@ namespace KspBridge.Mod.Core
                     if (plan.MovedUT.HasValue && !plan.Vessel.Controllable && ut - plan.MovedUT.Value < ControllableWaitS)
                         return;
                     plan.MovedUT = null;
+                    if (step.Run is IPhysicsStep physics && physics.NeedsPhysics(step.Context.Vessel))
+                    {
+                        if (world.RailsWarp)
+                        {
+                            RefuseStep(plan, step, ut, RailsWarpRefusal);
+                            return;
+                        }
+                        if (plan.Vessel.OnRails)
+                            return;
+                    }
                     MarkStarted(plan, step, ut);
                     step.Run.Begin(step.Context);
                     if (plan.Phase == PlanPhase.Ended)
@@ -467,7 +482,8 @@ namespace KspBridge.Mod.Core
             events.Add("step_started", plan.Id, new Dictionary<string, object> { ["index"] = plan.StepIndex, ["type"] = step.Type });
         }
 
-        private void FailOnInactiveVessel(Plan plan, PlanStep step, double ut)
+        /// <summary>Fails a step that must not act on the vessel; one that has not begun gets no Begin.</summary>
+        private void RefuseStep(Plan plan, PlanStep step, double ut, string message)
         {
             if (!step.Begun)
             {
@@ -477,7 +493,7 @@ namespace KspBridge.Mod.Core
                 step.State = "failed";
                 step.EndUT = ut;
             }
-            FailStep(plan, step, "the plan's vessel is not the active vessel");
+            FailStep(plan, step, message);
         }
 
         private Dictionary<string, object> AbortPlans(List<Plan> ending, Plan representative, string reason, string detail)

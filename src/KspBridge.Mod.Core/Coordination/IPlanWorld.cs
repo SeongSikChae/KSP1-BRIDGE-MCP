@@ -8,6 +8,9 @@ namespace KspBridge.Mod.Core
 
         /// <summary>The loaded vessel that has the part; null when there is none.</summary>
         IPlanVessel FindByPart(uint partId);
+
+        /// <summary>The game is in rails time warp.</summary>
+        bool RailsWarp { get; }
     }
 
     /// <summary>One vessel object, with one instance per object: two are the same vessel only when they are the same reference.</summary>
@@ -23,6 +26,9 @@ namespace KspBridge.Mod.Core
         Vessel Vessel { get; }
 
         bool Controllable { get; }
+
+        /// <summary>The vessel is out of the game's physics simulation; false once it is destroyed.</summary>
+        bool OnRails { get; }
 
         /// <summary>Distance to the active vessel (m) when this vessel is out of physics range, otherwise null.</summary>
         double? OutOfRangeDistanceM { get; }

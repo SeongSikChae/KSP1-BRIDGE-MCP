@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_01 레일 위에서 기체를 바꾸는 단계 미루기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_01 레일 위에서 기체를 바꾸는 단계 미루기</h1>
+
+<div class="summary">
+  <p><strong>여섯 기준이 모두 통과했다. 게임에서 레일 위에 있을 때 낸 <code>throttle</code> → <code>stage</code> 계획은 레일에서 내려온 뒤 시작해 기체가 발사대를 떠났다.</strong></p>
+  <p class="counts"><span class="pass">통과 6</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2027-01-02</td></tr>
+  <tr><th>확인한 커밋</th><td>483c7ad + 작업 트리(커밋되지 않은 구현)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A1</td><td>발사 장면 직후 레일 위에서 낸 <code>throttle</code>·<code>stage</code> 계획이 완료되고, 스로틀이 남고 추력이 나 기체가 발사대를 떠난다</td><td class="pass">통과</td><td>실제 MCP 호출. 계획을 낸 시각이 <code>Unpacking ComSat Lx</code>보다 1.74초 앞이었고 첫 <code>step_started</code>는 0.025초 뒤였다. 계획은 <code>completed</code>, 끝난 뒤 스로틀 1·추력 170.8 kN·상황 <code>FLYING</code>이었다.</td></tr>
+  <tr><td>R02-A2</td><td>레일 위(가속 없음)인 동안 물리가 필요한 단계는 시작하지 않고 시간 초과도 없으며, 내려오면 시작한다</td><td class="pass">통과</td><td>명령 1은 실패 0·통과 203, 명령 2는 실패 0·통과 346, 명령 4는 1줄이었다. 대상 시험 4건(앞 단계 수 0·1 × 활성·비활성 기체)과 <code>PhysicsStepTests</code> 11건이 통과했다.</td></tr>
+  <tr><td>R02-A3</td><td>분리가 걸리지 않은 그룹과 물리가 필요 없는 단계는 레일 위에서도 바로 시작한다</td><td class="pass">통과</td><td>명령 1·2가 위와 같고 대상 시험(레일 가속 거짓·참 2건, 분리가 아닌 액션 2건)이 통과했다. 명령 6은 태스크가 적은 다섯 파일뿐이었다.</td></tr>
+  <tr><td>R02-A4</td><td>레일 가속이면 단계가 아무것도 바꾸지 않고 <code>step_failed</code>로 끝나며 이유와 푸는 방법을 읽을 수 있다</td><td class="pass">통과</td><td>명령 1이 위와 같고 명령 5는 1줄이었다. 대상 시험 2건(처음부터 가속, 기다리던 중 가속)이 <code>Begin</code> 0번과 이유 문구를 단정하며 통과했다.</td></tr>
+  <tr><td>R02-A5</td><td>레일 위인 동안 자동 단 분리가 작동하지도 실패하지도 않고, 내려온 뒤에는 작동한다</td><td class="pass">통과</td><td>명령 3은 실패 0·통과 91, 명령 7은 경고 0·오류 0이었다. 두 대상 시험이 통과했다.</td></tr>
+  <tr><td>R02-A6</td><td>세 단계 설명에서 기다림과 실패를 읽을 수 있고 어긋나는 문장이 없다</td><td class="pass">통과</td><td>명령 2가 실패 0이었다. 새 Mod 세대에서 <code>list_step_types</code>로 세 설명 전문을 읽어, 요구한 내용이 있고 붙인 문장과 어긋나는 문장이 없음을 확인했다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details open>
+  <summary><b>검증 명령 1~7</b> 저장소 최상위 폴더에서 커밋하기 전에 실행</summary>
+  <ol>
+    <li><code>dotnet test tests/KspBridge.Mod.Core.Tests</code>: 종료 0, 실패 0·통과 203·건너뜀 0.</li>
+    <li><code>dotnet test tests/KspBridge.Mod.Modules.Control.Tests</code>: 종료 0, 실패 0·통과 346·건너뜀 0.</li>
+    <li><code>dotnet test tests/KspBridge.Mod.Modules.Ascent.Tests</code>: 종료 0, 실패 0·통과 91·건너뜀 0.</li>
+    <li><code>OnRails</code> 줄 <code>git grep</code>: <code>GamePlanWorld.cs</code> 1줄, 종료 0.</li>
+    <li>레일 가속 판정 줄 <code>git grep</code>: <code>GamePlanWorld.cs</code> 1줄, 종료 0.</li>
+    <li><code>git grep -lw IPhysicsStep -- src</code>: <code>Coordinator.cs</code>, <code>ModuleApi.cs</code>, <code>ActionGroupStep.cs</code>, <code>StageStep.cs</code>, <code>ThrottleStep.cs</code> 다섯, 종료 0.</li>
+    <li><code>dotnet build KspBridge.slnx</code>: 종료 0, 경고 0·오류 0. 증분 빌드가 경고를 가릴 수 있어 <code>--no-incremental</code>로도 돌렸고 같았다.</li>
+  </ol>
+  <p>표가 이름으로 든 시험 메서드가 실제로 돌았는지 <code>--filter</code>로 따로 실행했다. Core 8건, Control 12건, Ascent 2건이 모두 통과했다.</p>
+</details>
+<details open>
+  <summary><b>R02-A1</b> 게임 확인</summary>
+  <p><code>dotnet publish src/KspBridge.Mod.Core</code>(종료 0) 뒤 <code>get_status</code>의 Mod 세대가 8에서 9로 바뀌고 <code>mod_logic</code>이 <code>0.1.366.10821</code>에서 <code>0.1.366.14644</code>가 됐다. 시작할 때 게임이 우주 센터여서 절차 1번의 저장은 해당하지 않았다. <code>debug_launch</code>(<code>ComSat Lx</code>) → <code>wait_ready</code> → <code>submit_plan</code>(<code>throttle</code> 1 → <code>stage</code> → <code>wait</code> 5초)을 두 번 했다. 이벤트 시각은 UTC이고 <code>KSP.log</code>는 현지 시각(UTC+9)이라 현지 시각으로 맞춰 적는다.</p>
+  <ul>
+    <li>1차(계획 66): <code>plan_submitted</code> 17:08:41.151, <code>Unpacking</code> 17:08:40.319. 계획이 0.83초 늦어 전제가 성립하지 않았다. 판정에 쓰지 않고 절차 5번대로 다시 했다.</li>
+    <li>2차(계획 67): <code>plan_submitted</code> 17:09:49.782, <code>Unpacking ComSat Lx</code> 17:09:51.526, 첫 <code>step_started</code>(<code>throttle</code>) 17:09:51.551. <code>stage_activated</code>는 스테이지 3, <code>plan_completed</code>의 종료 이유는 <code>completed</code>였다.</li>
+    <li>2차가 끝난 뒤 <code>get_flight</code>: 스로틀 1, 추력 170.8 kN, 상황 <code>FLYING</code>, 수직 속도 97.7 m/s, <code>on_rails</code> 거짓.</li>
+  </ul>
+  <p>2차에서는 응답 사이의 지연을 없애려고 <code>wait_ready</code>와 <code>submit_plan</code>을 한 번에 이어 호출했다. 부른 도구와 순서는 태스크와 같다.</p>
+</details>
+<details>
+  <summary><b>R02-A2·A3·A4</b> 코어와 세 단계</summary>
+  <p>바뀐 <code>Coordinator.Advance</code>, <code>ThrottleStep.cs</code>·<code>StageStep.cs</code>·<code>ActionGroupStep.cs</code>, <code>SplitActionRule.cs</code>와 시험 본문을 읽었다. <code>SplitActionRule</code>이 <code>BaseAction.CreateActionList</code>에 넘기는 인자(<code>set</code>, <code>setDefault</code>, 마지막 <code>true</code>)는 태스크 단계 2의 2와 같고, 분리 액션의 목록은 <code>R02</code> 전제 1과 같다.</p>
+</details>
+<details>
+  <summary><b>R02-A5</b> 자동 단 분리</summary>
+  <p><code>PublicTick_PostponesStagingOfAnyVesselOnRails</code>는 <code>packed</code>인 부품 없는 기체에서 공개 <code>Tick</code>이 <code>null</code>·작동 0회·이벤트 0건이고, <code>packed</code>를 끄면 작동을 시도해 <code>no stages left</code> 실패가 나는지 단정한다. 공개 <code>Tick</code>은 <code>vessel.packed</code>만 넘기고 활성 기체를 읽지 않는다.</p>
+</details>
+<details>
+  <summary><b>R02-A6</b> 설명 문장</summary>
+  <p><code>throttle</code>·<code>stage</code>·<code>action_group</code>의 설명 끝에는 레일 위의 기다림(<code>step_started</code> 없음, <code>timeout_s</code>를 세지 않음)과 레일 가속의 실패(<code>step_failed</code>, <code>set_time_warp rate 1</code>)가 있고, <code>action_group</code>은 그 두 문장이 분리가 걸린 그룹에만 해당한다고 적는다.</p>
+  <p>원래 문장 "Completes on the same frame"은 단계가 시작한 프레임에 완료된다는 뜻으로 읽혀 기다림과 어긋나지 않는다. 2차 게임 확인에서도 <code>throttle</code>과 <code>stage</code>의 시작과 완료가 같은 UT였다. <code>throttle</code> 설명의 "계획이 <code>step_failed</code>로 끝나면 스로틀을 0으로 한다"는 계획이 끝날 때의 일이고, 붙인 "아무것도 바꾸지 않는다"는 실패한 단계 자신의 일이라 어긋나지 않는다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>게임에서는 <code>R02-A1</code>의 경우만 보았다. 레일 가속 중의 실패, 분리가 걸린 <code>action_group</code>의 기다림, 자동 단 분리의 미룸은 태스크가 정한 대로 단위 테스트로만 판정했다.</li>
+  <li>추가 액션 그룹 설정을 켠 경우의 세트 선택은 시험하지 않았다(태스크 "위험").</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, .NET SDK 11.0.101, 시험 대상 <code>net472</code>, KSP 1.12.5. 게임 확인은 <code>mcp__kspbridge__*</code> 도구 호출로 했고 로그는 <code>&lt;KspDir&gt;/KSP.log</code>를 읽었다.</li>
+    <li>게임에는 이번에 게시한 Mod 세대 9가 설치돼 있다. 추적하지 않는 <code>KspBridge.Mod.Modules.Recovery</code>도 함께 게시됐다.</li>
+    <li>발사 두 번 뒤 각각 저장 <code>rails-diag-20270102-before</code>를 불러 우주 센터로 나갔다. 끝난 뒤 기체 목록은 발사 전과 같은 11개(같은 id)다. 게임 시각(UT)은 그 저장 시각으로 되감겼다. 저장 파일과 기체는 지우지 않았다.</li>
+    <li>시험·빌드 산출물(<code>bin</code>·<code>obj</code>)이 남았다(git 추적 대상 아님).</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

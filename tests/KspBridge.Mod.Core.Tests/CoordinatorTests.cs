@@ -16,6 +16,7 @@ namespace KspBridge.Mod.Core.Tests
         private Coordinator coordinator;
         private readonly List<string> ended = new List<string>();
         private int started;
+        private readonly PhysicsStepType physicsSteps = new PhysicsStepType();
 
         [TestInitialize]
         public void Init()
@@ -24,6 +25,7 @@ namespace KspBridge.Mod.Core.Tests
             registry.Add(new FakeStepType());
             registry.Add(new ProgressStepType());
             registry.Add(new ScopeStepType());
+            registry.Add(physicsSteps);
             ScopeStepType.Reset();
             events = new EventLog(() => ut);
             coordinator = new Coordinator(registry, events, () => ut, world, () => block, () => session);
@@ -570,6 +572,81 @@ namespace KspBridge.Mod.Core.Tests
             Assert.ThrowsExactly<System.InvalidOperationException>(() => scope.AtEnd("x", r => { }));
         }
 
+        [TestMethod]
+        [DataRow(0, false)]
+        [DataRow(1, false)]
+        [DataRow(0, true)]
+        [DataRow(1, true)]
+        public void PhysicsStep_WhileOnRails_WaitsWithoutStartOrTimeout_ThenStarts(int stepsBefore, bool otherVessel)
+        {
+            const uint partId = 100;
+            FakePlanVessel planVessel = otherVessel ? world.AddVessel("other", partId) : world.Active;
+            planVessel.Vessel = new Vessel();
+            planVessel.OnRails = true;
+            List<string> steps = Enumerable.Repeat(Step(0.1), stepsBefore).ToList();
+            steps.Add(PhysicsStep(extra: ",\"timeout_s\":1"));
+            coordinator.Submit(ProbeStepType.Plan(otherVessel ? partId : (uint?)null, null, steps.ToArray()), replace: false);
+
+            Run(5);
+
+            Assert.IsTrue(coordinator.Running);
+            Assert.AreEqual(stepsBefore, EventTypes().Count(t => t == "step_started"));
+            Assert.AreEqual(0, physicsSteps.Begins);
+            Assert.AreNotEqual(0, physicsSteps.AskedVessels.Count);
+            foreach (Vessel asked in physicsSteps.AskedVessels)
+                Assert.AreSame(planVessel.Vessel, asked);
+
+            planVessel.OnRails = false;
+            Frame();
+
+            Assert.AreEqual(1, physicsSteps.Begins);
+            Assert.AreEqual(EndReasons.Completed, coordinator.LastSummary["end_reason"]);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void StepThatNeedsNoPhysics_OnRails_StartsAtOnce(bool railsWarp)
+        {
+            world.Active.OnRails = true;
+            world.RailsWarp = railsWarp;
+            coordinator.Submit(Plan(Step(0), PhysicsStep(needs: false)), replace: false);
+
+            Frame();
+            Frame();
+
+            Assert.AreEqual(1, physicsSteps.Begins);
+            Assert.AreEqual(EndReasons.Completed, coordinator.LastSummary["end_reason"]);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void PhysicsStep_InRailsWarp_FailsWithoutBegin(bool warpStartsWhileWaiting)
+        {
+            world.Active.OnRails = true;
+            world.RailsWarp = !warpStartsWhileWaiting;
+            coordinator.Submit(Plan(PhysicsStep(), PhysicsStep()), replace: false);
+            if (warpStartsWhileWaiting)
+            {
+                Run(1);
+                Assert.IsTrue(coordinator.Running);
+                world.RailsWarp = true;
+            }
+
+            Frame();
+
+            Assert.AreEqual(EndReasons.StepFailed, coordinator.LastSummary["end_reason"]);
+            string detail = (string)coordinator.LastSummary["end_detail"];
+            StringAssert.Contains(detail, "step 0 (physics): ");
+            StringAssert.Contains(detail, "rails time warp");
+            StringAssert.Contains(detail, "set_time_warp");
+            Assert.AreEqual(0, physicsSteps.Begins);
+            Dictionary<string, object> first = (Dictionary<string, object>)((List<object>)coordinator.LastSummary["steps"])[0];
+            Assert.AreEqual("failed", first["state"]);
+            Assert.AreEqual(1, EventTypes().Count(t => t == "step_started"));
+        }
+
         private void Frame()
         {
             ut += 0.02;
@@ -577,6 +654,9 @@ namespace KspBridge.Mod.Core.Tests
         }
 
         private static string ScopeStep() => "{\"type\":\"scope\"}";
+
+        private static string PhysicsStep(bool needs = true, string extra = "")
+            => "{\"type\":\"physics\",\"params\":{\"needs\":" + (needs ? "true" : "false") + "}" + extra + "}";
 
         private string[] HoldReleases() => events.Since(0, 1000).Where(e => (string)e["type"] == "hold_released")
             .Select(e => (Dictionary<string, object>)e["data"])
@@ -631,6 +711,49 @@ namespace KspBridge.Mod.Core.Tests
             public StepResult Judge(StepContext context) => ScopeStepType.Finish ? StepResult.Done : StepResult.Running;
 
             public void Control(FlightCtrlState state, StepContext context) => ScopeStepType.OnControl?.Invoke();
+
+            public void End(string reason)
+            {
+            }
+        }
+
+        /// <summary>Records what its runs were asked and how often one began; a run completes on the frame it begins.</summary>
+        private sealed class PhysicsStepType : IStepType
+        {
+            public int Begins;
+            public readonly List<Vessel> AskedVessels = new List<Vessel>();
+
+            public string Name => "physics";
+
+            public string Describe() => "test step that needs physics";
+
+            public IStepRun Create(Dictionary<string, object> parameters) => new PhysicsRun(this, parameters.Bool("needs", true));
+        }
+
+        private sealed class PhysicsRun : IStepRun, IPhysicsStep
+        {
+            private readonly PhysicsStepType type;
+            private readonly bool needs;
+
+            public PhysicsRun(PhysicsStepType type, bool needs)
+            {
+                this.type = type;
+                this.needs = needs;
+            }
+
+            public bool NeedsPhysics(Vessel vessel)
+            {
+                type.AskedVessels.Add(vessel);
+                return needs;
+            }
+
+            public void Begin(StepContext context) => type.Begins++;
+
+            public StepResult Judge(StepContext context) => StepResult.Done;
+
+            public void Control(FlightCtrlState state, StepContext context)
+            {
+            }
 
             public void End(string reason)
             {

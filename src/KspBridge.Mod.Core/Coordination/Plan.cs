@@ -148,8 +148,8 @@ namespace KspBridge.Mod.Core
 
     /// <summary>
     /// Progress values of a running plan (get_plan current, submit responses). Step values are null while the current step has
-    /// not begun (right after submit, and between steps until the next physics frame). A step's progress report never affects
-    /// the plan: an exception is shown as step_progress_error (hold_error for the hold).
+    /// not begun (right after submit, between steps until the next physics frame, and while its start is put off). A step's
+    /// progress report never affects the plan: an exception is shown as step_progress_error (hold_error for the hold).
     /// </summary>
     internal static class PlanProgress
     {

@@ -22,11 +22,14 @@ namespace KspBridge.Mod.Modules.Control
             => "Set or toggle an action group. params.group (required): \"1\"..\"10\" (or a number), gear, light, brakes, abort, sas, rcs. " +
                "params.state (required): on, off, toggle. Completes on the same frame (event action_group_changed with the state after " +
                "the change). Turning sas on releases a held attitude first. Fails the plan (step_failed) when sas is to be turned on but " +
-               "the vessel has no usable SAS, or when the plan's vessel no longer exists.";
+               "the vessel has no usable SAS, or when the plan's vessel no longer exists. " +
+               "The next two sentences apply only to a group that has a part action splitting the vessel bound to it (decouple, " +
+               "undock, release a grapple or a launch clamp, leave a seat); other groups run at once, on rails or not. " +
+               PhysicsStepText.Rails;
 
         public IStepRun Create(Dictionary<string, object> parameters) => new GroupRun(events, ControlArgs.ActionGroup(parameters));
 
-        private sealed class GroupRun : IStepRun
+        private sealed class GroupRun : IStepRun, IPhysicsStep
         {
             private readonly EventLog events;
             private readonly ActionGroupArgs args;
@@ -36,6 +39,8 @@ namespace KspBridge.Mod.Modules.Control
                 this.events = events;
                 this.args = args;
             }
+
+            public bool NeedsPhysics(Vessel vessel) => !(vessel is null) && SplitActionRule.SplitsVessel(vessel, args.Group);
 
             public void Begin(StepContext context)
             {
