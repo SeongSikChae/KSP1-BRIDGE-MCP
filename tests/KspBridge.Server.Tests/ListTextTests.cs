@@ -232,6 +232,15 @@ public sealed class ListTextTests
     }
 
     [TestMethod]
+    public void FlightFields_ReferenceIsTheLargerOfLastActivatedAndNext()
+    {
+        Assert.AreEqual(
+            "Field of stage: number of the reference stage, the larger of last_activated and next, or the one of them that is " +
+            "not null; delta_v_mps, delta_v_vac_mps, burn_time_s and twr in stage are the values of this stage.",
+            FlightFields()["reference"]);
+    }
+
+    [TestMethod]
     public void NoListItemKeepsTheSingleActivePlanWording()
     {
         (string Tool, string Name, string Description)[] items =

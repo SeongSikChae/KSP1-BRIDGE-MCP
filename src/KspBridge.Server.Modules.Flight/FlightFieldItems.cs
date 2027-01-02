@@ -114,8 +114,8 @@ namespace KspBridge.Server.Modules.Flight
                 "on the vessel)."),
             new("next", Stage + "number of the stage that fires on the next staging; null when nothing is left to fire."),
             new("reference",
-                Stage + "number of the reference stage, which is last_activated, else next; delta_v_mps, delta_v_vac_mps, " +
-                "burn_time_s and twr in stage are the values of this stage."),
+                Stage + "number of the reference stage, the larger of last_activated and next, or the one of them that is " +
+                "not null; delta_v_mps, delta_v_vac_mps, burn_time_s and twr in stage are the values of this stage."),
             new("delta_v_mps",
                 StageAndStages + "delta-v of the reference stage here, where the vessel is, in m/s, from the game's " +
                 "delta-v calculator; " + NotReady + " In each entry of stages: that stage's delta-v here, in m/s."),

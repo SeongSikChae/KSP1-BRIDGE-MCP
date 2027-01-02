@@ -87,5 +87,24 @@ namespace KspBridge.Mod.Modules.Flight.Tests
             Assert.IsNull(r.Next);
             Assert.IsNull(r.Reference);
         }
+
+        [TestMethod]
+        public void DockedBelowTheCurrentStage_LastActivatedIsTheHighestFiredNumber()
+        {
+            // Docking sets currentStage to the highest part number + 1, a number no part has.
+            StageRefResult r = StageRef.Judge(3, new[] { Fired(2), Fired(0), Idle(1) });
+            Assert.AreEqual(2, r.LastActivated);
+            Assert.AreEqual(1, r.Next);
+            Assert.AreEqual(2, r.Reference);
+        }
+
+        [TestMethod]
+        public void DockedWithFiredNumbersBelowIdleOnes_ReferenceIsNext()
+        {
+            StageRefResult r = StageRef.Judge(2, new[] { Fired(0), Fired(0), Idle(1), Idle(0) });
+            Assert.AreEqual(0, r.LastActivated);
+            Assert.AreEqual(1, r.Next);
+            Assert.AreEqual(1, r.Reference);
+        }
     }
 }

@@ -260,6 +260,28 @@ namespace KspBridge.Mod.Modules.Flight.Tests
         }
 
         [TestMethod]
+        [DataRow(0, 1, 1, 1200.0)]
+        [DataRow(2, 1, 2, 2000.0)]
+        public void Stage_Values_AreThoseOfTheReferenceStagesTableEntry(int fired, int idle, int reference, double deltaV)
+        {
+            FlightData d = Pad();
+            d.CurrentStage = 2;
+            d.StagedParts = new List<StagedPart> { new StagedPart(fired, true), new StagedPart(idle, false) };
+
+            Dictionary<string, object> a = FlightReport.Build(d, FlightInclude.Stages);
+            Dictionary<string, object> s = Obj(a, "stage");
+
+            Assert.AreEqual(fired, s["last_activated"]);
+            Assert.AreEqual(reference, s["reference"]);
+            Assert.AreEqual(deltaV, (double)s["delta_v_mps"], 1e-9);
+            Dictionary<string, object> entry = ((List<object>)a["stages"])
+                .Cast<Dictionary<string, object>>()
+                .Single(e => (int)e["stage"] == reference);
+            foreach (string key in new[] { "delta_v_mps", "delta_v_vac_mps", "burn_time_s", "twr" })
+                Assert.AreEqual(s[key], entry[key], key);
+        }
+
+        [TestMethod]
         public void CalculatorNotReady_DeltaVIsNullWithReason_RestIsNormal()
         {
             FlightData d = Pad();

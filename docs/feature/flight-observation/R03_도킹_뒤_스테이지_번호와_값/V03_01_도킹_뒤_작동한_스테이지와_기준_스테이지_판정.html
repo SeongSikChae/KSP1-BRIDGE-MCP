@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V03_01 도킹 뒤 작동한 스테이지와 기준 스테이지 판정</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V03_01 도킹 뒤 작동한 스테이지와 기준 스테이지 판정</h1>
+
+<div class="summary">
+  <p><strong>도킹하거나 도킹을 푼 기체의 스테이지 번호와 기준 스테이지 값에 관한 수용 기준 6개가 모두 통과했다.</strong></p>
+  <p class="counts"><span class="pass">통과 6</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T03_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2027-01-03</td></tr>
+  <tr><th>확인한 커밋</th><td>bd504fe + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R03-A1</td><td>지금 스테이지가 작동한 부품의 가장 큰 번호보다 클 때 <code>last_activated</code>가 그 가장 큰 번호다.</td><td class="pass">통과</td><td>명령 F에서 69건 통과, 실패 0. 도킹 시험 둘의 <code>last_activated</code>가 2와 0이고, 응답 시험의 (0, 1) 경우에서 0이었다.</td></tr>
+  <tr><td>R03-A2</td><td>지금 스테이지가 작동한 부품의 가장 큰 번호와 같거나 작을 때 <code>last_activated</code>가 지금 스테이지다.</td><td class="pass">통과</td><td>명령 F의 시험 셋이 통과했다. 값은 4(같음), 0(같음), 2(작동한 번호 3보다 작음)이다.</td></tr>
+  <tr><td>R03-A3</td><td><code>reference</code>가 <code>last_activated</code>와 <code>next</code> 가운데 큰 쪽이고, 하나가 <code>null</code>이면 나머지 하나다.</td><td class="pass">통과</td><td>명령 F의 시험 다섯이 통과했다. 값은 차례로 4, 1, 4, 0, <code>null</code>이다.</td></tr>
+  <tr><td>R03-A4</td><td><code>stage</code>의 Δv·진공 Δv·연소 시간·TWR이 <code>stages</code>의 <code>reference</code> 번호 항목과 같다.</td><td class="pass">통과</td><td>명령 F에서 두 경우가 통과했다. <code>reference</code> 1(Δv 1200)과 2(Δv 2000)에서 네 값이 그 번호 항목과 같았다.</td></tr>
+  <tr><td>R03-A5</td><td>같은 입력에서 계측 표본의 <code>stage</code>를 정하는 판정과 <code>last_activated</code>를 정하는 판정이 같은 값을 낸다.</td><td class="pass">통과</td><td>절차 S에서 첫 명령은 출력이 없었고, 둘째 명령에서 두 경로가 같은 <code>StageRef.Judge</code>를 같은 모양의 입력으로 부름을 보았다.</td></tr>
+  <tr><td>R03-A6</td><td><code>list_flight_fields</code>의 <code>reference</code> 설명이 새 고르기 규칙을 적는다.</td><td class="pass">통과</td><td>명령 L에서 7건 통과, 실패 0. 설명 전체가 태스크의 문장과 같은지 보는 시험이 통과했다(직접 호출, MCP 검증 아님).</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R03-A1</b> 지금 스테이지가 더 클 때의 <code>last_activated</code></summary>
+  <p>명령 F: <code>dotnet test tests/KspBridge.Mod.Modules.Flight.Tests</code>(끝 코드 0, 통과 69, 실패 0). 시험 이름별 결과는 같은 명령에 trx 기록 옵션만 더해 한 번 더 돌려 확인했다.</p>
+  <p>통과로 확인한 시험: <code>DockedBelowTheCurrentStage_LastActivatedIsTheHighestFiredNumber</code>(지금 스테이지 3, 기대 2), <code>DockedWithFiredNumbersBelowIdleOnes_ReferenceIsNext</code>(지금 스테이지 2, 기대 0), <code>Stage_Values_AreThoseOfTheReferenceStagesTableEntry(0,1,1,1200)</code>(응답의 <code>last_activated</code> 0).</p>
+</details>
+<details>
+  <summary><b>R03-A2</b> 지금 스테이지가 같거나 작을 때의 <code>last_activated</code></summary>
+  <p>명령 F의 결과에서 <code>IgnitedOnThePad_HeldByClamps_LastActivatedIsCurrentStage</code>(4), <code>LastStageFired_NoNext</code>(0), <code>BoostersDropped_EarlierEngineStillBurning_StageRemains</code>(2, 작동한 부품의 번호는 3)가 통과했다.</p>
+</details>
+<details>
+  <summary><b>R03-A3</b> <code>reference</code> 고르기</summary>
+  <p>명령 F의 결과에서 <code>IgnitedOnThePad_…</code>(4, <code>last_activated</code>가 큼), <code>DockedWithFiredNumbersBelowIdleOnes_ReferenceIsNext</code>(1, <code>next</code>가 큼), <code>BeforeLaunch_NoLastActivated_NextIsHighestStage</code>(4, <code>last_activated</code>가 <code>null</code>), <code>LastStageFired_NoNext</code>(0, <code>next</code>가 <code>null</code>), <code>NoStagedParts_NothingToShow</code>(<code>null</code>)가 통과했다.</p>
+</details>
+<details>
+  <summary><b>R03-A4</b> 기준 스테이지의 값</summary>
+  <p>명령 F의 결과에서 <code>Stage_Values_AreThoseOfTheReferenceStagesTableEntry</code>의 두 경우 <code>(0,1,1,1200)</code>과 <code>(2,1,2,2000)</code>이 통과했다. 시험은 <code>include</code> <code>stages</code>로 만든 응답에서 번호가 <code>reference</code>인 항목 하나를 골라 <code>delta_v_mps</code>, <code>delta_v_vac_mps</code>, <code>burn_time_s</code>, <code>twr</code>을 <code>stage</code>의 값과 견준다.</p>
+</details>
+<details>
+  <summary><b>R03-A5</b> 계측과 <code>get_flight</code>의 판정</summary>
+  <p>절차 S의 두 명령을 그대로 실행했다(커밋 <code>1ef1959</code> 있음, 판정 자체인 R03-A1~R03-A3 통과).</p>
+  <ul>
+    <li><code>git diff 1ef1959 --stat -- …</code>: 출력 없음, 끝 코드 0.</li>
+    <li><code>StageRef.Judge</code> 호출: <code>FlightReport.cs</code> 175행·206행의 <code>(d.CurrentStage, d.StagedParts)</code> 둘, <code>SampleReader.cs</code> 61행의 <code>Stage = StageRef.Judge(v.currentStage, staged).LastActivated</code> 하나.</li>
+    <li><code>FlightSnapshot.cs</code>의 <code>CurrentStage = v.currentStage</code>, <code>FlightReport.cs</code>의 <code>["last_activated"] = stage.LastActivated</code>가 있다.</li>
+    <li>두 파일에 <code>if (IsStaged(p))</code> 바로 아래 줄의 <code>new StagedPart(…)</code>가 하나씩 있고, <code>diff</code>로 견준 괄호 안과 <code>hasStagingIcon</code> 줄이 글자까지 같았다.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R03-A6</b> <code>reference</code> 설명 문장</summary>
+  <p>명령 L: <code>dotnet test tests/KspBridge.Server.Tests --filter "FullyQualifiedName~ListTextTests"</code>에 trx 기록 옵션만 더해 실행했다(끝 코드 0, 통과 7, 실패 0). <code>FlightFields_ReferenceIsTheLargerOfLastActivatedAndNext</code>가 통과했다. 항목의 문장을 단위 시험으로 본 것이며 MCP 도구가 동작한다는 판정이 아니다(직접 호출, MCP 검증 아님).</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>명령 F (비행 모듈 시험)</td><td>10초</td><td>끝 코드 0, 69건 통과, 실패 0</td></tr>
+  <tr><td>명령 L (<code>ListTextTests</code>)</td><td>9초</td><td>끝 코드 0, 7건 통과, 실패 0</td></tr>
+  <tr><td>회귀: <code>dotnet test tests/KspBridge.Mod.Modules.Measure.Tests</code></td><td>11초</td><td>끝 코드 0, 49건 통과, 실패 0</td></tr>
+  <tr><td>회귀: <code>dotnet test tests/KspBridge.Mod.Modules.Control.Tests</code></td><td>10초</td><td>끝 코드 0, 346건 통과, 실패 0</td></tr>
+  <tr><td><code>dotnet build KspBridge.slnx</code></td><td>4초</td><td>끝 코드 0, 경고 0, 오류 0</td></tr>
+  <tr><td><code>dotnet build KspBridge.slnx --no-incremental</code> (전체 다시 컴파일)</td><td>9초</td><td>끝 코드 0, 경고 0, 오류 0</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, .NET SDK 11.0.101, 저장소 최상위에서 실행. 게임은 띄우지 않았고 게시(<code>dotnet publish</code>)도 하지 않았다.</li>
+    <li>시험 이름을 확인한 trx 파일은 저장소 밖 임시 폴더에만 두었다. 소스와 시험 코드는 고치지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
