@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V07_01 공기를 쓰는 엔진의 진공 추력 0</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V07_01 공기를 쓰는 엔진의 진공 추력 0</h1>
+
+<div class="summary">
+  <p><strong>부품 목록은 공기를 쓰는 엔진의 진공 추력을 0으로 내고, 그 밖의 값은 전과 같다. 이 검증에서는 게시하지 않았지만, 점검 모듈 게시(assembly-check/T02_01의 검증) 때 이 변경도 게임에 함께 올라갔다. 게임에서 <code>editor_list_parts</code>를 불러 확인한 것은 아니다.</strong></p>
+  <p class="counts"><span class="pass">통과 3</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T07_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2027-01-03</td></tr>
+  <tr><th>확인한 커밋</th><td>2a5993e + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+  <tr><th>검증 경로</th><td>직접 확인, MCP 검증 아님</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R07-A1</td><td>추진제에 <code>IntakeAir</code>가 있는 부품은 모두 <code>thrust_vac_kn</code>이 0이다. 두 방식 엔진도 같다.</td><td class="pass">통과</td><td>명령 E가 실패 0, 통과 192였고, 그 안의 시험이 <code>IntakeAir</code>를 쓰는 입력에서 진공 추력 0을 본다. 절차 S로 <code>PartCatalog.Engine</code>이 두 추력을 그 규칙에서 받는 것을 보았다. 검증 경로: 직접 확인, MCP 검증 아님.</td></tr>
+  <tr><td>R07-A2</td><td>추진제에 <code>IntakeAir</code>가 없는 부품의 <code>thrust_vac_kn</code>은 엔진의 <code>maxThrust</code>이다.</td><td class="pass">통과</td><td>명령 E의 시험에서 <code>maxThrust</code> 200을 넣은 로켓 추진제 입력의 진공 추력이 200이었다. 절차 S의 결과는 R07-A1과 같다. 검증 경로: 직접 확인, MCP 검증 아님.</td></tr>
+  <tr><td>R07-A3</td><td>공기를 쓰는 부품의 <code>thrust_asl_kn</code>은 <code>maxThrust</code> × 1기압 비추력 / 진공 비추력이고, <code>isp_vac_s</code>·<code>isp_asl_s</code>는 비추력 곡선의 진공·1기압 값이다.</td><td class="pass">통과</td><td>명령 E의 시험에서 해수면 추력이 84(= 105 × 3200 / 4000)였다. 절차 S에서 비추력을 읽는 줄과 <code>isp_vac_s</code>, <code>isp_asl_s</code>를 내는 줄은 바뀌지 않았다. 검증 경로: 직접 확인, MCP 검증 아님.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R07-A1</b> 공기를 쓰는 엔진의 진공 추력 0</summary>
+  <p>명령 E <code>dotnet test tests/KspBridge.Mod.Modules.Editor.Tests</code>: 끝 코드 0, 실패 0, 통과 192, 건너뜀 0. <code>EngineThrust_BurningIntakeAir_NoVacuumThrust_SameSeaLevelThrust</code>는 105, 4000, 3200, <code>LiquidFuel</code>·<code>IntakeAir</code>를 넣고 진공 0, 해수면 84를 확인한다.</p>
+  <p>절차 S 첫째 명령 <code>git diff -U0 f53a381 -- src/KspBridge.Mod.Modules.Editor/PartCatalog.cs</code>: <code>///</code> 주석 한 줄을 빼면 지운 줄은 <code>double thrustVac = …</code>, <code>double thrustAsl = …</code> 두 줄이고 더한 줄은 하나였다. 더한 줄은 태스크 단계 1의 줄과 글자까지 같았다(<code>grep -cxF</code> 1건).</p>
+  <p>절차 S 둘째 명령 <code>git grep</code>: 출력 5줄이 모두 <code>PartCatalog.cs</code>이고 <code>Engine(prefab.FindModuleImplementing&lt;ModuleEngines&gt;())</code> 한 줄과 네 필드가 한 줄씩이었다. 두 방식 엔진도 이 한 엔진의 추진제로 규칙을 부르고, 같은 엔진의 추진제를 <code>propellants</code>에 낸다.</p>
+</details>
+<details>
+  <summary><b>R07-A2</b> 그 밖의 엔진의 진공 추력</summary>
+  <p><code>EngineThrust_WithoutIntakeAir_MaximumThrustInVacuum</code>는 200, 320, 270, <code>LiquidFuel</code>·<code>Oxidizer</code>를 넣고 진공 200, 해수면 168.75를 확인한다. 명령 E와 절차 S는 R07-A1에서 돌린 것이다.</p>
+</details>
+<details>
+  <summary><b>R07-A3</b> 해수면 추력과 비추력</summary>
+  <p>새 메서드는 해수면 추력을 진공 추력이 아니라 <code>maxThrust</code>에서 계산한다. 절차 S의 비교에서 <code>PartCatalog.cs</code>의 바뀐 곳은 <code>Engine</code>의 설명 주석과 두 추력 선언뿐이라, <code>ispVac</code>·<code>ispAsl</code>을 읽는 줄과 응답의 비추력 줄은 전과 같다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td>명령 E</td><td>약 6초(빌드 포함)</td><td>끝 코드 0, 실패 0, 통과 192</td></tr>
+  <tr><td>절차 S의 <code>git diff</code>, <code>git grep</code></td><td>1초 안</td><td>바뀐 코드 줄: 지움 2, 더함 1. <code>git grep</code> 5줄</td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음(수용 기준 3개). 이 확인은 MCP 도구가 동작한다는 확인이 아니다. 태스크의 검증 방법대로 게임을 띄우지 않았고, 실행 중인 게임의 <code>editor_list_parts</code>는 부르지 않았다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows에서 저장소 최상위를 기준으로 <code>dotnet test</code>와 <code>git</code>으로 확인했다. 전체 솔루션 빌드(<code>dotnet build KspBridge.slnx</code>)는 조율 역할이 이 검증 직전에 돌려 경고 0, 오류 0이었다고 알려 준 것이며 여기서 다시 돌리지 않았다.</li>
+    <li>이 검증에서는 게시(<code>dotnet publish</code>)를 하지 않았다. 2027-01-03 03:52(KST)에 assembly-check/T02_01의 검증이 점검 모듈을 게시했고, 이 저장소의 게시는 Mod 프로젝트 하나를 게시해도 Mod 모듈 전체를 작업 트리에서 빌드해 배포하므로 T07_01의 Editor 모듈 변경도 함께 올라갔다. <code>get_status</code>에서 Mod 세대 15, <code>KspBridge.Mod.Modules.Editor.g366_33967</code>, 오류 없음을 보았다. 게임에서 <code>editor_list_parts</code>를 불러 확인한 것은 아니다.</li>
+    <li>소스와 시험 코드는 고치지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

@@ -125,5 +125,23 @@ namespace KspBridge.Mod.Modules.Editor.Tests
             List<string> missing = EditorQuery.MissingParts(new[] { "mk1pod.v2", "", null }, _ => true);
             CollectionAssert.AreEqual(new[] { "(unnamed)" }, missing);
         }
+
+        [TestMethod]
+        public void EngineThrust_BurningIntakeAir_NoVacuumThrust_SameSeaLevelThrust()
+        {
+            (double vacuum, double seaLevel) = EditorQuery.EngineThrust(105, 4000, 3200, new[] { "LiquidFuel", "IntakeAir" });
+
+            Assert.AreEqual(0.0, vacuum);
+            Assert.AreEqual(84.0, seaLevel);
+        }
+
+        [TestMethod]
+        public void EngineThrust_WithoutIntakeAir_MaximumThrustInVacuum()
+        {
+            (double vacuum, double seaLevel) = EditorQuery.EngineThrust(200, 320, 270, new[] { "LiquidFuel", "Oxidizer" });
+
+            Assert.AreEqual(200.0, vacuum);
+            Assert.AreEqual(168.75, seaLevel);
+        }
     }
 }

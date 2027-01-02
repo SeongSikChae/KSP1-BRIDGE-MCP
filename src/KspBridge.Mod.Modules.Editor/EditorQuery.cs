@@ -21,7 +21,7 @@ namespace KspBridge.Mod.Modules.Editor
         public List<T> Items { get; }
     }
 
-    /// <summary>KSP-independent rules of the editor module: craft names, part filters, paging. Unit tested.</summary>
+    /// <summary>KSP-independent rules of the editor module: craft names, part filters, paging, engine thrust. Unit tested.</summary>
     public static class EditorQuery
     {
         public const int DefaultLimit = 50;
@@ -86,6 +86,17 @@ namespace KspBridge.Mod.Modules.Editor
 
         private static bool Contains(string text, string part)
             => text != null && text.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>
+        /// Maximum thrust of an engine in vacuum and at sea level (Kerbin, 1 atm). Sea-level thrust scales with Isp at fixed
+        /// fuel flow. An engine that burns IntakeAir has no vacuum thrust.
+        /// </summary>
+        public static (double Vacuum, double SeaLevel) EngineThrust(double maxThrust, double ispVac, double ispAsl, IEnumerable<string> propellantNames)
+        {
+            double vacuum = propellantNames.Contains("IntakeAir") ? 0 : maxThrust;
+            double seaLevel = ispVac > 0 ? maxThrust * ispAsl / ispVac : 0;
+            return (vacuum, seaLevel);
+        }
 
         /// <summary>
         /// Pages <paramref name="items"/>. limit defaults to <see cref="DefaultLimit"/> and is capped at <see cref="MaxLimit"/>;

@@ -91,15 +91,14 @@ namespace KspBridge.Mod.Modules.Editor
             };
         }
 
-        /// <summary>Thrust and Isp in vacuum and at sea level (Kerbin, 1 atm). Sea-level thrust scales with Isp at fixed fuel flow.</summary>
+        /// <summary>Thrust and Isp in vacuum and at sea level (Kerbin, 1 atm).</summary>
         private static Dictionary<string, object> Engine(ModuleEngines engine)
         {
             if (engine == null)
                 return null;
             double ispVac = engine.atmosphereCurve.Evaluate(0f);
             double ispAsl = engine.atmosphereCurve.Evaluate(1f);
-            double thrustVac = engine.maxThrust;
-            double thrustAsl = ispVac > 0 ? thrustVac * ispAsl / ispVac : 0;
+            (double thrustVac, double thrustAsl) = EditorQuery.EngineThrust(engine.maxThrust, ispVac, ispAsl, engine.propellants.Select(p => p.name));
             return new Dictionary<string, object>
             {
                 ["thrust_vac_kn"] = Round(thrustVac),
