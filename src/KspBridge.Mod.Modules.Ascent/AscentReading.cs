@@ -48,6 +48,15 @@ namespace KspBridge.Mod.Modules.Ascent
         public double EndMass;
         public double DvVac;
         public double BurnTime;
+
+        /// <summary>
+        /// Summed flow at 100% throttle of the engines burning in the stage (t/s). It is 0 unless only rocket engines burn, all of
+        /// them to the end of the stage. When it is 0, the time comes from <see cref="BurnTime"/>.
+        /// </summary>
+        public double MaxFlow;
+
+        /// <summary>Exhaust velocity in vacuum of those engines together (m/s).</summary>
+        public double ExhaustVelocityVac;
     }
 
     /// <summary>The values of one vessel the ascent rules read on one physics frame. World vectors in one frame.</summary>

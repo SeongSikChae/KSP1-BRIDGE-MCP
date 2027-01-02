@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_01 연소 시간을 최대 스로틀 기준으로 어림</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V02_01 연소 시간을 최대 스로틀 기준으로 어림</h1>
+
+<div class="summary">
+  <p><strong>낮은 스로틀로 태운 뒤에도 노드와 <code>circularize</code>의 예상 연소 시간이 스로틀 100% 기준 값으로 나왔고, 이어지는 연소가 제때 시작했습니다.</strong></p>
+  <p class="counts"><span class="pass">통과 4</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2027-01-02</td></tr>
+  <tr><th>확인한 커밋</th><td>8223006 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R02-A1</td><td>지금 스테이지에서 끝나는 노드의 <code>burn_time_s</code>가 100% 연소 시간과 1% 안이고 <code>burn_start_ut</code>이 노드 UT − 절반이다</td><td class="pass">통과</td><td>단위 시험 통과. 절차 M·L·S의 노드 읽기 8개가 식의 값과 0.05% 안이었고 <code>burn_start_ut</code>은 모두 노드 UT − 절반이었습니다.</td></tr>
+  <tr><td>R02-A2</td><td>낮은 스로틀로 센 값이 남은 채에도 지금 스테이지와 다음 스테이지로 이어지는 Δv의 예상 연소 시간이 1% 안이다</td><td class="pass">통과</td><td>단위 시험 통과. <code>Kerbal X</code>에서 200 m/s 노드 8.914초(기대 8.914초), 800 m/s 노드 35.838초(기대 35.838초)였습니다.</td></tr>
+  <tr><td>R02-A3</td><td>노드를 이어 실행할 때 다음 <code>warp</code>와 <code>execute_node</code>의 어림이 10% 안이다</td><td class="pass">통과</td><td>둘째 <code>warp</code>에서 거꾸로 구한 값 2.688초(기대 2.688초), 셋째 <code>execute_node</code> 2.636초(기대 2.636초)였습니다.</td></tr>
+  <tr><td>R02-A4</td><td><code>circularize</code>의 연소 시작이 Ap 시각 − 절반과 1% + 한 프레임 안이다</td><td class="pass">통과</td><td><code>burn_start_ut</code>과의 차이 0.034초, 허용 0.213초였습니다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>R02-A1</b> 지금 스테이지에서 끝나는 노드</summary>
+  <p>단위 시험 <code>BurnEstimateTests#SteadyStageUsesMaxFlow</code>가 통과했습니다. 게임에서는 계획 완료를 확인한 뒤 노드와 <code>get_flight</code>를 이어 읽고, 질량·Δv를 태스크의 식에 넣었습니다.</p>
+  <ul>
+    <li>M1(스테이징 전): <code>create_node</code>와 <code>get_nodes</code> 6.191초, 기대 6.191초</li>
+    <li>M2(0.05 연소 중): 900 m/s 노드 5.982초(기대 5.980초, +0.03%), 200 m/s 노드 1.510초(기대 1.510초, +0.04%)</li>
+    <li>M3(스로틀 0): 6.003초와 1.501초, 기대와 같음</li>
+    <li>L(추력 제한 50%): 12.383초, 기대 12.383초</li>
+    <li>S(탱크를 함께 쓰는 스키퍼 둘): 10.725초, 기대 10.725초</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R02-A2</b> 남은 낮은 스로틀 값</summary>
+  <p>단위 시험 <code>BurnEstimateTests#SteadyStagesAddUp</code>이 통과했습니다. <code>Kerbal X</code>를 0.05로 점화해 5초 태우고 스로틀 0으로 3초 둔 뒤 노드 둘을 만들었습니다. 첫 노드는 스테이지 7의 상수로 낸 8.9140초와 같고, 둘째 노드(800 m/s, 스테이지 5까지)는 35.8383초 기대에 35.8382초였습니다.</p>
+</details>
+<details>
+  <summary><b>R02-A3</b> 노드 셋을 이어 실행</summary>
+  <p><code>Kerbal X</code>에서 60 m/s 노드 셋을 <code>warp</code> → <code>execute_node</code> → <code>warp</code> → <code>execute_node</code> → <code>execute_node</code>로 실행해 계획이 <code>completed</code>로 끝났습니다. 둘째 <code>warp</code>는 2 × (노드 UT − 60 − 목표 UT) = 2.6877초, 셋째 <code>execute_node</code>의 <code>node_executed.burn_time_s</code>는 2.6364초였습니다.</p>
+</details>
+<details>
+  <summary><b>R02-A4</b> <code>circularize</code></summary>
+  <p>Ap 3000 km, Pe 75 km에서 Ap 120초 전까지 시간 가속을 한 뒤 0.05로 점화하고 스로틀 0으로 두었습니다. Δv 431.96 m/s, T 19.254초, Ap 시각 66576.432, 기대 시작 66566.806이고 <code>circularize_completed</code>의 <code>burn_start_ut</code>은 66566.840이었습니다. Ap까지 약 93초 남은 때 시작했습니다.</p>
+</details>
+
+<h2>측정</h2>
+<table>
+  <tr><th>실행</th><th>걸린 시간</th><th>결과</th></tr>
+  <tr><td><code>dotnet test tests/KspBridge.Mod.Modules.Ascent.Tests</code></td><td>약 2초</td><td>끝 코드 0, 통과 90, 실패 0</td></tr>
+  <tr><td><code>dotnet publish src/KspBridge.Mod.Core</code></td><td>-</td><td>끝 코드 0. 모드 세대 3 → 4, <code>last_error</code>는 <code>null</code></td></tr>
+</table>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 1.12.5에서 MCP <code>kspbridge</code> 도구로만 확인했습니다. 빌드와 전체 시험(통과 2228, 실패 0)은 구현 단계에서 확인한 값입니다.</li>
+    <li>시험 전에 만든 저장을 불러와 우주센터로 되돌렸고 실행 중인 계획은 없습니다. 시험 기체 <code>t121-mammoth-1080-1320</code>, <code>t116-mammoth-limit50</code>, <code>t116-skipper-pair</code>는 이미 있던 것을 썼고 남겨 두었습니다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

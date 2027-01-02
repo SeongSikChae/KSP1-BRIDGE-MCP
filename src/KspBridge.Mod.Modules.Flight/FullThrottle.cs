@@ -60,5 +60,44 @@ namespace KspBridge.Mod.Modules.Flight
             // TWRVac is the vacuum thrust over the weight the calculator uses, so only the thrust is replaced.
             return thrustVac == 0 ? stage.TWRActual : stage.TWRVac * thrustHere / thrustVac;
         }
+
+        /// <summary>
+        /// The summed flow at 100% throttle of the engines burning in the stage (t/s), and their summed vacuum thrust over that flow
+        /// as their exhaust velocity (m/s). Both are 0 unless only rocket engines burn, all of them to the end of the stage.
+        /// </summary>
+        public static double SteadyMaxFlow(DeltaVStageInfo stage, out double exhaustVelocityVac)
+        {
+            exhaustVelocityVac = 0;
+            foreach (DeltaVEngineInfo info in stage.enginesActiveInStage)
+            {
+                if (info.requiresAir)
+                    return 0;
+            }
+            foreach (DeltaVCalc calc in stage.deltaVCalcs)
+            {
+                // Engines sharing a tank can leave an entry that burns no mass and lists only some of them.
+                if (calc.startMass > calc.endMass && calc.activeEngines.Count != stage.enginesActiveInStage.Count)
+                    return 0;
+            }
+
+            double thrust = 0;
+            double flow = 0;
+            foreach (DeltaVEngineInfo info in stage.enginesActiveInStage)
+            {
+                ModuleEngines engine = info.engine;
+                if (engine == null)
+                    continue;
+                double engineThrust = engine.MaxThrustOutputVac(true);
+                double engineExhaustVelocity = engine.getExhaustVelocity(engine.atmosphereCurve.Evaluate(0f));
+                if (!(engineThrust > 0 && engineExhaustVelocity > 0))
+                    continue;
+                thrust += engineThrust;
+                flow += engineThrust / engineExhaustVelocity;
+            }
+            if (flow == 0)
+                return 0;
+            exhaustVelocityVac = thrust / flow;
+            return flow;
+        }
     }
 }

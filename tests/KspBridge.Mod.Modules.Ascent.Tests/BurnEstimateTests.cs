@@ -11,6 +11,17 @@ namespace KspBridge.Mod.Modules.Ascent.Tests
         private static StageBurn Stage(double start, double end, double dv, double time)
             => new StageBurn { StartMass = start, EndMass = end, DvVac = dv, BurnTime = time };
 
+        private static StageBurn SteadyStage(double start, double end, double dv, double time, double flow, double exhaustVelocity)
+            => new StageBurn
+            {
+                StartMass = start,
+                EndMass = end,
+                DvVac = dv,
+                BurnTime = time,
+                MaxFlow = flow,
+                ExhaustVelocityVac = exhaustVelocity,
+            };
+
         [TestMethod]
         public void InsideOneStage()
         {
@@ -29,6 +40,25 @@ namespace KspBridge.Mod.Modules.Ascent.Tests
             Assert.AreEqual(160.0, BurnEstimate.Seconds(1800, stages, 0).Value, 1e-9);
             Assert.AreEqual(160 + 200 / 2.0, BurnEstimate.Seconds(2000, stages, 2).Value, 1e-9);
             Assert.AreEqual(160.0, BurnEstimate.Seconds(2000, stages, 0).Value, 1e-9);
+        }
+
+        [TestMethod]
+        public void SteadyStageUsesMaxFlow()
+        {
+            // The calculator leaves propellant unburned here, and its burn time is a low-throttle one.
+            List<StageBurn> stages = new List<StageBurn> { SteadyStage(31.72, 22.759, 1025.5, 185.4, 1.29488, 3089.09) };
+            Assert.AreEqual(6.1913, BurnEstimate.Seconds(900, stages, 0).Value, 0.001);
+        }
+
+        [TestMethod]
+        public void SteadyStagesAddUp()
+        {
+            List<StageBurn> stages = new List<StageBurn>
+            {
+                SteadyStage(31.72, 22.759, 1025.5, 185.4, 1.29488, 3089.09),
+                SteadyStage(19, 10, 2000, 1000, 0.6, 3000),
+            };
+            Assert.AreEqual(7.9583, BurnEstimate.Seconds(1125.5, stages, 0).Value, 0.001);
         }
 
         [TestMethod]

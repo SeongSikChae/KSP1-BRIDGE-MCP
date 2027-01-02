@@ -1,4 +1,5 @@
 using KspBridge.Mod.Modules.Control;
+using KspBridge.Mod.Modules.Flight;
 using System.Collections.Generic;
 
 namespace KspBridge.Mod.Modules.Ascent
@@ -124,13 +125,16 @@ namespace KspBridge.Mod.Modules.Ascent
             {
                 if (s == null)
                     continue;
+                double maxFlow = FullThrottle.SteadyMaxFlow(s, out double exhaustVelocityVac);
                 stages.Add(new StageBurn
                 {
                     Stage = s.stage,
                     StartMass = s.startMass,
                     EndMass = s.endMass,
                     DvVac = s.deltaVinVac,
-                    BurnTime = s.stageBurnTime,
+                    BurnTime = FullThrottle.BurnTime(s),
+                    MaxFlow = maxFlow,
+                    ExhaustVelocityVac = exhaustVelocityVac,
                 });
             }
             stages.Sort((a, b) => b.Stage.CompareTo(a.Stage));

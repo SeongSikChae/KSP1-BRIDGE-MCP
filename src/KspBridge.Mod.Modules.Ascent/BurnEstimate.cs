@@ -5,8 +5,9 @@ namespace KspBridge.Mod.Modules.Ascent
 {
     /// <summary>
     /// How long a delta-v takes, to center a burn on the apoapsis. From the game's delta-v calculator stages, highest first, with the
-    /// rocket equation inside a stage (constant mass flow); otherwise from the running engines' acceleration, or with no engine
-    /// running from the engines staging lights first.
+    /// rocket equation inside a stage: at the engines' full-throttle flow when they burn together to the end of the stage, else the
+    /// stage's burn time shared out by the mass burned. Otherwise from the running engines' acceleration, or with no engine running
+    /// from the engines staging lights first.
     /// </summary>
     public static class BurnEstimate
     {
@@ -60,16 +61,27 @@ namespace KspBridge.Mod.Modules.Ascent
             {
                 foreach (StageBurn s in stages)
                 {
-                    if (!(s.DvVac > 0 && s.BurnTime > 0 && s.StartMass > s.EndMass && s.EndMass > 0))
+                    bool steady = s.MaxFlow > 0 && s.ExhaustVelocityVac > 0;
+                    if (!(s.DvVac > 0 && (steady || s.BurnTime > 0) && s.StartMass > s.EndMass && s.EndMass > 0))
                         continue;
-                    if (left <= s.DvVac)
+                    double burned = Math.Min(left, s.DvVac);
+                    if (steady)
+                    {
+                        time += s.StartMass * (1 - Math.Exp(-burned / s.ExhaustVelocityVac)) / s.MaxFlow;
+                    }
+                    else if (left <= s.DvVac)
                     {
                         double ve = s.DvVac / Math.Log(s.StartMass / s.EndMass);
                         double end = s.StartMass * Math.Exp(-left / ve);
-                        return time + s.BurnTime * (s.StartMass - end) / (s.StartMass - s.EndMass);
+                        time += s.BurnTime * (s.StartMass - end) / (s.StartMass - s.EndMass);
                     }
-                    time += s.BurnTime;
-                    left -= s.DvVac;
+                    else
+                    {
+                        time += s.BurnTime;
+                    }
+                    left -= burned;
+                    if (!(left > 0))
+                        return time;
                 }
             }
             if (accel > 0)
