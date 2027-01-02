@@ -1,9 +1,30 @@
 using KspBridge.Mod.Modules.Control;
 using KspBridge.Mod.Modules.Flight;
+using System;
 using System.Collections.Generic;
 
 namespace KspBridge.Mod.Modules.Ascent
 {
+    /// <summary>The values of one engine module that only the running game gives.</summary>
+    internal readonly struct EngineValues
+    {
+        public EngineValues(double thrustVac, double exhaustVelocityVac, bool propellant)
+        {
+            ThrustVac = thrustVac;
+            ExhaustVelocityVac = exhaustVelocityVac;
+            Propellant = propellant;
+        }
+
+        /// <summary><see cref="EngineInfo.ThrustVac"/>.</summary>
+        public double ThrustVac { get; }
+
+        /// <summary><see cref="EngineInfo.ExhaustVelocityVac"/>.</summary>
+        public double ExhaustVelocityVac { get; }
+
+        /// <summary><see cref="EngineInfo.Propellant"/>.</summary>
+        public bool Propellant { get; }
+    }
+
     /// <summary>Reads <see cref="AscentReading"/> from a loaded vessel (KSP side).</summary>
     public static class AscentReader
     {
@@ -42,14 +63,17 @@ namespace KspBridge.Mod.Modules.Ascent
                 NextStage = StageActivator.NextStage(v),
                 Stages = BurnEstimate.CurrentStages(active, Stages(v)),
             };
-            ReadEngines(v, r);
+            ReadEngines(v.parts, r, ValuesOf);
             return r;
         }
 
-        private static void ReadEngines(Vessel v, AscentReading r)
+        /// <summary>
+        /// Adds the engines of <paramref name="parts"/> to <paramref name="r"/>. A separation motor counts in the thrust sums and is
+        /// not listed in <see cref="AscentReading.Engines"/>. <paramref name="valuesOf"/> reads what needs the running game.
+        /// </summary>
+        internal static void ReadEngines(IReadOnlyList<Part> parts, AscentReading r, Func<Part, ModuleEngines, EngineValues> valuesOf)
         {
-            List<int> ignored = DeltaVGlobals.PropellantsToIgnore;
-            List<Part> parts = v.parts;
+            StageDrops drops = new StageDrops(parts);
             for (int i = 0; i < parts.Count; i++)
             {
                 Part part = parts[i];
@@ -61,34 +85,42 @@ namespace KspBridge.Mod.Modules.Ascent
                     if (!(modules[j] is ModuleEngines engine))
                         continue;
                     r.Thrust += engine.finalThrust;
-                    double thrustVac = engine.MaxThrustOutputVac(true);
+                    EngineValues values = valuesOf(part, engine);
                     if (engine.isOperational)
-                        r.MaxThrustVac += thrustVac;
+                        r.MaxThrustVac += values.ThrustVac;
+                    if (engine.nonThrustMotor)
+                        continue;
                     r.Engines.Add(new EngineInfo
                     {
                         Operational = engine.isOperational,
                         FlameOut = engine.flameout,
                         Ignited = engine.EngineIgnited,
                         Stage = part.inverseStage,
-                        Separation = part.separationIndex,
+                        Separation = drops.Of(part),
                         StagingOn = part.stagingOn,
-                        Propellant = PropellantReaches(part, engine, ignored),
-                        ThrustVac = thrustVac,
-                        ExhaustVelocityVac = engine.getExhaustVelocity(engine.atmosphereCurve.Evaluate(0f)),
-                        MassAfterStage = r.OnActiveVessel || engine.EngineIgnited ? 0 : MassAfterStage(parts, part.inverseStage),
+                        Propellant = values.Propellant,
+                        ThrustVac = values.ThrustVac,
+                        ExhaustVelocityVac = values.ExhaustVelocityVac,
+                        MassAfterStage = r.OnActiveVessel || engine.EngineIgnited ? 0 : MassAfterStage(parts, drops, part.inverseStage),
                     });
                 }
             }
         }
 
+        private static EngineValues ValuesOf(Part part, ModuleEngines engine)
+            => new EngineValues(
+                engine.MaxThrustOutputVac(true),
+                engine.getExhaustVelocity(engine.atmosphereCurve.Evaluate(0f)),
+                PropellantReaches(part, engine, DeltaVGlobals.PropellantsToIgnore));
+
         /// <summary>Mass (t) of the parts left once <paramref name="stage"/> and the stages before it have dropped theirs.</summary>
-        private static double MassAfterStage(List<Part> parts, int stage)
+        private static double MassAfterStage(IReadOnlyList<Part> parts, StageDrops drops, int stage)
         {
             double mass = 0;
             for (int i = 0; i < parts.Count; i++)
             {
                 Part part = parts[i];
-                if (part != null && part.separationIndex < stage)
+                if (part != null && drops.Of(part) < stage)
                     mass += part.mass + part.GetResourceMass();
             }
             return mass;

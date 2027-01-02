@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V04_01 분리 모터를 빼고 떨어지는 번호로 판정하기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V04_01 분리 모터를 빼고 떨어지는 번호로 판정하기</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 6개가 모두 통과했다. 게임에서 분리 모터를 단 <code>Ariane 5</code>의 부스터가 다 타자마자 떨어졌고, 도킹 포트가 낀 조립 기체는 엔진 소진 없이 상단 엔진까지 켜졌다.</strong></p>
+  <p class="counts"><span class="pass">통과 6</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T04_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2027-01-02</td></tr>
+  <tr><th>확인한 커밋</th><td>07bc856 + 작업 트리</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R04-A1</td><td>분리 모터를 단 부스터의 추진 엔진이 모두 꺼지고 가운데 엔진이 켜져 있으면 부스터를 떼는 스테이지가 <code>boosters_out</code>으로 작동한다.</td><td class="pass">통과</td><td>단위 테스트: Ascent 97건·Maneuver 134건 실패 0. 실제 MCP 호출: <code>Ariane 5</code>의 <code>ascend</code>에서 스테이지 2가 <code>boosters_out</code>으로 작동했다.</td></tr>
+  <tr><td>R04-A2</td><td>떨어질 추진 엔진이 남았거나 떨어질 것에 분리 모터만 있으면 그 스테이지가 작동하지 않는다.</td><td class="pass">통과</td><td>단위 테스트: <code>Stage_WaitsForDroppedEnginesAndIgnoresLoneSeparationMotors</code>가 든 Ascent 실행이 97건 통과, 실패 0.</td></tr>
+  <tr><td>R04-A3</td><td>켜진 엔진이 없으면 분리 모터가 타고 있어도 타지 않는 것과 판정이 같다.</td><td class="pass">통과</td><td>단위 테스트: <code>BurningSeparationMotor_IsNoRunningEngine</code>이 든 Ascent 실행이 97건 통과, 실패 0.</td></tr>
+  <tr><td>R04-A4</td><td>스테이지로 켜지 않는 도킹 포트가 상단에 낀 기체가 엔진 소진 없이 분리기와 상단 엔진을 차례로 작동해 추력을 낸다.</td><td class="pass">통과</td><td>단위 테스트: <code>DockedUpperStage_IsStagedAfterTheLowerStage</code>가 든 실행이 실패 0. 실제 MCP 호출: 스테이지 2·1·0이 모두 <code>no_running_engine</code>으로 작동했고 상단 FL-T200의 <code>LiquidFuel</code>이 90에서 18.2로 줄었다.</td></tr>
+  <tr><td>R04-A5</td><td>버려질 엔진과 쓸 엔진의 판정이 떨어지는 번호로 정한 것과 같다.</td><td class="pass">통과</td><td>단위 테스트: <code>StageDrops_FollowTheSeparators</code>가 든 실행이 실패 0. 실행: 검증 명령 3(<code>separationIndex</code> 검색)이 0줄.</td></tr>
+  <tr><td>R04-A6</td><td>활성이 아닌 기체의 점화 전 <code>circularize</code> 예상 연소 시간이 남는 부품의 질량으로 푼 값과 1% 안이다.</td><td class="pass">통과</td><td>단위 테스트: <code>CircularizeEstimate_UsesTheMassLeftAfterStaging</code>이 든 실행이 실패 0(오차 1e-6 안을 단언). 실행: 검증 명령 4·5가 1줄씩.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>검증 명령 1~6</b> 단위 테스트, 검색, 빌드</summary>
+  <p>저장소 최상위에서 커밋 전의 작업 트리에 돌렸다.</p>
+  <ul>
+    <li><code>dotnet test tests/KspBridge.Mod.Modules.Ascent.Tests</code>: 끝 코드 0, 통과 97 / 실패 0 / 전체 97.</li>
+    <li><code>dotnet test tests/KspBridge.Mod.Modules.Maneuver.Tests</code>: 끝 코드 0, 통과 134 / 실패 0 / 전체 134.</li>
+    <li><code>git grep --untracked -nF "separationIndex" -- src/KspBridge.Mod.Modules.Ascent</code>: 0줄.</li>
+    <li><code>git grep -nF "engine.MaxThrustOutputVac(true)" -- …/AscentReader.cs</code>: 1줄.</li>
+    <li><code>git grep -nF "engine.getExhaustVelocity(engine.atmosphereCurve.Evaluate(0f))" -- …/AscentReader.cs</code>: 1줄.</li>
+    <li><code>dotnet build KspBridge.slnx</code>: 끝 코드 0, 경고 0, 오류 0.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R04-A1</b> 게임 확인 1: <code>Ariane 5</code> (실제 MCP 호출)</summary>
+  <p><code>debug_launch</code> → <code>wait_ready</code> → <code>submit_plan</code> <code>ascend</code>(<code>apoapsis_m</code> 100000) → <code>wait_flight_events</code> → <code>get_flight_events</code>. 조종에는 끼어들지 않았다.</p>
+  <ul>
+    <li><code>stage_activated</code> 스테이지 3, <code>no_running_engine</code> (UT 71991.84, 발사)</li>
+    <li><code>stage_activated</code> 스테이지 2, <code>boosters_out</code> (UT 72054.76, 발사 62.9초 뒤. 발사 전 <code>get_flight</code>이 준 스테이지 3의 연소 시간은 62.8초였다)</li>
+  </ul>
+  <p>계획은 <code>completed</code>로 끝났다(Ap 99,456 m, <code>stages</code> 2). 순정 기체 파일에서 분리 모터 <code>sepMotor1</code> 8개는 부스터를 떼는 방사형 분리기와 같은 스테이지 2라, 이 작동 전에는 점화되지 않은 상태다.</p>
+</details>
+<details>
+  <summary><b>R04-A4</b> 게임 확인 2: 조립 기체 <code>t04-01-docked-upper</code> (실제 MCP 호출)</summary>
+  <p>VAB에서 <code>mk1pod.v2</code> → <code>dockingPort2</code> → <code>fuelTankSmall</code> → <code>liquidEngine3.v2</code> → <code>Decoupler.1</code> → <code>fuelTank</code> → <code>liquidEngine2.v2</code>를 <code>bottom</code> 노드에 차례로 달았다. <code>editor_get_stages</code>는 2: <code>liquidEngine2.v2</code>, 1: <code>Decoupler.1</code>, 0: <code>liquidEngine3.v2</code>였고 도킹 포트는 없었다. 조종석에는 조종사가 이미 있었다. 여섯 부품은 모두 <code>editor_list_parts</code>에 있었다.</p>
+  <p><code>editor_save</code> → <code>debug_launch</code> → <code>wait_ready</code> → <code>submit_plan</code> <code>ascend</code>(<code>apoapsis_m</code> 80000).</p>
+  <ul>
+    <li><code>stage_activated</code> 스테이지 2, <code>no_running_engine</code> (UT 72229.30, 발사)</li>
+    <li><code>stage_activated</code> 스테이지 1, <code>no_running_engine</code> (UT 72283.56)</li>
+    <li><code>stage_activated</code> 스테이지 0, <code>no_running_engine</code> (UT 72284.56)</li>
+  </ul>
+  <p>계획은 <code>completed</code>로 끝났다(Ap 79,944 m, <code>stages</code> 3). 끝난 뒤 <code>get_parts</code>에는 사령선, 도킹 포트, FL-T200, 테리어 엔진이 남았고 FL-T200의 <code>LiquidFuel</code>은 18.21(최대 90)이었다. <code>basicFin</code>을 붙이는 대처는 필요 없었다.</p>
+  <p>기체 파일: KSP 폴더 기준 <code>saves/Test/Ships/VAB/t04-01-docked-upper.craft</code>.</p>
+</details>
+<details>
+  <summary><b>게임에서 가려내지 않은 것</b> 태스크 "위험"에 적힌 범위</summary>
+  <p>게임 확인은 옆 분리기, 스테이지 동작이 꺼진 도킹 포트, 분리 모터를 제대로 읽는지를 본다. 스택·모든 방향 분리기, 켠 도킹 포트, 활성이 아닌 기체의 연소 시간 어림은 게임에서 보지 않았고 위 단위 테스트로 판정했다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, 저장소 최상위에서 <code>dotnet</code>·<code>git</code> 명령. 게임은 KSP 1.12.5이고 <code>dotnet publish src/KspBridge.Mod.Core</code>로 Mod 세대가 9에서 10으로 바뀌고 <code>last_error</code>가 <code>null</code>인 것을 본 뒤 확인했다. 이 게시에는 추적되지 않는 Recovery 모듈도 들어갔다.</li>
+    <li>우주 센터에서 시작해 <code>t04-01-before</code> 저장과 <code>debug_load</code>는 하지 않았다. 게임 확인 1 뒤에는 편집기로 가려고 <code>debug_space_center</code>로 비행에서 나왔다.</li>
+    <li>끝난 뒤 <code>debug_space_center</code>로 우주 센터에 두었다. 세이브에는 위 기체 파일과, 준궤도 상태의 <code>Ariane 5</code>와 <code>t04-01-docked-upper</code> 비행 기체가 남았다. 다른 기체와 계획은 지우지 않았다.</li>
+    <li>코드는 고치지 않았고 커밋하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

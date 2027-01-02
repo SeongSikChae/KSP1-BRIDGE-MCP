@@ -18,7 +18,7 @@ namespace KspBridge.Mod.Modules.Ascent
         /// <summary>The stage that ignites the engine (Part.inverseStage).</summary>
         public int Stage;
 
-        /// <summary>The stage that drops the engine (Part.separationIndex); -1 when it is never dropped.</summary>
+        /// <summary>The highest stage that cuts the engine off the root (<see cref="StageDrops"/>); -1 when it is never dropped.</summary>
         public int Separation;
 
         /// <summary>Every propellant the delta-v calculator counts reaches the engine (spec terms, D009, D014).</summary>
@@ -111,6 +111,7 @@ namespace KspBridge.Mod.Modules.Ascent
         /// <summary>get_flight's next stage; null when no stage is left.</summary>
         public int? NextStage;
 
+        /// <summary>The thrust engines; separation motors (ModuleEngines.nonThrustMotor) are not listed.</summary>
         public List<EngineInfo> Engines = new List<EngineInfo>();
 
         /// <summary>The delta-v calculator's stages, highest first; null when it is not ready or the vessel is not the active one.</summary>
