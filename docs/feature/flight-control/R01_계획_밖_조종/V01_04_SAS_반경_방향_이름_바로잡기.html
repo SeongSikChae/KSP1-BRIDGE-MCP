@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_04 SAS 반경 방향 이름 바로잡기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V01_04 SAS 반경 방향 이름 바로잡기</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 3개가 모두 단위 테스트로 통과했다. <code>set_sas</code>의 <code>radial_out</code>은 게임 모드 <code>RadialIn</code>을, <code>radial_in</code>은 <code>RadialOut</code>을 고른다. 게임에서 기수 방향은 보지 않았고, 게시하지 않았으므로 설치된 게임의 Mod는 아직 옛 대응이다.</strong></p>
+  <p class="counts"><span class="pass">통과 3</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_04</td></tr>
+  <tr><th>확인한 날짜</th><td>2027-01-02</td></tr>
+  <tr><th>확인한 커밋</th><td>e448eff + 작업 트리(커밋되지 않은 구현)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A46</td><td><code>radial_out</code>은 어느 기준에서나 천체 중심에서 멀어지는 쪽으로, <code>radial_in</code>은 천체 중심 쪽으로 돌리는 게임 모드가 된다</td><td class="pass">통과</td><td>단위 테스트가 종료 0(실패 0·통과 334)이고, 시험 본문은 궤도·지표·목표 기준마다 <code>radial_out</code>의 저장 모드가 <code>RadialIn</code>, <code>radial_in</code>이 <code>RadialOut</code>인지 단정한다. 두 모드가 향하는 쪽은 <code>D01_04</code> 전제 8(게임 코드)에 기대며 게임에서 보지 않았다.</td></tr>
+  <tr><td>R01-A3</td><td>모드 이름 10개마다 SAS와 자동조종이 켜지고 표가 가리키는 게임 모드가 된다</td><td class="pass">통과</td><td>같은 시험 실행에서 실패 0이다. 입력 읽기 시험의 10줄과 서비스 시험의 20줄(SAS 꺼짐·켜짐 × 10개)이 바뀔 대응을 합친 <code>C01-I1</code> 표와 같고, 본문이 SAS 켜짐과 자동조종 켜짐을 단정한다.</td></tr>
+  <tr><td>R01-A8</td><td><code>set_sas</code> 성공 응답의 <code>sas</code>·<code>mode</code>·<code>reference</code>가 처리 직후 상태다</td><td class="pass">통과</td><td>같은 시험 실행에서 실패 0이다. 세 시험 메서드의 본문이 켠 응답의 필드 셋과 기준 이름, 끈 응답의 <code>sas</code> 거짓·<code>mode</code> null, 이름을 준 응답과 이어서 모드 없이 켠 응답의 <code>mode</code>를 단정한다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details open>
+  <summary><b>검증 명령 1~5</b> 태스크 "검증 방법"의 명령을 저장소 최상위 폴더에서 커밋하기 전에 실행</summary>
+  <ol>
+    <li><code>dotnet test tests/KspBridge.Mod.Modules.Control.Tests</code>: 종료 0, 실패 0·통과 334·건너뜀 0.</li>
+    <li>새 대응의 기대값 <code>git grep</code>: 6줄(<code>SasRequestTests.cs</code> 2줄, <code>SasServiceTests.cs</code> 4줄), 종료 0.</li>
+    <li>옛 대응의 기대값 <code>git grep</code>: 0줄, 종료 1.</li>
+    <li><code>git diff --name-only HEAD -- src</code>: <code>src/KspBridge.Mod.Modules.Control/SasModeNames.cs</code> 한 줄, 종료 0.</li>
+    <li>이름과 모드의 표 <code>git grep</code>: <code>SasRequestTests.cs</code>의 10줄, 종료 0.</li>
+  </ol>
+</details>
+<details>
+  <summary><b>R01-A46</b> 반경 방향 두 이름이 향하는 쪽</summary>
+  <p><code>SasServiceTests#On_WithAMode_SetsThatModeFromEitherStart</code> 본문을 읽었다. 기준 <code>Orbit</code>·<code>Surface</code>·<code>Target</code> 셋마다 새 가짜 기체를 만들어 <code>ReferenceMode</code>를 두고, <code>state</code> <code>on</code>과 이름을 준 뒤 가짜 기체의 저장 모드를 <code>DataRow</code>의 기대 모드와 비교한다. <code>radial_out</code> → <code>RadialIn</code>, <code>radial_in</code> → <code>RadialOut</code>이 SAS 꺼짐·켜짐 시작 모두에 있다. <code>SasRequestTests#Read_OnWithAModeName_GivesThatMode</code>의 두 줄도 같은 대응이다. 바뀐 원본 파일이 대응 표 하나뿐이라 시험이 지나지 않는 게임 어댑터에서 모드를 다시 바꾸지 않았다.</p>
+</details>
+<details>
+  <summary><b>R01-A3</b> 모드 이름 10개의 대응</summary>
+  <p>명령 5의 10줄을 <code>C01-I1</code> "모드 이름" 표에 "바뀔 것"을 합친 대응과 한 줄씩 견주었다. <code>radial_in</code>은 <code>RadialOut</code>, <code>radial_out</code>은 <code>RadialIn</code>이고 나머지 8개는 표 그대로다. 서비스 시험의 <code>DataRow</code> 20줄은 SAS 꺼짐·켜짐마다 이름 10개가 같은 대응으로 있고, 본문은 <code>SasOn</code>과 <code>AutopilotOn</code>이 참인지 단정한다. <code>ModeNames_AreTenDistinctNamesThatMapBack</code>도 통과한 334건에 든다.</p>
+</details>
+<details>
+  <summary><b>R01-A8</b> 성공 응답의 필드</summary>
+  <p><code>On_AnswersSasModeAndTheReference</code>는 켠 응답의 항목이 3개이고 <code>sas</code> 참, <code>mode</code> <code>stability</code>, <code>reference</code>가 기준마다 <code>orbit</code>·<code>surface</code>·<code>target</code>인지 단정한다. <code>Off_AnswersNullModeAndTheReference</code>는 항목 3개, <code>sas</code> 거짓, <code>mode</code> 키가 있고 null, <code>reference</code> <code>surface</code>를 단정한다. <code>On_WithAMode_SetsThatModeFromEitherStart</code>는 이름을 준 응답의 <code>mode</code>와, 이어서 같은 가짜에 <code>{"state":"on"}</code>만 준 응답의 <code>mode</code>가 준 이름과 같은지 단정한다.</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>게임에서 <code>radial_in</code>·<code>radial_out</code>으로 켰을 때 기수가 향하는 방향은 보지 않았다. 태스크와 <code>D01_04</code>가 단위 테스트로만 판정하기로 했고, 방향은 <code>D01_04</code> 전제 8(게임 코드)에 기댄다.</li>
+  <li>설치된 게임의 Mod에서의 동작은 보지 않았다. 게시(<code>dotnet publish</code>)를 하지 않아 설치된 Mod는 게시하기 전까지 옛 대응(<code>radial_in</code> → <code>RadialIn</code>, <code>radial_out</code> → <code>RadialOut</code>)이다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows 11, .NET SDK 11.0.101, 시험 대상 <code>net472</code>. 단위 테스트 실행과 <code>git</code> 명령, 소스·시험 본문 읽기로 확인했다. KSP 게임과 MCP 게임 도구는 쓰지 않았다.</li>
+    <li>시험 실행이 <code>bin</code>·<code>obj</code> 빌드 산출물을 남겼다(git 추적 대상 아님). 게임 폴더에는 게시하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>

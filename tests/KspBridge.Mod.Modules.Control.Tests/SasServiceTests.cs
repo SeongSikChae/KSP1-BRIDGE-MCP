@@ -78,8 +78,8 @@ namespace KspBridge.Mod.Modules.Control.Tests
         [DataRow(false, "retrograde", VesselAutopilot.AutopilotMode.Retrograde)]
         [DataRow(false, "normal", VesselAutopilot.AutopilotMode.Normal)]
         [DataRow(false, "antinormal", VesselAutopilot.AutopilotMode.Antinormal)]
-        [DataRow(false, "radial_in", VesselAutopilot.AutopilotMode.RadialIn)]
-        [DataRow(false, "radial_out", VesselAutopilot.AutopilotMode.RadialOut)]
+        [DataRow(false, "radial_in", VesselAutopilot.AutopilotMode.RadialOut)]
+        [DataRow(false, "radial_out", VesselAutopilot.AutopilotMode.RadialIn)]
         [DataRow(false, "target", VesselAutopilot.AutopilotMode.Target)]
         [DataRow(false, "anti_target", VesselAutopilot.AutopilotMode.AntiTarget)]
         [DataRow(false, "maneuver", VesselAutopilot.AutopilotMode.Maneuver)]
@@ -88,22 +88,35 @@ namespace KspBridge.Mod.Modules.Control.Tests
         [DataRow(true, "retrograde", VesselAutopilot.AutopilotMode.Retrograde)]
         [DataRow(true, "normal", VesselAutopilot.AutopilotMode.Normal)]
         [DataRow(true, "antinormal", VesselAutopilot.AutopilotMode.Antinormal)]
-        [DataRow(true, "radial_in", VesselAutopilot.AutopilotMode.RadialIn)]
-        [DataRow(true, "radial_out", VesselAutopilot.AutopilotMode.RadialOut)]
+        [DataRow(true, "radial_in", VesselAutopilot.AutopilotMode.RadialOut)]
+        [DataRow(true, "radial_out", VesselAutopilot.AutopilotMode.RadialIn)]
         [DataRow(true, "target", VesselAutopilot.AutopilotMode.Target)]
         [DataRow(true, "anti_target", VesselAutopilot.AutopilotMode.AntiTarget)]
         [DataRow(true, "maneuver", VesselAutopilot.AutopilotMode.Maneuver)]
         public void On_WithAMode_SetsThatModeFromEitherStart(bool sasWasOn, string name, VesselAutopilot.AutopilotMode expected)
         {
-            FakeSasVessel fake = sasWasOn ? SasOn(VesselAutopilot.AutopilotMode.StabilityAssist) : SasOff();
+            foreach (FlightGlobals.SpeedDisplayModes reference in new[]
+            {
+                FlightGlobals.SpeedDisplayModes.Orbit,
+                FlightGlobals.SpeedDisplayModes.Surface,
+                FlightGlobals.SpeedDisplayModes.Target,
+            })
+            {
+                FakeSasVessel fake = sasWasOn ? SasOn(VesselAutopilot.AutopilotMode.StabilityAssist) : SasOff();
+                fake.ReferenceMode = reference;
 
-            Dictionary<string, object> response = Set(Service(fake), "{\"state\":\"on\",\"mode\":\"" + name + "\"}");
+                Dictionary<string, object> response = Set(Service(fake), "{\"state\":\"on\",\"mode\":\"" + name + "\"}");
 
-            Assert.IsTrue(fake.SasOn);
-            Assert.IsTrue(fake.AutopilotOn);
-            Assert.AreEqual(expected, fake.StoredMode);
-            Assert.AreEqual(true, response["sas"]);
-            Assert.AreEqual(name, response["mode"]);
+                Assert.IsTrue(fake.SasOn);
+                Assert.IsTrue(fake.AutopilotOn);
+                Assert.AreEqual(expected, fake.StoredMode);
+                Assert.AreEqual(true, response["sas"]);
+                Assert.AreEqual(name, response["mode"]);
+
+                Dictionary<string, object> repeated = Set(Service(fake), "{\"state\":\"on\"}");
+
+                Assert.AreEqual(name, repeated["mode"]);
+            }
         }
 
         // R01-R3 / R01-A5

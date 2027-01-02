@@ -12,8 +12,9 @@ namespace KspBridge.Mod.Modules.Control
             ["retrograde"] = VesselAutopilot.AutopilotMode.Retrograde,
             ["normal"] = VesselAutopilot.AutopilotMode.Normal,
             ["antinormal"] = VesselAutopilot.AutopilotMode.Antinormal,
-            ["radial_in"] = VesselAutopilot.AutopilotMode.RadialIn,
-            ["radial_out"] = VesselAutopilot.AutopilotMode.RadialOut,
+            // The game's RadialIn turns the nose away from the body's centre, and RadialOut turns it toward the centre.
+            ["radial_in"] = VesselAutopilot.AutopilotMode.RadialOut,
+            ["radial_out"] = VesselAutopilot.AutopilotMode.RadialIn,
             ["target"] = VesselAutopilot.AutopilotMode.Target,
             ["anti_target"] = VesselAutopilot.AutopilotMode.AntiTarget,
             ["maneuver"] = VesselAutopilot.AutopilotMode.Maneuver,
