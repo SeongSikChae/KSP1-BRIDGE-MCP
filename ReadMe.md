@@ -251,7 +251,7 @@ create_node { "at": "apoapsis", "goal": { "circular": true } }
 
 유지 중인 자세는 `get_plan`의 `current`와 `plans`의 `hold`에 나오고, 풀리면 이벤트 `hold_released`에 사유가 남는다. 계획이 끝나면 늘 풀린다.
 
-`get_flight`는 기체를 바꾸지 않는다. Δv·연소 시간·스테이지 TWR은 게임 Δv 계산기의 값이며, 계산기가 아직 값을 내지 않았으면 `delta_v_ready`가 `false`이고 그 값들은 `null`이다. 게임은 활성 기체의 Δv만 계산하므로 활성 기체가 아닌 기체도 `delta_v_ready`가 `false`다.
+`get_flight`는 기체를 바꾸지 않는다. Δv는 게임 Δv 계산기의 값이고, 스테이지의 연소 시간과 TWR은 지금 스로틀과 상관없이 스로틀 100% 기준이다(엔진의 추력 제한은 그대로). 계산기가 아직 값을 내지 않았으면 `delta_v_ready`가 `false`이고 그 값들은 `null`이다. 게임은 활성 기체의 Δv만 계산하므로 활성 기체가 아닌 기체도 `delta_v_ready`가 `false`다.
 
 `check_ship`은 기체를 바꾸지 않는다. 스테이지 값은 게임 Δv 계산기의 값이며, 다른 천체를 지정하면 점검하는 동안만 게임 Δv 창의 천체가 그 천체로 잠깐 바뀌었다가 원래 천체로 돌아온다.
 

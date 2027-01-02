@@ -18,6 +18,8 @@ namespace KspBridge.Server.Modules.Flight
         private const string Path = "Field of each entry of path: ";
         private const string NotReady= "null while delta_v_ready is false.";
         private const string StageAndStages = "Appears in two places. In stage: ";
+        private const string AtFullThrottle =
+            "at 100% main throttle, whatever the throttle is now (engine thrust limiters as set)";
 
         public static IReadOnlyList<ListItem> All { get; } =
         [
@@ -98,14 +100,14 @@ namespace KspBridge.Server.Modules.Flight
             new("thrust_kn", "The vessel's current thrust, in kN."),
             new("twr",
                 "Appears in three places. At the top level: current thrust divided by the vessel's weight here. In stage: " +
-                "thrust-to-weight ratio of the reference stage, from the game's delta-v calculator; " + NotReady + " In " +
-                "each entry of stages: that stage's thrust-to-weight ratio here, where the vessel is."),
+                "thrust-to-weight ratio of the reference stage here, " + AtFullThrottle + "; " + NotReady + " In each entry " +
+                "of stages: that stage's thrust-to-weight ratio here, where the vessel is, " + AtFullThrottle + "."),
 
             new("stage",
                 "Appears in two places. At the top level: group of fields about staging, with the last activated, next and " +
-                "reference stage numbers, the reference stage's delta-v, burn time and thrust-to-weight ratio from the " +
-                "game's delta-v calculator, and the vessel's total delta-v. In each entry of stages: the number of that " +
-                "stage."),
+                "reference stage numbers, the reference stage's delta-v from the game's delta-v calculator, its burn time " +
+                "and thrust-to-weight ratio " + AtFullThrottle + ", and the vessel's total delta-v. In each entry of " +
+                "stages: the number of that stage."),
             new("last_activated",
                 Stage + "number of the stage activated last; null before staging or when the vessel has no fired part left that " +
                 "still has a staging icon and has staging on (a separator that has fired is not counted, even while it stays " +
@@ -121,8 +123,8 @@ namespace KspBridge.Server.Modules.Flight
                 StageAndStages + "delta-v of the reference stage in vacuum, in m/s, from the game's delta-v calculator; " +
                 NotReady + " In each entry of stages: that stage's delta-v in vacuum, in m/s."),
             new("burn_time_s",
-                StageAndStages + "burn time of the reference stage, in seconds, from the game's delta-v calculator; " +
-                NotReady + " In each entry of stages: that stage's burn time, in seconds."),
+                StageAndStages + "burn time of the reference stage, in seconds, " + AtFullThrottle + "; " + NotReady +
+                " In each entry of stages: that stage's burn time, in seconds, " + AtFullThrottle + "."),
             new("total_delta_v_mps",
                 Stage + "the vessel's total delta-v here, where the vessel is, in m/s; " + NotReady),
             new("total_delta_v_vac_mps", Stage + "the vessel's total delta-v in vacuum, in m/s; " + NotReady),
