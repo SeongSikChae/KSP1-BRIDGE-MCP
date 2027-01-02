@@ -101,6 +101,45 @@ namespace KspBridge.Mod.Modules.Docking.Tests
             CollectionAssert.AreEqual(new[] { 0.0 }, World.ThrottleWrites);
         }
 
+        // ---- the start in physics time warp (R03-R24)
+
+        [TestMethod]
+        public void TargetOnRails_InPhysicsWarp_FailsTheStart_SayingHowToReleaseTheWarp()
+        {
+            World.IsPhysicsWarp = true;
+            World.IsTargetOnRails = true;
+
+            RecordingPlanScope scope = new RecordingPlanScope();
+            Assert.ThrowsExactly<InvalidOperationException>(() => DockStart.Run(World, scope, Args()));
+            plan.Submit();
+            plan.Frame();
+
+            Assert.AreEqual(EndReasons.StepFailed, plan.Coordinator.LastSummary["end_reason"]);
+            string detail = (string)plan.Coordinator.LastSummary["end_detail"];
+            StringAssert.Contains(detail, "physics time warp keeps the target vessel on rails");
+            StringAssert.Contains(detail, "release the warp first (set_time_warp rate 1)");
+            Assert.AreEqual(0, World.ControlPointWrites);
+            Assert.AreEqual(0, World.SasWrites);
+            Assert.AreEqual(0, World.RcsWrites);
+            Assert.AreEqual(0, World.ThrottleWrites.Count);
+            Assert.AreEqual(0, scope.Released.Count);
+        }
+
+        [TestMethod]
+        [DataRow(true, false)]
+        [DataRow(false, true)]
+        public void PhysicsWarpOrTargetOnRails_Alone_LetsTheStepStart(bool isPhysicsWarp, bool isTargetOnRails)
+        {
+            World.IsPhysicsWarp = isPhysicsWarp;
+            World.IsTargetOnRails = isTargetOnRails;
+
+            plan.Submit();
+            plan.Frame();
+
+            Assert.IsTrue(plan.IsRunning);
+            Assert.AreEqual(1, World.ControlPointWrites);
+        }
+
         // ---- while running (R03-R11, R03-R16)
 
         [TestMethod]

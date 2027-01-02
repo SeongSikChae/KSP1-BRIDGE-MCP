@@ -24,7 +24,7 @@ namespace KspBridge.Mod.Modules.Docking
             if (!target.Vessel.loaded)
                 return DockTarget.UnloadedPort();
             return DockTarget.LoadedPort(Facts(target.Port), target.Vessel,
-                target.Vessel.orbit.referenceBody == vessel.orbit.referenceBody);
+                target.Vessel.orbit.referenceBody == vessel.orbit.referenceBody, target.Vessel.packed);
         }
 
         public DockPort ReadControlPort(uint partId, double moduleIndex)
@@ -45,6 +45,8 @@ namespace KspBridge.Mod.Modules.Docking
                 || vessel.situation == Vessel.Situations.PRELAUNCH;
 
         public bool ReadIsControllable() => vessel.IsControllable;
+
+        public bool ReadIsPhysicsWarp() => TimeWarp.WarpMode == TimeWarp.Modes.LOW && TimeWarp.CurrentRate > 1;
 
         public DockMotion ReadMotion(DockPort control)
         {

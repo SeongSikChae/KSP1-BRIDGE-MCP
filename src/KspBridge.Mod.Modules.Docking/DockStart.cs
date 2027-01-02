@@ -18,7 +18,7 @@ namespace KspBridge.Mod.Modules.Docking
         public DockTarget Target { get; }
     }
 
-    /// <summary>The start of the step dock: the conditions that fail it (R03-R9) and what it changes when it starts.</summary>
+    /// <summary>The start of the step dock: the conditions that fail it (R03-R9, R03-R24) and what it changes when it starts.</summary>
     internal static class DockStart
     {
         private const string ReadyState = "Ready";
@@ -64,6 +64,9 @@ namespace KspBridge.Mod.Modules.Docking
             DockMotion motion = world.ReadMotion(control);
             if (!(PortOffset.Of(motion.Own, new Pose(motion.TargetPosition, motion.PortAxis)).AxialDistanceM > 0))
                 return "the control port is not in front of the target port";
+            if (target.IsOnRails && world.ReadIsPhysicsWarp())
+                return "physics time warp keeps the target vessel on rails, so the ports cannot dock: release the warp first "
+                    + "(set_time_warp rate 1)";
             return null;
         }
 

@@ -36,6 +36,8 @@ namespace KspBridge.Mod.Modules.Docking.Conformance
 
         public bool ReadIsControllable() => isControllable;
 
+        public bool ReadIsPhysicsWarp() => false;
+
         public DockMotion ReadMotion(DockPort control)
         {
             Vec axis = new Vec(1, 0, 0);

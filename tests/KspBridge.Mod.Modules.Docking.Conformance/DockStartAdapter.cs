@@ -56,7 +56,7 @@ namespace KspBridge.Mod.Modules.Docking.Conformance
                         || !LineWords.TryBool(words[TargetWord + 1], out bool isAtSameBody)
                         || !TryPort(words[TargetWord + 2], out DockPort port))
                         return false;
-                    target = DockTarget.LoadedPort(port, new object(), isAtSameBody);
+                    target = DockTarget.LoadedPort(port, new object(), isAtSameBody, isOnRails: false);
                     return true;
                 default:
                     return false;

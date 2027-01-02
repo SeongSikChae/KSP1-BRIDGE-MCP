@@ -26,5 +26,13 @@ namespace KspBridge.Mod.Modules.Docking.Tests
             StringAssert.Contains(new ApproachStepType(new EventLog(() => 0), context => null).Describe(), RailsWarpFailure);
             StringAssert.Contains(new DockStepType(context => null).Describe(), RailsWarpFailure);
         }
+
+        [TestMethod]
+        public void Dock_DescribesThePhysicsWarpFailure()
+        {
+            StringAssert.Contains(new DockStepType(context => null).Describe(),
+                "It fails that way too in physics time warp while the target vessel is on rails, because the warp keeps it " +
+                "there: release the warp first (set_time_warp rate 1).");
+        }
     }
 }

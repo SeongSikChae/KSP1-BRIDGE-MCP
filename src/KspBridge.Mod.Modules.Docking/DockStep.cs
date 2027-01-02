@@ -33,7 +33,9 @@ namespace KspBridge.Mod.Modules.Docking
                "loaded or orbits another body, part_id and module_index name no docking port of the active vessel, the two " +
                "ports cannot dock (both must be Ready, of a common size, with matching gender and snap rotation), the vessel is " +
                "landed, splashed or on the pad or is not controllable, or the port is not in front of the target port (axial " +
-               "distance <= 0). Within the last 1 m it closes in only while the ports are aligned (axis angle <= 3 degrees, " +
+               "distance <= 0). It fails that way too in physics time warp while the target vessel is on rails, because the warp " +
+               "keeps it there: release the warp first (set_time_warp rate 1). " +
+               "Within the last 1 m it closes in only while the ports are aligned (axis angle <= 3 degrees, " +
                "lateral offset <= 0.05 m). There is no other completion: when the ports dock, the plan ends with end reason " +
                "docked (give the step a timeout_s for when they do not). Fails it while running (step_failed, no translation) " +
                "when the target goes away or changes, the target vessel is no longer loaded, either port is gone or leaves the " +

@@ -67,6 +67,8 @@ namespace KspBridge.Mod.Modules.Docking.Tests
         public bool HasControlPort = true;
         public bool IsOnSurface;
         public bool IsControllable = true;
+        public bool IsPhysicsWarp;
+        public bool IsTargetOnRails;
         public string ControlState = "Ready";
         public string TargetState = "Ready";
         public object TargetPortIdentity;
@@ -128,7 +130,7 @@ namespace KspBridge.Mod.Modules.Docking.Tests
                 return DockTarget.UnloadedPort();
             DockPort port = new DockPort(TargetPortIdentity, TargetState, TargetSizes, TargetGendered, TargetFemale, TargetSnaps,
                 TargetSnapOffset);
-            return DockTarget.LoadedPort(port, TargetCraftIdentity, IsAtSameBody);
+            return DockTarget.LoadedPort(port, TargetCraftIdentity, IsAtSameBody, IsTargetOnRails);
         }
 
         public DockPort ReadControlPort(uint partId, double moduleIndex)
@@ -140,6 +142,8 @@ namespace KspBridge.Mod.Modules.Docking.Tests
         public bool ReadIsOnSurface() => IsOnSurface;
 
         public bool ReadIsControllable() => IsControllable;
+
+        public bool ReadIsPhysicsWarp() => IsPhysicsWarp;
 
         public DockMotion ReadMotion(DockPort control)
             => new DockMotion(new Pose(NodePosition, PortForward), Velocity, TargetPosition, TargetAxis, TargetVelocity);
