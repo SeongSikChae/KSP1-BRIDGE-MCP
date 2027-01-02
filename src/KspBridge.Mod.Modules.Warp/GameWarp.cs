@@ -103,6 +103,7 @@ namespace KspBridge.Mod.Modules.Warp
             return new CheckReading
             {
                 Orbit = OrbitRecord.From(ut, d.ApA, d.PeA, d.Eccentricity, d.SemiMajorAxis),
+                Gm = d.BodyInfo.Gm,
                 Thrust = d.Thrust,
                 Rcs = d.Rcs,
                 AboveAtmosphere = !d.BodyInfo.AtmosphereTop.HasValue || d.Altitude > d.BodyInfo.AtmosphereTop.Value,

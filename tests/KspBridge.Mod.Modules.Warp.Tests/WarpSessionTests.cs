@@ -594,15 +594,88 @@ namespace KspBridge.Mod.Modules.Warp.Tests
             Assert.AreEqual(before + FakeWarpGame.Frame, session.Check.StartOrbit.Ut, 1e-9);
         }
 
-        [TestMethod]
-        [DataRow(10.0, true)]
-        [DataRow(-10.0, true)]
-        [DataRow(11.0, false)]
-        [DataRow(-11.0, false)]
-        public void Orbit_Apoapsis_IsKeptWithinTenMeters(double change, bool kept)
+        private void SetOrbit(double gm, double apoapsis, double periapsis, double eccentricity, double semiMajorAxis)
         {
+            game.Gm = gm;
+            game.ApoapsisM = apoapsis;
+            game.PeriapsisM = periapsis;
+            game.Eccentricity = eccentricity;
+            game.SemiMajorAxisM = semiMajorAxis;
+        }
+
+        /// <summary>"stationary" is the fake game's own orbit.</summary>
+        private void SetOrbit(string name)
+        {
+            switch (name)
+            {
+                case "floor": SetOrbit(8.1717302e12, 95000, 95000, 1e-9, 795000); break;
+                case "stationary": break;
+                case "low": SetOrbit(3.5316e12, 300000, 80000, 0.13924050632911392, 790000); break;
+                case "transfer": SetOrbit(3.5316e12, 47000000, 80000, 0.971830985915493, 24140000); break;
+                case "mun": SetOrbit(6.5138398e10, 2000000, 15000, 0.8219461697722568, 1207500); break;
+                default: throw new ArgumentException(name);
+            }
+        }
+
+        [TestMethod]
+        [DataRow("floor", 10.0, true)]
+        [DataRow("floor", -10.0, true)]
+        [DataRow("floor", 11.0, false)]
+        [DataRow("floor", -11.0, false)]
+        [DataRow("stationary", 136.7, true)]
+        [DataRow("stationary", -136.7, true)]
+        [DataRow("stationary", 137.7, false)]
+        [DataRow("stationary", -137.7, false)]
+        [DataRow("transfer", 21121.2, true)]
+        [DataRow("transfer", -21122.2, false)]
+        [DataRow("mun", 664.7, true)]
+        [DataRow("mun", -665.7, false)]
+        public void Orbit_Apoapsis_IsKeptWithinItsLimit(string orbit, double change, bool kept)
+        {
+            SetOrbit(orbit);
             RunChanging(() => game.ApoapsisM += change);
             Assert.AreEqual(kept ? WarpProgress.Arrived : WarpProgress.Failed, progress);
+            Assert.IsTrue(session.Check.Judged);
+        }
+
+        [TestMethod]
+        public void Orbit_ApoapsisRaisedAsInIssue57_Fails()
+        {
+            SetOrbit(3.5316e12, 2863288, 2859733, 0.00051, 3461510.6);
+            RunChanging(() => game.ApoapsisM = 2901931);
+            Assert.AreEqual(WarpProgress.Failed, progress);
+        }
+
+        [TestMethod]
+        public void Orbit_Limit_IsNeverBelowTenMeters()
+        {
+            SetOrbit("floor");
+            RunChanging(() => game.ApoapsisM += 11);
+            StringAssert.Contains(session.Failure, "(limit apoapsis 10.0 m, periapsis 10.0 m)");
+        }
+
+        [TestMethod]
+        public void Orbit_Limit_IsTakenFromTheStartOrbit()
+        {
+            SetOrbit("low");
+            RunChanging(() =>
+            {
+                game.Eccentricity = 0.971830985915493;
+                game.SemiMajorAxisM = 24140000;
+                game.ApoapsisM += 18;
+            });
+            Assert.AreEqual(WarpProgress.Failed, progress);
+            StringAssert.Contains(session.Failure, "(limit apoapsis 17.2 m, periapsis 10.0 m)");
+        }
+
+        [TestMethod]
+        public void Orbit_OpenAtTheStartOnly_IsAChange()
+        {
+            game.Eccentricity = 1.2;
+            RunChanging(() => game.Eccentricity = 1e-9);
+            Assert.AreEqual(WarpProgress.Failed, progress);
+            StringAssert.Contains(session.Failure, "apoapsis none → 2863334.0 m");
+            StringAssert.Contains(session.Failure, "(limit apoapsis none m, periapsis 10.0 m)");
         }
 
         [TestMethod]
@@ -619,10 +692,10 @@ namespace KspBridge.Mod.Modules.Warp.Tests
         [TestMethod]
         public void Orbit_Changed_FailsWithTheMessageOfTheContract()
         {
-            RunChanging(() => game.ApoapsisM += 11);
+            RunChanging(() => game.ApoapsisM += 200);
             Assert.AreEqual(WarpProgress.Failed, progress);
             Assert.AreEqual(
-                "the orbit changed during warp without thrust: apoapsis 2863334.0 → 2863345.0 m, periapsis 2863334.0 → 2863334.0 m (limit 10 m)",
+                "the orbit changed during warp without thrust: apoapsis 2863334.0 → 2863534.0 m, periapsis 2863334.0 → 2863334.0 m (limit apoapsis 137.2 m, periapsis 10.0 m)",
                 session.Failure);
             Assert.AreEqual(1.0, game.Rate);
             Assert.IsFalse(game.OnRails);
@@ -635,7 +708,7 @@ namespace KspBridge.Mod.Modules.Warp.Tests
             Begin(Seconds(600));
             game.PeriapsisM = 2863300.06;
             RunToEnd();
-            StringAssert.Contains(session.Failure, "periapsis 2863288.1 → 2863300.1 m (limit 10 m)");
+            StringAssert.Contains(session.Failure, "periapsis 2863288.1 → 2863300.1 m (limit apoapsis 137.2 m, periapsis 10.0 m)");
         }
 
         [TestMethod]
@@ -656,6 +729,7 @@ namespace KspBridge.Mod.Modules.Warp.Tests
             RunChanging(() => game.PeriapsisM += 11);
             Assert.AreEqual(WarpProgress.Failed, progress);
             StringAssert.Contains(session.Failure, "apoapsis none → none m");
+            StringAssert.Contains(session.Failure, "(limit apoapsis none m, periapsis 10.0 m)");
         }
 
         [TestMethod]
@@ -664,6 +738,7 @@ namespace KspBridge.Mod.Modules.Warp.Tests
             RunChanging(() => game.Eccentricity = 1.2);
             Assert.AreEqual(WarpProgress.Failed, progress);
             StringAssert.Contains(session.Failure, "apoapsis 2863334.0 → none m");
+            StringAssert.Contains(session.Failure, "(limit apoapsis 137.2 m, periapsis 10.0 m)");
         }
 
         [TestMethod]
@@ -681,6 +756,7 @@ namespace KspBridge.Mod.Modules.Warp.Tests
             Frame();
             Set(game, reason, broken: false);
             game.ApoapsisM += 500;
+            game.PeriapsisM += 500;
             RunToEnd();
             Assert.AreEqual(WarpProgress.Arrived, progress);
             CollectionAssert.AreEqual(new[] { reason }, session.Check.Reasons.ToArray());

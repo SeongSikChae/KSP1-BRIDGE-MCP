@@ -42,6 +42,9 @@ namespace KspBridge.Mod.Modules.Warp
     {
         public OrbitRecord Orbit;
 
+        /// <summary>Gravitational parameter of the body the orbit is around (m³/s²), as get_flight's body_info.gm_m3ps2.</summary>
+        public double Gm;
+
         /// <summary>Engine thrust, as get_flight's thrust_kn.</summary>
         public double Thrust;
 
@@ -66,7 +69,11 @@ namespace KspBridge.Mod.Modules.Warp
     /// </summary>
     internal sealed class OrbitCheck
     {
-        public const double LimitM = 10;
+        /// <summary>The periapsis limit, and the least the apoapsis limit can be.</summary>
+        public const double MinLimitM = 10;
+
+        /// <summary>The apoapsis limit is how far a change of this much in the speed at periapsis moves the apoapsis.</summary>
+        public const double PeriapsisSpeedChangeMps = 0.01;
 
         public const string Thrust = "thrust";
         public const string Rcs = "rcs";
@@ -77,6 +84,9 @@ namespace KspBridge.Mod.Modules.Warp
 
         private readonly List<string> reasons = new List<string>();
         private CheckReading start;
+
+        /// <summary>Taken from the start orbit; null when that orbit is open.</summary>
+        private double? apoapsisLimitM;
 
         public OrbitRecord StartOrbit => start?.Orbit;
 
@@ -91,6 +101,7 @@ namespace KspBridge.Mod.Modules.Warp
         public void Begin(CheckReading reading)
         {
             start = reading;
+            apoapsisLimitM = ApoapsisLimit(reading);
             Observe(reading);
         }
 
@@ -122,15 +133,31 @@ namespace KspBridge.Mod.Modules.Warp
                 return null;
             OrbitRecord a = start.Orbit;
             OrbitRecord b = now.Orbit;
-            bool changed = Math.Abs(a.PeriapsisM - b.PeriapsisM) > LimitM;
+            bool changed = Math.Abs(a.PeriapsisM - b.PeriapsisM) > MinLimitM;
             if (a.ApoapsisM.HasValue != b.ApoapsisM.HasValue)
                 changed = true;
-            else if (a.ApoapsisM.HasValue && Math.Abs(a.ApoapsisM.Value - b.ApoapsisM.Value) > LimitM)
+            else if (a.ApoapsisM.HasValue && Math.Abs(a.ApoapsisM.Value - b.ApoapsisM.Value) > apoapsisLimitM.Value)
                 changed = true;
             if (!changed)
                 return null;
             return "the orbit changed during warp without thrust: apoapsis " + Format(a.ApoapsisM) + " → " + Format(b.ApoapsisM)
-                   + " m, periapsis " + Format(a.PeriapsisM) + " → " + Format(b.PeriapsisM) + " m (limit 10 m)";
+                   + " m, periapsis " + Format(a.PeriapsisM) + " → " + Format(b.PeriapsisM) + " m (limit apoapsis "
+                   + Format(apoapsisLimitM) + " m, periapsis " + Format(MinLimitM) + " m)";
+        }
+
+        /// <summary>
+        /// 4·a²·v/μ is how far the apoapsis moves per m/s of speed at periapsis, with the periapsis height kept; v is the speed
+        /// there.
+        /// </summary>
+        private static double? ApoapsisLimit(CheckReading reading)
+        {
+            OrbitRecord orbit = reading.Orbit;
+            if (!orbit.ApoapsisM.HasValue)
+                return null;
+            double a = orbit.SemiMajorAxisM;
+            double e = orbit.Eccentricity;
+            double periapsisSpeed = Math.Sqrt(reading.Gm * (1 + e) / (a * (1 - e)));
+            return Math.Max(4 * a * a * periapsisSpeed / reading.Gm * PeriapsisSpeedChangeMps, MinLimitM);
         }
 
         private void Add(string reason)

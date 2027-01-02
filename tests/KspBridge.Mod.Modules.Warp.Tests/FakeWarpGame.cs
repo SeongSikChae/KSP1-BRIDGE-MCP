@@ -110,6 +110,7 @@ namespace KspBridge.Mod.Modules.Warp.Tests
         public double PeriapsisM = 2863334.0;
         public double Eccentricity = 1e-9;
         public double SemiMajorAxisM = 3463334.0;
+        public double Gm = 3.5316e12;
         public double Thrust;
         public bool RcsOn;
         public bool AboveAtmosphere = true;
@@ -120,6 +121,7 @@ namespace KspBridge.Mod.Modules.Warp.Tests
         public CheckReading ReadCheck(double ut) => new CheckReading
         {
             Orbit = OrbitRecord.From(ut, ApoapsisM, PeriapsisM, Eccentricity, SemiMajorAxisM),
+            Gm = Gm,
             Thrust = Thrust,
             Rcs = RcsOn,
             AboveAtmosphere = AboveAtmosphere,

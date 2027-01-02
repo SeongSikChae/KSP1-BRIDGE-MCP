@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V01_02 궤도 유지 한계를 궤도에 맞추기</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>V01_02 궤도 유지 한계를 궤도에 맞추기</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 7개가 모두 통과했다. 게임의 Ap 47,000 km·Pe 80 km 궤도에서 <code>warp</code> 두 단계의 Ap가 154 m와 904 m 달라졌고, 둘 다 궤도 판정 결과가 유지였으며 계획이 끝까지 실행됐다.</strong></p>
+  <p class="counts"><span class="pass">통과 7</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T01_02</td></tr>
+  <tr><th>확인한 날짜</th><td>2027-01-02</td></tr>
+  <tr><th>확인한 커밋</th><td>261e50e + 작업 트리</td></tr>
+  <tr><th>차수</th><td>2</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>R01-A20</td><td>Ap 47,000 km·Pe 80 km 궤도에서 이어지는 두 <code>warp</code>가 모두 완료되고, Ap 차이가 10 m를 넘는데도 궤도 판정 결과가 유지이다.</td><td class="pass">통과</td><td>실제 MCP 호출: 계획 78이 <code>plan_completed</code>였고 <code>warp_completed</code> 둘 모두 <code>kept</code>였다. Ap 차이는 +153.89 m와 +903.51 m였다.</td></tr>
+  <tr><td>R01-A21</td><td>Ap·Pe 차이가 모두 궤도 유지 한계 이하이면 완료되고 하나라도 넘으면 실패한다.</td><td class="pass">통과</td><td>단위 테스트: Warp 247건 통과, 실패 0(Ap 한계 10 m·137 m·21 km·665 m 궤도의 늘 때와 줄 때, Pe ±10·±11 m, 열린 궤도). 실행: 검증 명령 4가 1줄.</td></tr>
+  <tr><td>R01-A22</td><td>정지 궤도에서 Ap만 #57 둘째 관측만큼 바뀌어도 단계가 실패한다.</td><td class="pass">통과</td><td>단위 테스트: <code>Orbit_ApoapsisRaisedAsInIssue57_Fails</code>가 든 Warp 실행이 247건 통과, 실패 0.</td></tr>
+  <tr><td>R01-A23</td><td>실패 사유가 계약이 정한 모양이고 두 한계가 판정에 쓴 값이다.</td><td class="pass">통과</td><td>단위 테스트: 메시지 전문과 한계 10.0 m·137.2 m·17.2 m(시작 궤도 값)·<code>none</code>을 확인하는 시험이 든 실행이 247건 통과, 실패 0.</td></tr>
+  <tr><td>R01-A24</td><td>궤도 판정 조건이 깨진 단계는 차이가 한계를 넘어도 완료되고 결과에 이유가 남는다.</td><td class="pass">통과</td><td>단위 테스트: 추력·RCS·대기·부품 손실·영향권 전환·착지 여섯 경우에 Ap·Pe를 각각 500 m 바꾼 시험이 든 실행이 실패 0.</td></tr>
+  <tr><td>R01-A25</td><td>단계 <code>warp</code>의 설명이 말하는 유지와 실패의 기준이 계약의 내용과 같다.</td><td class="pass">통과</td><td>단위 테스트: <code>Warp_TellsTheOrbitLimits</code>가 든 실행이 247건 통과, 실패 0.</td></tr>
+  <tr><td>R01-A26</td><td><code>R01-A18</code>에서 기록한 떼어 낸 기체의 Ap·Pe 차이가 3회 모두 그 기체의 궤도 유지 한계 이하이다.</td><td class="pass">통과</td><td>실행: 검증 명령 5가 0줄(레일 진입 코드 세 파일 그대로), 명령 3이 <code>V01_01</code>의 <code>R01-A18</code> 줄 1줄. 3회의 최대 차이 Ap 4.2e-4 m·Pe 2.5e-3 m는 두 한계의 최솟값 10 m보다 작다.</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+<details>
+  <summary><b>검증 명령 1~5</b> 단위 테스트, 빌드, 검색</summary>
+  <p>저장소 최상위에서 커밋 전의 작업 트리에 차례로 돌렸다.</p>
+  <ul>
+    <li><code>dotnet test tests/KspBridge.Mod.Modules.Warp.Tests</code>: 끝 코드 0, 통과 247 / 실패 0 / 전체 247.</li>
+    <li><code>dotnet build KspBridge.slnx</code>: 끝 코드 0, 경고 0, 오류 0.</li>
+    <li>명령 3(<code>V01_01</code>의 <code>R01-A18</code> 줄 검색): 1줄.</li>
+    <li>명령 4(<code>GameWarp.cs</code>의 <code>Gm = d.BodyInfo.Gm</code> 검색): 1줄.</li>
+    <li>명령 5(<code>WarpSession.cs</code>·<code>WarpApplier.cs</code>·<code>WarpRule.cs</code>의 변경): 0줄.</li>
+  </ul>
+</details>
+<details>
+  <summary><b>R01-A20</b> 게임 확인 (실제 MCP 호출)</summary>
+  <p><code>debug_launch</code>(<code>comm-diag-probe</code>) → <code>wait_ready</code> → <code>debug_set_orbit</code>(Kerbin, Pe 80,000 m, Ap 47,000,000 m, 경사 0) → <code>submit_plan</code>: <code>wait</code> 5초 → <code>warp</code>(<code>seconds</code> 600) → <code>warp</code>(<code>to</code> periapsis) → <code>wait_flight_events</code> → <code>get_flight_events</code>. <code>soi_change</code>가 없어 한 번에 판정했다.</p>
+  <table>
+    <tr><th>단계</th><th>시작 Ap / Pe (m)</th><th>완료 Ap / Pe (m)</th><th>차이 Ap / Pe (m)</th><th><code>orbit_check</code></th></tr>
+    <tr><td><code>warp</code> 600초</td><td>47,001,864.637 / 79,999.644</td><td>47,002,018.528 / 79,999.615</td><td>+153.89 / −0.029</td><td><code>kept</code>, 판정하지 않은 이유 없음</td></tr>
+    <tr><td><code>warp</code> 근점까지</td><td>47,002,018.526 / 79,999.615</td><td>47,002,922.032 / 79,999.442</td><td>+903.51 / −0.173</td><td><code>kept</code>, 판정하지 않은 이유 없음</td></tr>
+  </table>
+  <p>두 단계의 시작 궤도에서 용어 "궤도 유지 한계"의 식으로 계산한 Ap의 한계는 약 21,123 m다. 계획은 <code>end_reason</code> <code>completed</code>로 끝났다. 게시한 뒤 <code>list_step_types</code>의 <code>warp</code> 설명이 새 문구로 나오는 것도 보았다.</p>
+</details>
+<details>
+  <summary><b>R01-A21</b>~<b>R01-A25</b> 단위 테스트 대상</summary>
+  <ul>
+    <li><code>R01-A21</code>: <code>Orbit_Apoapsis_IsKeptWithinItsLimit</code>(12가지), <code>Orbit_Periapsis_IsKeptWithinTenMeters</code>, <code>Orbit_BothOpen_ComparesPeriapsisOnly</code>, <code>Orbit_BothOpen_PeriapsisChangeFails_WithApoapsisNone</code>, <code>Orbit_OneOpen_IsAChange</code>, <code>Orbit_OpenAtTheStartOnly_IsAChange</code></li>
+    <li><code>R01-A22</code>: <code>Orbit_ApoapsisRaisedAsInIssue57_Fails</code></li>
+    <li><code>R01-A23</code>: <code>Orbit_Changed_FailsWithTheMessageOfTheContract</code>, <code>Orbit_Changed_RoundsToOneDecimal</code>, <code>Orbit_Limit_IsNeverBelowTenMeters</code>, <code>Orbit_Limit_IsTakenFromTheStartOrbit</code>과 위의 열린 궤도 시험들</li>
+    <li><code>R01-A24</code>: <code>Orbit_NotJudged_WhenAConditionBreaksForOneFrame_EvenWithAChange</code></li>
+    <li><code>R01-A25</code>: <code>StepDescriptionTests#Warp_TellsTheOrbitLimits</code></li>
+  </ul>
+</details>
+<details>
+  <summary><b>게임에서 가려내지 않은 것</b> 검증 방법에 게임 확인이 없는 범위</summary>
+  <p>게임 확인은 궤도가 멀쩡한 높은 타원 궤도의 <code>warp</code>가 유지로 판정되는지를 본다. 한계를 넘는 변화로 단계가 실패하는 경로와 실패 사유는 게임에서 보지 않았고 위 단위 테스트로 판정했다. 활성 기체가 아닌 기체는 새 게임 시험 없이 <code>V01_01</code>의 기록으로 판정했다(<code>D01_01</code>).</p>
+</details>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>Windows, 저장소 최상위에서 <code>dotnet</code>·<code>git</code> 명령. 게임은 KSP <code>Test</code> 세이브이고, <code>dotnet publish src/KspBridge.Mod.Core</code>로 Mod 세대가 10(<code>0.1.366.17566</code>)에서 11(<code>0.1.366.25246</code>)로 바뀌고 <code>last_error</code>가 <code>null</code>인 것을 본 뒤 확인했다. 이 게시에는 추적되지 않는 Recovery 모듈도 들어갔다.</li>
+    <li>우주 센터에서 시작해 <code>t01-02-before</code> 저장과 <code>debug_load</code>는 하지 않았다. 게임 확인 뒤 <code>debug_space_center</code>로 우주 센터에 두었다.</li>
+    <li>세이브에는 이번에 발사한 <code>comm-diag-probe</code>(id 592539850) 비행 기체가 Kerbin 궤도에 남았다. 게임 시간은 약 UT 86,000초에서 482,600초로 갔다. 다른 비행 기체와 계획은 지우지 않았다.</li>
+    <li>코드는 고치지 않았고 커밋하지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>1차(2027-01-02): 통과 7, 미달 0, 미확인 0. 2차에서 달라진 것: <code>R01-A23</code>·<code>R01-A25</code>의 문장을 뜻은 그대로 다듬어 두 기준만 검증 명령 1(통과 247 / 실패 0)로 다시 판정했고 결과는 같다.</li>
+</ul>
+
+</body>
+</html>
